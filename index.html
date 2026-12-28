@@ -256,9 +256,12 @@ function box(){if(ride())return p.prone?[p.x-2,p.y+20,28,13]:[p.x+2,p.y+5,18,28]
 const MAX_SHOTS=4;let volley=0;
 const full=list=>{let n=0;const seen=new Set();for(const s of list){const id=s.v??s;if(s.bad||s.done||s.spent||s.own!==cur||seen.has(id))continue;seen.add(id);n+=s.k==='L'?MAX_SHOTS:s.k==='S'?MAX_SHOTS/2:1}return n>=(p.gun==='P'?2:MAX_SHOTS)};
 // the beam grows out of the muzzle; tail is where its back end is now
-const BEAM=70,beamLen=s=>Math.min(BEAM,(121-s.life)*Math.hypot(s.vx,s.vy));
+const BEAM=50,beamLen=s=>Math.min(BEAM,(121-s.life)*Math.hypot(s.vx,s.vy));
 const beamTail=s=>{if(s.k!=='L')return s;const k=beamLen(s)/(Math.hypot(s.vx,s.vy)||1);return{x:s.x-s.vx*k,y:s.y-s.vy*k}};
 const along=(s,fn)=>{const m=Math.hypot(s.vx,s.vy)||1,len=beamLen(s);for(let d=0;;d+=6){const q=Math.min(d,len);if(fn(s.x-s.vx/m*q,s.y-s.vy/m*q))return true;if(q>=len)return false}};
+function fly(e){e.x+=e.vx;e.y+=e.vy;if(e.k!=='F'||e.bad)return;
+ const m=Math.hypot(e.vx,e.vy)||1,ux=e.vx/m,uy=e.vy/m,a=(24-e.life)*.55,b=a+.55,al=9*(Math.sin(b)-Math.sin(a)),sd=9*(Math.cos(a)-Math.cos(b))*(ux<0?-1:1);
+ e.x+=ux*al+uy*sd;e.y+=uy*al-ux*sd}
 function fire(){
  const [ax,ay]=aimVec(),base=Math.atan2(ay,ax);
  const ox=p.prone?p.x+9+p.dir*19:p.x+9+ax*13+(Math.abs(ay)>.9?p.dir*5:0);let oy=p.prone?p.y+27:p.y+13.5+ay*16;
@@ -638,7 +641,7 @@ function step(){
  for(const s of shots){
   if(s.k==='H'){let best,bd=160;for(const e of [...foes,...birds,...drones,...(boss.on&&boss.hp>0?[{x:boss.x+20,y:boss.y+35}]:[])]){const m=Math.hypot(e.x+9-s.x,e.y+8-s.y);if(m<bd){bd=m;best=e}}
    if(best){s.vx+=(best.x+9-s.x)/bd*.7;s.vy+=(best.y+8-s.y)/bd*.7;const m=Math.hypot(s.vx,s.vy);s.vx*=4/m;s.vy*=4/m}}
-  s.x+=s.vx;s.y+=s.vy;
+  fly(s);
   if(s.bad){each(()=>{if(!s.done&&touch(s.x-2,s.y-2,4,4,2)){s.done=1;hurt()}});continue}
   if(--s.life<=0){s.done=1;continue}
   const z=s.k==='F'?10:4,at=s.k==='L'?(x,y,w,h)=>along(s,(px,py)=>hit(px-4,py-4,8,8,x,y,w,h)):(x,y,w,h)=>hit(s.x-z/2,s.y-z/2,z,z,x,y,w,h);
@@ -1029,6 +1032,20 @@ function paintMaw(S,pose){S.soft=true;S.ell(56,58,46,44,'#c87480');S.ell(46,44,3
 function dot(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,Math.max(.5,r),0,7);g.fill()}
 // a round slug: dark edge so it reads against anything, bright body, a glint
 function bullet(x,y,r,col){dot(x,y,r+1,'#14080c');dot(x,y,r,col);dot(x-r*.25,y-r*.25,r*.45,'#fffbe8')}
+// a ball of fire with a ragged, flickering edge and a short tail
+function fireball(s,x,y){const r=(5+(24-s.life)/3)/2+(s.big?1.2:0),m=Math.hypot(s.vx,s.vy)||1;
+ dot(x-s.vx/m*r*1.5,y-s.vy/m*r*1.5,r*.55,'#a82808');
+ for(let i=0;i<6;i++){const a=i*1.047+t*.35;dot(x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.8,r*(.4+((i+(t>>1))&1)*.15),'#d83808')}
+ dot(x,y,r,'#f87818');dot(x,y,r*.62,'#ffd030');dot(x,y,r*.3,'#fff8d0')}
+// the homing round is a little rocket. upgraded, it is bare silver with a violet band at the tip
+function rocket(s,x,y){g.save();g.translate(x,y);g.rotate(Math.atan2(s.vy,s.vx));if(s.big)g.scale(1.25,1.25);
+ const body=s.big?'#d4d8e4':'#7c8468',dark=s.big?'#8c90a0':'#4c5440';
+ R(-9-(t&2),-1.5,4+(t&2),3,'#f07820');R(-7,-1,2,2,'#ffe060');
+ R(-5.5,-4.5,4,9,'#14080c');R(-5,-4,3,2.5,dark);R(-5,1.5,3,2.5,dark); // fins
+ R(-5.5,-3,10,6,'#14080c');g.fillStyle='#14080c';g.beginPath();g.moveTo(4,-3);g.lineTo(9,0);g.lineTo(4,3);g.fill();
+ R(-5,-2,10,4,body);R(-5,-2,10,1,s.big?'#fff':'#a8b090');R(-5,1,10,1,dark);
+ g.fillStyle=s.big?'#d4d8e4':'#c83830';g.beginPath();g.moveTo(5,-2);g.lineTo(8,0);g.lineTo(5,2);g.fill();
+ if(s.big){R(3,-2,2.5,4,'#8838d8');R(3,-2,2.5,1,'#c890ff')}g.restore()}
 function disc(x,y,r,col){for(let j=-r;j<r;j+=2){const w=Math.sqrt(Math.max(0,r*r-(j+1)*(j+1)));R(x-w,y+j,w*2,2,col)}}
 // scenery is painted once per stage and then only slid across the screen
 const LAY={};
@@ -1414,9 +1431,10 @@ function draw(){
    if(s.k==='L'){const m=Math.hypot(s.vx,s.vy)||1,len=beamLen(s),w=s.big?8:5;
     for(const [z,col] of [[w,'#d81848'],[w-2,'#ff5878'],[s.big?4:2,'#fff']])for(let d=0;d<=len;d+=2){const py=y-s.vy/m*d;if(py<FLOOR)R(x-s.vx/m*d-z/2,py-z/2,z,z,col)}
     R(x-w/2-1,y-w/2,w+2,w,'#ffd0d8')}
-   else if(s.k==='F'){const r=(5+(24-s.life)/3)/2;dot(x,y,r+1,'#c83810');dot(x,y,r,'#f07820');dot(x,y,r*.5,'#ffe060')}
+   else if(s.k==='F')fireball(s,x,y);
+   else if(s.k==='H'&&!s.bad)rocket(s,x,y);
    else if(s.k==='r'){R(x-6,y-6,12,12,'#0c080a');R(x-5,y-5,10,10,'#6c6068');R(x-5,y-5,10,3,'#a89ca0');if((t>>2)&1){R(x-1,y+10,2,7,'#ffe040');R(x-1,y+19,2,2,'#ffe040')}}
-   else bullet(x,y,s.big?4:2.6,s.bad?(station()||ride()||road()?'#ff7020':'#60e030'):s.k==='H'?'#c060ff':'#ffc820')}
+   else bullet(x,y,s.big?4:2.6,s.bad?(station()||ride()||road()?'#ff7020':'#60e030'):s.k==='S'?'#f02830':'#eaa480')}
   for(const k of gore)R(k.x-cm,k.y-(k.y<FLOOR?0:1),k.y<FLOOR?k.s:k.s+2,k.y<FLOOR?k.s:2,k.c);
   for(const b of blasts){const r=4+b.n*1.6;g.globalAlpha=1-b.n/18;for(const [rr,col] of [[r,'#e06018'],[r*.65,'#ffe060'],[r*.3,'#fff']])for(let y=-rr|0;y<=rr;y+=2){const w=Math.sqrt(Math.max(0,rr*rr-y*y));R(b.x-cm-w,b.y+y,w*2,2,col)}g.globalAlpha=1}
   g.translate(-sx,Math.round(vy)-sy-up2);
@@ -1580,7 +1598,7 @@ function coast(){if(state!=='play'||age++>=8)return;
  S.forEach((q,i)=>{const a=i===cur?p:q.p;if(i!==1&&a.kick)a.kick--});
  for(const f of foes){if(f.vy!==undefined)f.y+=4;else if(f.hound||f.runner||!f.charge&&!f.gunner)f.x+=f.vx}
  for(const v of birds){v.x+=v.vx;v.age++}for(const q of drones){q.x+=ride()?RS+1.1:1.7;q.age++}
- for(const e of shots){e.x+=e.vx;e.y+=e.vy}}
+ for(const e of shots){fly(e);if(e.k==='F')e.life--}}
 // the guest moves and shoots on its own screen right away; the host still decides hits
 function predict(){const press=keys.a&&!wasA;wasA=keys.a;
  if(state!=='play'||!S[1]||S[1].out)return;use(1);
@@ -1591,7 +1609,7 @@ let hazCam=0,seq=0,landed=[],ouch=0,ouchAt=0,seenSeq=-1;
 function selfCheck(){if(p.inv||p.dead||caving())return;const dx=ride()?cam-hazCam:0;
  for(const [x,y,w,h,f] of haz){if(f===1&&low()||f===2&&hidden()||!hit(...box(),x+dx,y,w,h))continue;
   if(!ouch||ouch[1]!==p.gen||sent-ouchAt>30){ouch=[++seq,p.gen];ouchAt=sent}return}}
-function flyMine(){if(state==='pause')return;for(const e of myShots){e.x+=e.vx;e.y+=e.vy;e.life--;
+function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.life--;
   const z=e.k==='F'?10:4,at=e.k==='L'?(x,y,w,h)=>along(e,(px,py)=>hit(px-4,py-4,8,8,x,y,w,h)):(x,y,w,h)=>hit(e.x-z/2,e.y-z/2,z,z,x,y,w,h);
   const land=(type,id,x,y,w,h)=>{if(e.life<=0||e.seen.includes(type+':'+id)||!at(x,y,w,h))return false;
    e.seen.push(type+':'+id);landed.push([++seq,type,id,e.dmg]);if(landed.length>12)landed.shift();if(!e.pierce)e.life=0;return true};
