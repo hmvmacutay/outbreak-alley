@@ -179,7 +179,7 @@ function reset(){use(0);S=[{keys,prevA}];if(duo)S.push({keys:remote,prevA:0,p:ne
  riding=false;S.forEach(q=>Object.assign(q,{score:0,bonus:20000}));owed=0;begin()}
 // set the chosen stage up and show its card
 const MH=()=>END-150;
-const BOSS_HP=[40,120,110,999,130,0,150,450]; // the last Warden takes three times the punishment
+const BOSS_HP=[250,500,270,999,280,0,300,450]; // the worm only shows about half of its figure: 260 // the last Warden takes three times the punishment
 let topT=0,ci=0,hadLives=[],dropped=[]; // dropped: who went down the hole, first one first
 // picking something up: a bright two-note chime. it rides along with the effects so player two hears it too
 function chime(){beep(988,.09,988);setTimeout(()=>beep(1976,.22,1976),80)}
@@ -440,7 +440,7 @@ function hounding(f){const fast=boss.hp<boss.max/2;f.tick=(f.tick||0)+1;f.st=f.s
  else{f.rel+=fast?5:4;if(f.rel>=0){f.rel=0;f.st=0;f.tick=0}}
  f.x=cam+f.rel}
 function rideStep(){
- if(!boss.w&&cam>=RIDE_END){boss.w=1;boss.hp=boss.max=210;beep(70,1,200,'sawtooth');foes.push({x:cam-110,rel:-110,y:FLOOR-40,hound:1,st:3,hp:210,vx:RS,flash:0})}
+ if(!boss.w&&cam>=RIDE_END){boss.w=1;boss.hp=boss.max=280;beep(70,1,200,'sawtooth');foes.push({x:cam-110,rel:-110,y:FLOOR-40,hound:1,st:3,hp:280,vx:RS,flash:0})}
  if(!boss.w&&--spawn<=0&&foes.length<4){const gun=Math.random()<.4;
   const f=gun?{x:cam+W+6,y:FLOOR-33,gunner:true,wait:10,hp:2,vx:-.1,flash:0}:{x:cam-18,y:FLOOR-33,runner:true,hp:2,vx:RS+.45+Math.random()*.35,flash:0};foes.push(f);spawn=55+Math.random()*50}
  for(const x of BARS)if(x<cam+W&&x>cam-20)each(()=>{if(touch(x+2,FLOOR-13,10,13))hurt()});
