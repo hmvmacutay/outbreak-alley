@@ -120,9 +120,9 @@ const ROAD=[[],[],[]];
 const BAY=[[[340,44,20],[720,18,18],[1020,32,20],[1480,44,20],[1900,18,18],[2420,44,20],[2860,32,20]],
  [[560,36,0],[1200,30,1],[1700,36,0],[2140,30,1],[2204,30,1],[2640,36,0]],
  [[260,160,64],[470,150,80],[820,160,64],[1100,155,96],[1220,118,56],[2100,150,120],[2560,160,64],[3000,150,64]]];
-// the hangar swarm: two long phases with ten seconds to breathe between them
-const WAVE=90*60,REST=10*60,HOLD=WAVE*2+REST;
-const phase=b=>{const e=b.max-b.hp,n=Math.min(1,e/(WAVE+REST)|0),u=e-n*(WAVE+REST);return{n,u,rest:u>=WAVE&&n<1}};
+// the hangar swarm: 20 seconds of rush, ten to breathe, then 30 seconds of the tough ones
+const WAVE=20*60,WAVE2=30*60,REST=10*60,HOLD=WAVE+REST+WAVE2;
+const phase=b=>{const e=b.max-b.hp,n=e>=WAVE+REST?1:0,u=e-n*(WAVE+REST);return{n,u,rest:!n&&u>=WAVE}};
 // the access route: acid channels and cargo
 const DUCT=[[[300,32,20],[880,18,28],[1300,44,20],[1760,18,28],[2300,32,20],[2760,18,18]],
  [[520,30,1],[1060,104,1],[1560,30,1],[2040,36,0],[2500,100,1]],
@@ -398,12 +398,12 @@ function drawOfficer(cm){const b=boss,x=OFFICER()-cm,n=b.on?b.intro:CUT,k=Math.m
 function swarm(b){if(--b.hp<=0){b.hp=0;return}
  const {n,u,rest}=phase(b);
  // supply drones: one in the middle of each wave and one during each break
- if(u===1700||u===3900||rest&&u===WAVE+30)drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0});
+ if(u===(n?900:600)||rest&&u===WAVE+30)drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0});
  // the break: whatever is still standing drops
  if(rest){if(u===WAVE){for(const f of foes)splat(f.x+wide(f)/2,f.y+14,12);foes=[];shots=[];beep(500,.4,900,'triangle')}b.w=0;return}
  if(u===0&&n)beep(70,.9,200,'sawtooth');
  // the first swarm is all numbers. the second is fewer, hardened ones that take four to six bullets
- if(--b.w<=0&&foes.length<(n?9:13)){b.w=Math.round((n?40:18)+Math.random()*10);b.n=(b.n|0)+1;const back=b.n%3===0,big=b.n%11===0,crawl=!big&&b.n%7===0,tough=!!n&&!big&&!crawl;
+ if(--b.w<=0&&foes.length<(n?17:18)){b.w=Math.round((n?20:10)+Math.random()*8);b.n=(b.n|0)+1;const back=b.n%3===0,big=b.n%11===0,crawl=!big&&b.n%7===0,tough=!!n&&!big&&!crawl;
   const f={x:back?cam-12-Math.random()*24:cam+W+4+Math.random()*36,y:0,big,crawl,tough,wait:40,hp:big?(n?12:7):crawl?(n?4:1):tough?4+(Math.random()*3|0):2,vx:(back?1:-1)*(big?.5:crawl?1.3:back?1.05:.65+Math.random()*.45),flash:0};f.y=FLOOR-tall(f);foes.push(f)}}
 // the Warden comes back through the ceiling, or out of the biggest tank in the lab
 // frames of each entrance, and how many of them he stands there while you talk
@@ -1509,7 +1509,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
  const all=S.map((q,i)=>{const live=[];use(i);live.push(n0(p.x),n0(p.y),+p.vx.toFixed(1),p.dir,+p.on,+p.prone,p.dead,+!!p.pit,p.inv,K.l|K.r<<1|K.u<<2|K.d<<3|K.b<<4,lives,+!!q.out,p.gen,p.gun,p.lvl,+p.rapid,p.kick|0);return live});use(0);
  const b=boss;fx=fx.slice(-10);
  const o={g:mate,st:state,cl:climb?[lift(),climb.n]:0,cd:+climbed,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),fl:flash,sc:S.map(q=>q.score||0),p:all,
-  f:foes.slice(0,16).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.swat?(f.hp>2?5:6):f.tough?7:0,idOf(f)]),hz:haz,
+  f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.swat?(f.hp>2?5:6):f.tough?7:0,idOf(f)]),hz:haz,
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
