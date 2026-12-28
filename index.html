@@ -1351,7 +1351,7 @@ function draw(){
   if(ph<30){g.globalAlpha=1-ph/30;R(0,0,W,300,'#000');g.globalAlpha=1}}
  if(state==='play'&&items.some(i=>i.k==='C'))txt('PICK UP THE CARBINE',96,13,'#f0c030');
  if(state==='play'&&stage===1&&cam<430)says(W/2,34,['CHOPPER: "THIS IS AN EVACUATION.','PROCEED TO THE POLICE STATION."'],'#f0c030');
- if(state==='play'&&station()&&cam<300)says(262-cam,92,['"HANGAR 6... EVERYONE LEFT','IS THERE. GO!"'],'#3c6cd8');
+ if(state==='play'&&station()&&cam<300)says(262-cam,92,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
  if(state==='play'&&stage===2&&drones.length&&cm<600)txt('SHOOT THE DRONE: POWER UPS',96,11,'#f0c030');
  if(station()&&boss&&boss.on&&boss.dying>140&&state==='play'){txt("HE ISN'T DEAD...",88,16,'#f03838')}
  if(bay()&&boss&&boss.on&&boss.dying>130&&state==='play'){txt('THE FLOOR GAVE WAY',88,14,'#f0c030')}
