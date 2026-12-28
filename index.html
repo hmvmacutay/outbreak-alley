@@ -379,12 +379,21 @@ function findStation(b){const n=--b.intro;
  if(n===FOUND.burst){worm(b);b.w=44;b.hp=b.max}
  else if(n<FOUND.burst)worm(b)}
 // the police station at the far end of the cemetery
-function precinct(cm){const x=Math.round(END-112-cm),top=FLOOR-112;if(x>W)return;
- R(x-1,top-1,120,114,'#0c0a10');R(x,top,118,112,'#465270');R(x,top,118,5,'#8c9ab8');for(let y=top+18;y<FLOOR-48;y+=26)for(const k of [8,34,74,100]){R(x+k,y,12,15,'#0c0a10');R(x+k+1,y+1,10,13,(k+y)%3?'#141c30':'#e8c060')}
- R(x+22,FLOOR-60,74,14,'#0c1830');g.fillStyle='#f4f8ff';g.font='bold 11px monospace';g.textAlign='center';g.fillText('POLICE',x+59,FLOOR-49);
- R(x+40,FLOOR-44,38,44,'#0c0a10');R(x+43,FLOOR-41,15,41,'#c8a860');R(x+60,FLOOR-41,15,41,'#c8a860');R(x+55,FLOOR-22,2,6,'#181420');R(x+61,FLOOR-22,2,6,'#181420');
- const on=(t>>4)&1;for(const [k,c] of [[12,on?'#4880ff':'#203058'],[100,on?'#582030':'#ff4050']]){R(x+k,top-9,8,8,'#0c0a10');R(x+k+1,top-8,6,6,c)}
- R(x+28,FLOOR-4,62,4,'#8890a0')}
+const DOORS=()=>END-84; // middle of the station doorway
+function precinct(cm){const x=Math.round(END-166-cm),top=FLOOR-140;if(x>W)return;
+ R(x-1,top-1,166,142,'#0c0a10');R(x,top,164,140,'#465270');R(x,top,164,6,'#8c9ab8');R(x,top+6,164,2,'#2c3450');
+ for(const k of [4,154])R(x+k,top+8,6,132,'#56648a');
+ for(const y of [top+13,top+38])for(const k of [15,40,65,87,112,137]){R(x+k,y,13,17,'#0c0a10');R(x+k+1,y+1,11,15,(k+y)%3?'#141c30':'#e8c060');R(x+k+6,y+1,1,15,'#0c0a10')}
+ for(const y of [FLOOR-62,FLOOR-36])for(const k of [14,34,117,137]){R(x+k,y,13,17,'#0c0a10');R(x+k+1,y+1,11,15,(k+y)%5?'#141c30':'#e8c060');R(x+k+6,y+1,1,15,'#0c0a10')}
+ R(x+34,FLOOR-80,96,15,'#0c1830');R(x+34,FLOOR-80,96,1,'#8c9ab8');g.fillStyle='#f4f8ff';g.font='bold 11px monospace';g.textAlign='center';g.fillText('POLICE STATION',x+82,FLOOR-69);
+ // double doors: they swing inward once the worm is dead
+ const k=Math.max(0,Math.min(1,((boss&&boss.dying)-130)/45)),leaf=Math.round(27-22*k);
+ R(x+52,FLOOR-64,60,64,'#8c9ab8');R(x+54,FLOOR-62,56,62,'#0c0a10');
+ if(k){R(x+55,FLOOR-61,54,61,'#1c1408');g.globalAlpha=k;R(x+61,FLOOR-55,42,55,'#a87830');R(x+67,FLOOR-48,30,48,'#e8c060');R(x+77,FLOOR-40,10,40,'#fff0b0');g.globalAlpha=1}
+ for(const [dx,side] of [[55,0],[109-leaf,1]]){R(x+dx,FLOOR-61,leaf,61,k?'#8c6c38':'#c8a860');if(leaf>8){R(x+dx+2,FLOOR-56,leaf-4,20,'#283450');R(x+dx+2,FLOOR-30,leaf-4,26,'#a88848')}R(x+dx+(side?1:leaf-3),FLOOR-30,2,8,'#181420')}
+ if(k){g.globalAlpha=.25*k;R(x+54,FLOOR,56,5,'#ffe060');g.globalAlpha=1}
+ const on=(t>>4)&1;for(const [i,c] of [[20,on?'#4880ff':'#203058'],[136,on?'#582030':'#ff4050']]){R(x+i,top-9,9,9,'#0c0a10');R(x+i+1,top-8,7,7,c)}
+ R(x+46,FLOOR-3,72,3,'#8890a0')}
 // the wounded officer gets his last words out, then the strain takes him. CUT frames, counting down
 const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0;
 function breakOut(b){const n=--b.intro,x=OFFICER();b.y=FLOOR-96;b.w=0;
@@ -553,6 +562,8 @@ function step(){
  const press=K.a&&!prevA;
  if(state!=='play')prevA=K.a;
  if(state==='exit'&&(station()||bay())){let left=0;each(()=>{if(p.dead)return;p.prone=false;const d=MH()-9-p.x;if(Math.abs(d)>1.5){p.dir=Math.sign(d);p.vx=1.6*p.dir;p.x+=p.vx;p.y=Math.min(FLOOR-33,p.y+3);left++}else{p.vx=0;p.x+=d;p.on=false;if(!dropped.includes(cur))dropped.push(cur);if(p.y<FLOOR+8){p.y+=1.6;left++}}},true);if(!left)go('clear');return}
+ // into the station: walk to the open doors from either side
+ if(state==='exit'&&grave()){let left=0;each(()=>{if(p.dead)return;p.on=true;p.prone=false;const d=DOORS()-9-p.x;if(Math.abs(d)>1.5){p.dir=Math.sign(d);p.vx=1.4*p.dir;p.x+=p.vx;left++}else{p.vx=0;p.x+=d}p.y=Math.min(FLOOR-33,p.y+3)},true);if(!left&&ph>30)go('clear');return}
  if(state==='exit'){let left=0;each(()=>{p.on=true;p.prone=false;p.dir=1;p.vx=ride()?3:1.4;p.x+=p.vx;p.y=Math.min(FLOOR-33,p.y+3);if(p.x<=cam+W+14)left++},true);if(!left)go('clear');return}
  if(state==='clear'){if(ph>60){if(road()&&!riding)startRide();else if(stage>=8){go('ending');if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}else nextStage()}return}
  if(state==='ending'){if(press&&ph>560)toTitle();return}
@@ -688,6 +699,7 @@ function step(){
   if(b.dying>=(duct()?260:320)&&!down){state='exit';shots=[];each(()=>p.inv=0,true)}
   return}
  if(boss.on&&boss.hp<=0&&!boss.gone){const b=boss;if(grave())b.y=FLOOR-96;
+  if(grave()&&b.dying===130){beep(140,.7,60,'sawtooth');beep(90,.9,45,'square')}
   if(!b.dying++){each(n=>award(n,Math.max(0,lives)*1000),true);each(n=>award(n,4000),true);foes=[];birds=[];shots=[]}
   birds=[];
   if(b.dying%9===1&&b.dying<170){boom(b.x+8+Math.random()*44,b.y+10+Math.random()*76);splat(b.x+30,b.y+30+Math.random()*40,10)}
@@ -1393,7 +1405,7 @@ function draw(){
   else if(p.dead){const x=p.x-cm,n=p.dead;
    if(n<60||(n>>2)&1)fallen(x,n);
    if(n<30)for(let k=0;k<8;k++)R(x+9+Math.cos(k*.785)*n*1.6,p.y+17+Math.sin(k*.785)*n*1.6,3,3,k&1?'#fff':'#f03030')}
-  else if((state==='exit'||state==='clear')&&grave()&&p.x+9>=END-53){}// through the doors
+  else if((state==='exit'||state==='clear')&&grave()&&Math.abs(p.x+9-DOORS())<2){}// through the doors
   else if((state==='exit'||state==='clear')&&(station()||bay())&&p.y>FLOOR-33){// down the hole: clipped at the floor, then gone
    if(p.y<FLOOR+8){g.save();g.beginPath();g.rect(0,0,W,FLOOR);g.clip();hero(p.x-cm,p.y);g.restore()}}
   else if(!(p.inv&&(t>>2)&1)||cutscene()||caving()){if(hidden()){g.save();g.beginPath();g.rect(0,0,W,FLOOR+20);g.clip();hero(p.x-cm,p.y+14);g.restore()}else hero(p.x-cm,p.y)}
