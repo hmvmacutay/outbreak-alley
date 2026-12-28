@@ -98,7 +98,7 @@ const W=320,VH=192,NUKE=.02,DROPS=[200,700,1250,1800,2400,3000],FLOOR=200,keys={
 // per stage: blocks [x,width,height], holes [x,width,deep], ledges [x,y,width]
 const theme=()=>(stage-1)%8,bay=()=>theme()===5,duct=()=>theme()===6,lab=()=>theme()===7,under=()=>theme()>=5,hood=()=>theme()===0,grave=()=>theme()===1,station=()=>theme()===2,city=()=>theme()===3,road=()=>theme()===4,ride=()=>road()&&riding;
 let riding=false,owed=0;
-const PICK=17;
+const PICK=17,ITEM_LIFE=600,ITEM_WARN=420; // frames after landing: gone at 10s, blinking for the last 3
 const YARD=[[[340,18,20],[620,32,18],[1000,18,28],[1440,26,22],[1960,32,24],[2320,18,20],[2900,32,22],[3300,18,28]],
  [[540,36,0],[820,30,1],[884,30,1],[1180,36,0],[1590,104,1],[1800,30,1],[2100,30,1],[2164,30,1],[2228,30,1],[2480,36,0],[2640,108,1],[3060,32,1],[3126,32,1]],
  [[260,160,64],[460,150,80],[720,160,48],[1080,155,96],[1200,118,56],[1618,164,48],[1850,150,70],[2420,150,56],[2670,164,48],[2740,162,32],[2780,122,56],[3180,150,64]]];
@@ -599,7 +599,9 @@ function step(){
  if(state!=='play')return;
  shots=shots.filter(s=>{const q=beamTail(s);return !s.done&&q.x>cam-8&&q.x<cam+W+8&&q.y>-8-lift()&&q.y<FLOOR});
  foes=foes.filter(f=>f.hp>0&&(f.hound||f.x>cam-40)&&f.x<cam+W+44);birds=birds.filter(v=>!v.done&&v.x>cam-30&&v.x<cam+W+34);
- items=items.filter(i=>{if(i.k!=='C'&&(i.x<cam-16||i.y>FLOOR+40))return false;let who=-1;each(n=>{if(who<0&&hit(p.x,p.y,18,33,i.x,i.y,PICK,PICK))who=n});if(who<0)return true;use(who);if(i.k==='1'){lives++;}else if(i.k==='C'){for(let n=0;n<S.length;n++){const q=n===cur?p:S[n].p;q.gun='N'}}else if(i.k==='X')nuke();else{if(i.k==='M')p.rapid=true;else{if(i.k!==p.gun)p.rapid=false;p.lvl=i.x2||p.gun===i.k?2:1;p.gun=i.k}}award(who,400);powerUp();use(0);return false});
+ items=items.filter(i=>{if(i.k!=='C'&&(i.x<cam-16||i.y>FLOOR+40))return false;
+  // power-ups don't wait around; the carbine does, since the stage needs it
+  if(i.k!=='C'&&i.vy===undefined&&(i.age=(i.age||0)+1)>=ITEM_LIFE)return false;let who=-1;each(n=>{if(who<0&&hit(p.x,p.y,18,33,i.x,i.y,PICK,PICK))who=n});if(who<0)return true;use(who);if(i.k==='1'){lives++;}else if(i.k==='C'){for(let n=0;n<S.length;n++){const q=n===cur?p:S[n].p;q.gun='N'}}else if(i.k==='X')nuke();else{if(i.k==='M')p.rapid=true;else{if(i.k!==p.gun)p.rapid=false;p.lvl=i.x2||p.gun===i.k?2:1;p.gun=i.k}}award(who,400);powerUp();use(0);return false});
  // the bonus life goes straight onto everyone still in the game: nothing to pick up
  each(n=>{const q=S[n];if(q.score>=q.bonus){q.bonus+=40000;lives++}},true);
  if(boss.on&&city())chase(boss);
@@ -1367,7 +1369,7 @@ function draw(){
   if(hood())gate(cm);if(station())cell(cm);if(bay())hatch(cm);
   if(ride())for(const x of BARS)if(x-cm>-20&&x-cm<W+4)barrier(x-cm);
   if(city())LAMPS.forEach((x,i)=>{if(x-cm>-20&&x-cm<W+80)(x<CAVE?pipeTrap:streetlight)(x-cm,lamps[i]||0)});
-  for(const i of items){g.save();g.beginPath();g.rect(0,-HIGH,W,FLOOR+37+HIGH);g.clip();if(i.x2)R(i.x-cm-2,i.y-2,PICK+4,PICK+4,(t>>3)&1?'#ffe060':'#fff');if(i.k==='C'){g.save();g.translate(i.x-cm+8.5,i.y+8.5);g.scale(1.2,1.2);carbine(-7,-7);g.restore()}else crate(i.x-cm,i.y,i.k,PICK);g.restore()}
+  for(const i of items){if(i.age>ITEM_WARN&&(i.age>>(i.age>ITEM_LIFE-60?2:3))&1)continue;g.save();g.beginPath();g.rect(0,-HIGH,W,FLOOR+37+HIGH);g.clip();if(i.x2)R(i.x-cm-2,i.y-2,PICK+4,PICK+4,(t>>3)&1?'#ffe060':'#fff');if(i.k==='C'){g.save();g.translate(i.x-cm+8.5,i.y+8.5);g.scale(1.2,1.2);carbine(-7,-7);g.restore()}else crate(i.x-cm,i.y,i.k,PICK);g.restore()}
   for(const q of drones){const k=(q.age>>2)&1;g.drawImage(art('drone'+k,52,36,s=>paintDrone(s,k),false,false),q.x-cm-1,q.y-2,31.2,21.6)}
   for(const f of foes){const x=f.x-cm,flip=f.vx<0,fr=(t>>3)&1;
    g.save();if(f.vy!==undefined){g.beginPath();g.rect(0,0,W,FLOOR+37);g.clip()}
@@ -1543,7 +1545,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
  const o={g:mate,st:state,cl:climb?[lift(),climb.n]:0,cd:+climbed,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),fl:flash,sc:S.map(q=>q.score||0),p:all,
   f:foes.slice(0,16).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.swat?(f.hp>2?5:6):f.tough?7:0,idOf(f)]),hz:haz,
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
-  it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2]),
+  it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
   b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0]:0,l:lamps,fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
@@ -1560,7 +1562,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,swat:a[8]===5||a[8]===6,tough:a[8]===7,id:a[9],hp:a[8]===5?6:2,spit:(city()||lab())&&a[7]>0}));
  birds=o.v.map(a=>({x:a[0],y:a[1],vx:a[2],age:a[3],id:a[4]}));drones=o.q.map(a=>({x:a[0],y:a[1],age:a[2],id:a[3]}));
  haz=o.hz||[];hazCam=o.c;
- items=o.it.map(a=>({x:a[0],y:a[1],k:a[2],x2:!!a[3]}));
+ items=o.it.map(a=>({x:a[0],y:a[1],k:a[2],x2:!!a[3],age:a[4]|0}));
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
  boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10]}:boss;
  lamps=o.l||lamps;layout();
