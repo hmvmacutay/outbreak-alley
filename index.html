@@ -463,11 +463,15 @@ function drawDog(f,x){const flip=f.vx<0,pose=(t>>2)&3;
 function drawWarden(b,cm){const d=b.vx<0,w=b.w|0,form=road()?1:duct()?2:lab()?3:0,m=form>0,fl=!!(b.flash||(lab()&&b.dying&&(t>>2)&1)),jx=lab()&&b.dying?(t%3-1)*2:0;
  const pose=city()||!w?(t>>3)&1:w>300?w<322?2:3:w>200?w<=260?4:5:w<40?2:w<60?3:w<100?0:w<140?4:5;
  const down=(station()||duct()||road())&&b.dying;
+ // once he has toppled, he is drawn lying on his back with his head away from you
+ if(down&&b.dying>=26){const x=b.x-cm+24,dir=d?1:-1,tw=b.dying>130&&b.dying<190&&(t&4)?1:0;
+  R(x+dir*24-62,FLOOR-1,124,4,'#4c040c');R(x+dir*40-30,FLOOR+3,60,3,'#70080f');
+  blit('fallen'+form,300,116,s=>paintFallen(s,form),x+dir*24+tw,FLOOR+4,!d,false);return}
  if(lab()&&b.dying>=BOOM){stump(b,cm);return}
  g.save();
  if(b.rise){g.beginPath();g.rect(0,-80,W,FLOOR+81);g.clip()}
  // knocked flat on his back, with one last twitch
- if(down){const k=Math.min(1,b.dying/45),j=b.dying>130&&b.dying<190?(t&2)-1:0;g.translate(b.x-cm+24+j,FLOOR-k*(duct()?28:road()?18:8));g.rotate((d?1:-1)*k*k*1.45);g.translate(-(b.x-cm+24),-FLOOR)}
+ if(down){const k=Math.min(1,b.dying/26);g.translate(b.x-cm+24,FLOOR-k*10);g.rotate((d?1:-1)*k*k*1.25);g.translate(-(b.x-cm+24),-FLOOR)}
  if(form===3){const fx0=b.x-cm+24,fy=b.y+96;g.translate(fx0,fy);g.scale(1.16,1.16);g.translate(-fx0,-fy)}
  blit('w'+form+(down?0:pose),280,240,s=>{paintWarden(s,down?0:pose,m);if(form>1)paintGrown(s,form,pose)},b.x-cm+24+jx,b.y+97,d,fl);
  g.restore()}
@@ -687,7 +691,7 @@ function step(){
   if(bay()&&b.dying>40&&b.dying<130&&b.dying%12===0){boom(MH()-30+Math.random()*60,FLOOR-4);beep(60,.3,30,'square')}
   if(b.dying===130){beep(60,.9,180,'sawtooth')}
   // he topples back toward the cell, clear of the hole
-  if(station())b.x+=Math.max(-2,Math.min(2,END-132-b.x));
+  if(station())b.x+=Math.max(-2,Math.min(2,END-124-b.x));
   if(b.dying>=150){let go_=false;each(()=>{if(p.on&&Math.abs(p.x+9-MH())<13)go_=true});if(go_){dropped=[];state='exit';shots=[];beep(300,.5,60,'triangle');each(()=>p.inv=0,true);return}}
   return}
  if((duct()||lab()||road()&&!riding)&&boss.on&&boss.hp<=0){const b=boss,d=b.dying;b.y=FLOOR-96;b.w=0;b.rise=0;birds=[];if(b.flash)b.flash--;
@@ -978,7 +982,39 @@ function paintWarden(S,pose,mut){S.soft=true;const cx=140,gy=238,step=pose===1?2
  for(let i=0;i<4;i++){const y=fi[1]-12+i*9;S.cap(fi[0]+12,y,5,fi[0]+22,y+1,4,flesh);S.poly([[fi[0]+23,y-3],[fi[0]+34,y+2],[fi[0]+23,y+4]],'#d8ccb0')}
  bleed(S,fi[0]+8,fi[1]+2,17,7);
  ragged(S,cx+34,gy-140,24,20,'#c0606c');boil(40,-148,6);boil(26,-138,4);S.poly([[cx+30,gy-152],[cx+40,gy-172],[cx+43,gy-151]],'#d8ccb0');bleed(S,cx+36,gy-136,11,4)}
-// W152 H168: what became of the gravekeeper, facing left
+// W300 H116: the Warden flat on his back, out cold. head to the right, face to the sky
+function paintFallen(S,form){S.soft=true;const gy=108,m=form>0,flesh='#b08890',raw='#a8323c',cloth='#3c4438',torn='#2c322c',far=mix(flesh,'#301020',.35),bone='#d8ccb0',
+  boil=(x,y,r)=>{S.ell(x,y,r,r*.9,'#c85c70');S.ell(x-1,y-1,r*.45,r*.4,'#e8d488')},claw=(x,y,dx,dy)=>S.poly([[x,y-3],[x+dx,y+dy],[x,y+3]],bone);
+ // the far arm, limp along the floor behind him
+ S.cap(176,gy-32,m?12:9,212,gy-10,m?10:7,far);S.cap(212,gy-10,m?10:7,246,gy-6,m?8:6,far);
+ // what had grown out of his back now lies slack on the floor
+ if(form>1){for(const [a,b,c] of [[[160,gy-28],[206,gy-66],[250,gy-48]],[[150,gy-30],[120,gy-58],[84,gy-32]]]){S.cap(...a,9,...b,6,raw);S.cap(...b,6,...c,3,'#8c3844');claw(c[0],c[1],c[0]>a[0]?16:-16,12);boil(b[0],b[1],5)}}
+ // far leg
+ S.cap(112,gy-24,14,74,gy-24,11,mix(cloth,'#100810',.3));S.cap(74,gy-24,11,36,gy-20,9,far);S.poly([[26,gy-38],[38,gy-34],[40,gy-10],[24,gy-10]],'#141012');
+ // the torso, chest to the ceiling
+ S.poly([[104,gy-28],[128,gy-42],[154,gy-52],[182,gy-52],[202,gy-40],[208,gy-18],[196,gy-4],[150,gy-2],[106,gy-6]],flesh);
+ S.ell(176,gy-38,20,13,'#bc949c');for(const [x,y,u,v] of [[140,-40,156,-30],[186,-46,192,-26],[124,-28,138,-14]])S.line(x,gy+y,u,gy+v,'#6c2448',1.6);
+ // the jacket, in rags, hanging off him onto the floor
+ S.poly([[118,gy-34],[150,gy-30],[140,gy-16],[162,gy-12],[150,gy-4],[158,gy],[108,gy],[106,gy-20]],cloth);S.poly([[186,gy-24],[206,gy-20],[212,gy],[180,gy],[190,gy-10]],torn);
+ // split ribs standing up out of the chest
+ wound(S,160,gy-34,20,11,true);for(let i=0;i<4;i++){const x=146+i*9;S.cap(x,gy-42,2.2,x+4,gy-54-(i&1)*4,1.2,'#e8dcc0')}wound(S,126,gy-24,9,7);
+ if(m){S.ell(174,gy-46,11,9,'#7c1020');S.ell(172,gy-48,7,6,'#d83038');S.ell(170,gy-50,3,3,'#ff8c70')}
+ boil(196,gy-40,5);boil(134,gy-36,4);boil(118,gy-16,4);
+ // belt, and the near leg with its knee fallen outward
+ S.cap(106,gy-28,5,108,gy-4,5,'#3c241c');S.ell(108,gy-18,5,6,'#8c7030');
+ S.cap(106,gy-12,15,72,gy-18,12,cloth);S.cap(72,gy-18,12,36,gy-8,9,flesh);S.poly([[22,gy-24],[36,gy-20],[38,gy],[20,gy]],'#201c1c');wound(S,72,gy-14,9,7,true);S.poly([[60,gy-18],[68,gy-6],[74,gy-14],[80,gy-4],[90,gy-16]],torn);
+ // neck and head, rolled back: brow to the right, lipless jaw toward the chest
+ S.cap(196,gy-30,11,218,gy-32,10,'#8c646c');S.ell(238,gy-31,23,21,'#140810');S.ell(238,gy-31,21,19,flesh);ragged(S,246,gy-42,12,8,raw);ragged(S,252,gy-33,8,8,'#d8c8b0');
+ S.poly([[229,gy-49],[237,gy-61],[240,gy-47]],'#c89ca4');S.line(229,gy-49,237,gy-61,'#140810',1.2); // nose
+ S.ell(247,gy-44,4.5,3,'#20080c');S.line(243,gy-45,252,gy-43,'#e8c0c0',1.2); // eye shut
+ S.poly([[215,gy-40],[232,gy-51],[235,gy-40],[220,gy-29]],'#20040c');for(let i=0;i<5;i++){S.dot(217+i*3.6,gy-42-i*2.2,'#f4ecd8',2,4);S.dot(221+i*3.2,gy-32-i*2,'#d8c8a0',2,3)}
+ S.cap(246,gy-56,1.8,256,gy-40,1.8,'#6c5450');
+ // the great arm, lying along the floor in front of him
+ S.ell(186,gy-30,18,15,m?raw:'#bc949c');S.cap(186,gy-28,16,214,gy-9,12,flesh);S.cap(214,gy-9,12,250,gy-8,11,flesh);S.line(188,gy-26,212,gy-10,'#6c2448',1.6);S.line(216,gy-6,246,gy-6,raw,3);
+ wound(S,204,gy-17,9,7,true);S.ell(262,gy-11,18,12,'#a0686c');ragged(S,258,gy-15,10,7,raw);for(let i=0;i<4;i++){const y=gy-19+i*5.5;S.cap(272,y,3.6,280,y+1,3,flesh);claw(281,y+1,13,4)}
+ if(m){for(let i=0;i<3;i++)S.poly([[174+i*9,gy-38],[176+i*9,gy-58-(i&1)*6],[183+i*9,gy-38]],bone)}
+ for(const [x,y,r,d] of [[170,-30,14,5],[204,-30,10,3],[134,-18,11,4],[240,-22,7,3],[56,-12,8,2],[256,-12,10,3]])bleed(S,x,gy+y,r,d)}
+// W152 H168: what became of the gravekeeper, facing left, facing left
 function paintMutant(S,pose){S.soft=true;const cx=76,gy=166,b=pose?3:0,fl='#a84c58',dk='#6c2c3c',pale='#c8948c',coat='#4c4030',bone='#e0d4bc',
   boil=(x,y,r)=>{S.ell(x,y,r,r*.9,'#d06c78');S.ell(x-1,y-1,r*.45,r*.4,'#f0dc90')},vein=(x1,y1,x2,y2,x3,y3)=>{S.line(x1,y1,x2,y2,'#581838',1.4);S.line(x2,y2,x3,y3,'#581838',1.4)};
  S.cap(cx+24,gy-96+b,13,cx+54,gy-66,10,dk);S.cap(cx+54,gy-66,10,cx+52,gy-26,9,dk);wound(S,cx+53,gy-58,6,9,true);for(let i=0;i<3;i++)S.cap(cx+46+i*7,gy-22,3,cx+44+i*9,gy-4,.8,bone);bleed(S,cx+50,gy-24,8,4);
