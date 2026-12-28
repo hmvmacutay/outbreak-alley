@@ -164,6 +164,13 @@ const sewer=()=>city()&&!climbed;
 function go(s){state=s;ph=0}
 let K=keys,S=[{keys,prevA:0}],cur=0,duo=false,fx=[],fxId=0;
 function use(i){const a=S[cur];a.p=p;a.lives=lives;a.prevA=prevA;const b=S[i];cur=i;p=b.p;lives=b.lives;prevA=b.prevA;K=b.keys}
+// an enemy at the lip of a hole leaps it. some misjudge it, the heavy ones more often, and drop in
+const AIR=27,REACH=3.5; // frames in the air for a narrow hole, and the fastest they cross a wide one
+function leap(f){const dir=Math.sign(f.vx),mid=f.x+wide(f)/2;
+ if(!dir||f.y<FLOOR-tall(f)-2||f.y>FLOOR-tall(f)+2)return;
+ for(const [x,w] of holes){const gap=dir>0?x-mid:mid-x-w;if(gap>=-1&&gap<=10){const short=Math.random()<(f.big?.45:.18);const far=gap+w+8,air=Math.max(AIR,far/REACH);f.jv=-.25*(air+1)/2;f.jx=dir*far/air*(short?.5:1);return}}}
+function leaping(f){f.x+=f.jx;f.jv+=.25;f.y+=f.jv;const floor=FLOOR-tall(f);if(f.jv<=0||f.y<floor)return;
+ const h=holeAt(f.x+wide(f)/2);if(h){if(h[2])f.vy=f.jv}else f.y=floor;delete f.jv;delete f.jx}
 function each(fn,all){for(let i=0;i<S.length;i++){use(i);if(!S[i].out&&(all||!p.dead))fn(i)}use(0)}
 let gen=0,vy=48;
 function newP(x){return{gen:++gen,x,y:40,vy:0,vx:0,on:false,dir:1,up:false,cool:0,buf:0,coy:0,inv:180,gun:stage===1?'P':'N',lvl:1,rapid:false,dead:0}}
@@ -198,8 +205,8 @@ function retry(){const n=stage,m=mark,left=tries;reset();stage=n;tries=left;({ri
 function startRide(){riding=true;for(let i=0;i<S.length;i++){use(i);const {gun,lvl,rapid}=p;p=S[i].p=Object.assign(newP(0),{gun,lvl,rapid})}use(0);begin()}
 function toTitle(){dropped=[];use(0);S=[{keys,prevA:1}];K=keys;prevA=1;cam=0;stage=1;go('title')}
 function choose(i){if(i===0&&tries>0){tries--;retry()}else toTitle()}
-function nextStage(){use(0);const k={tally:tally(),owed,n:stage+1};S[0].p=p;S[0].lives=lives;
- const old=S.map(q=>({gun:q.p.gun,lvl:q.p.lvl,rapid:q.p.rapid,lives:q.lives,out:q.out}));reset();({owed}=k);restore(k.tally);stage=k.n;
+function nextStage(){use(0);const k={tally:tally(),owed,n:stage+1,left:tries};S[0].p=p;S[0].lives=lives;
+ const old=S.map(q=>({gun:q.p.gun,lvl:q.p.lvl,rapid:q.p.rapid,lives:q.lives,out:q.out}));reset();({owed}=k);restore(k.tally);stage=k.n;tries=k.left;
  for(let i=0;i<S.length;i++){const o=old[i];if(!o)continue;use(i);Object.assign(p,{gun:o.gun,lvl:o.lvl,rapid:o.rapid});lives=o.lives;S[i].out=o.out}use(0);
  begin()}
 function end(s){go(s);t=0;sel=tries>0?0:1;if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}
@@ -565,9 +572,10 @@ function step(){
   if(f.runner){f.x+=f.vx;if(f.flash)f.flash--;each(()=>{if(touch(f.x+3,f.y+4,12,29))hurt()});continue}
   if(f.ledge!==undefined){const [x,y,w]=LEDGES[f.ledge];if(!caving()&&!spitting(f))f.x+=f.vx;if(f.x<x){f.x=x;f.vx=Math.abs(f.vx)}if(f.x>x+w-wide(f)){f.x=x+w-wide(f);f.vx=-Math.abs(f.vx)}
    f.y=y-tall(f);if(f.flash)f.flash--;each(()=>{if(touch(f.x,f.y,wide(f),tall(f)))hurt()});continue}
+  if(f.jv!==undefined){leaping(f);if(f.flash)f.flash--;each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()});continue}
   const deep=holeAt(f.x+(wide(f)/2));
   if(f.vy!==undefined||deep&&deep[2]&&f.y>=FLOOR-(tall(f))-1){f.vy=(f.vy||0)+.25;f.y+=f.vy;if(f.flash)f.flash--;if(f.y>FLOOR+40){f.hp=0;beep(160,.25,40)}continue}
-  if(!spitting(f))f.x+=f.vx*Math.min(1.3,1+.1*(stage-1));const fh=tall(f),top=ground(f.x+(wide(f)/2))-fh;f.y+=Math.max(-4,Math.min(4,top-f.y));if(f.flash)f.flash--;
+  if(!spitting(f)){leap(f);if(f.jv!==undefined)continue;f.x+=f.vx*Math.min(1.3,1+.1*(stage-1))}const fh=tall(f),top=ground(f.x+(wide(f)/2))-fh;f.y+=Math.max(-4,Math.min(4,top-f.y));if(f.flash)f.flash--;
   each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()})}
  if(!over&&!caving()&&(hood()||grave()||city())&&--bt<=0){const left=Math.random()<.35,y=65+Math.random()*50;
   birds.push({x:left?cam-14:cam+W+4,y,base:y,vx:(left?1:-1)*(city()?.8:1.1),age:0});bt=(city()?300:380)+Math.random()*140;const l=lift();birds[birds.length-1].y-=l;birds[birds.length-1].base-=l;beep(900,.08,500,'sawtooth')}
