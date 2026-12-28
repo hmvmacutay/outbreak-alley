@@ -1477,7 +1477,7 @@ function draw(){
   if(flash){g.globalAlpha=flash/30;R(0,0,W,240,'#fff');g.globalAlpha=1}
   // heard, not shown. watched here so that player two hears it on their own device as well
   let up=false;each(n=>{if(state==='play'&&lives>hadLives[n])up=true;hadLives[n]=lives},true);if(up)oneUp();
-  if(state==='play'||state==='pause'||state==='exit')each(n=>{for(let k=0;k<Math.min(lives-1,4);k++)herb(n?W-18-k*15:6+k*15,4,n?'#d83c48':'#3c6cd8',12);},true);
+  if(state==='play'||state==='pause'||state==='exit')each(n=>{for(let k=0;k<Math.min(lives-1,4);k++)herb(n?W-63+k*15:6+k*15,4,n?'#d83c48':'#3c6cd8',12);},true);
   if(role&&mate&&(state==='play'||state==='pause')){const s=readout();g.font='bold 7px monospace';g.textAlign='center';g.fillStyle='rgba(0,0,0,.65)';g.fillRect(W/2-84,182,168,10);g.fillStyle='#fff';g.fillText(s,W/2,190)}
   // a player with nothing left says so in their own corner and colour while the other fights on
   if(state==='play'||state==='pause'||state==='exit')S.forEach((q,n)=>{if(!q.out)return;g.font='bold 11px monospace';g.textAlign='center';for(const [word,y] of [['GAME',12],['OVER',23]]){const x=n?W-20:20;g.fillStyle='#000';g.fillText(word,x+1,y+1);g.fillStyle=n?'#f04854':'#5c8cf8';g.fillText(word,x,y)}
@@ -1493,7 +1493,8 @@ function draw(){
   const v=g.createRadialGradient(W/2,126,30,W/2,126,200);v.addColorStop(0,'rgba(0,0,0,.55)');v.addColorStop(1,'rgba(0,0,0,.94)');R(0,0,W,300,v);
   txt('STAGE '+stage,64,24);txt(ride()?'THE CHASE':NAMES[theme()],86,14,'#f0c030');
   (ride()?RIDE_STORY:STORY[theme()]).forEach((line,i)=>txt(line,110+i*14,10,'#e8e0d0'));scores(154,11);
-  S.forEach((q,i)=>{const n=i===cur?lives:q.lives,x=W/2-20,y=164+i*20;if(q.out)return;herb(x,y-1,i?'#d83c48':'#3c6cd8',15);g.textAlign='left';g.font='bold 14px monospace';g.fillStyle='#fff';g.fillText('× '+n,x+20,y+12)});
+  S.forEach((q,i)=>{const n=i===cur?lives:q.lives,x=W/2-20,y=164+i*20,col=i?'#f04854':'#5c8cf8';g.textAlign='left';g.font='bold 14px monospace';
+   if(q.out){g.textAlign='center';g.fillStyle=col;g.fillText('GAME OVER',W/2,y+12);return}herb(x,y-1,i?'#d83c48':'#3c6cd8',15);g.textAlign='left';g.font='bold 14px monospace';g.fillStyle='#fff';g.fillText('× '+n,x+20,y+12)});
   if(ph<30){g.globalAlpha=1-ph/30;R(0,0,W,300,'#000');g.globalAlpha=1}}
  if(state==='play'&&items.some(i=>i.k==='C'))txt('PICK UP THE CARBINE',96,13,'#f0c030');
  if(state==='play'&&stage===1&&cam<430)says(W/2,34,['CHOPPER: "THIS IS AN EVACUATION.','PROCEED TO THE POLICE STATION."'],'#f0c030');
