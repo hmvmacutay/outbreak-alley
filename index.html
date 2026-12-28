@@ -1384,7 +1384,11 @@ function draw(){
    else{const fl=!!(b.flash||(b.dying&&(t>>2)&1)),jx=b.dying?(t%3-1)*2:0,pose=(t>>4)&1;blit('mutant'+pose,152,168,s=>paintMutant(s,pose),b.x-cm+30+jx+(b.intro>80?(t>>3&1)*4-2:0),b.y+97,false,fl);if(!b.intro)bar()}}
   // behind bars until he breaks them
   if(station()){if(!boss.on)drawWarden(boss,cm);bars(cm)}
-  for(const v of birds){const bat=sewer(),pose=(v.age>>3)&1;blit((bat?'bat':'crow')+pose,48,36,s=>paintBird(s,pose,bat),v.x-cm+10,v.y+13,v.vx<0,false)}
+  for(const v of birds){const bat=sewer(),pose=(v.age>>3)&1;const key=(bat?'bat':'crow')+pose,draw=s=>paintBird(s,pose,bat),x=v.x-cm+10,y=v.y+13;
+   // a pale rim and a slightly bigger body, so they stand out against the dusk
+   g.save();g.translate(x,y-7);g.scale(1.2,1.2);g.translate(-x,7-y);
+   g.globalAlpha=.75;for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1]])blit(key,48,36,draw,x+ox,y+oy,v.vx<0,true);g.globalAlpha=1;
+   blit(key,48,36,draw,x,y,v.vx<0,false);g.restore()}
   each(()=>{
   if(p.dead&&p.pit){const h=holeAt(p.x+9),x=h?h[0]+h[1]/2-cm:p.x+9-cm,n=p.dead;
    if(n<50){const z=1-n/70;g.save();g.beginPath();g.rect(0,0,W,FLOOR+37);g.clip();g.translate(x,p.y+17);g.rotate(n*.3*p.dir);g.scale(z,z);g.translate(-9,-17);hero(0,0);g.restore()}
