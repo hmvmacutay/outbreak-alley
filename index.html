@@ -218,7 +218,7 @@ function touch(x,y,w,h,f=0){
  if(guestLink()){const k=[x|0,y|0,w|0,h|0,f].join();if(!hazSeen.has(k)){hazSeen.add(k);haz.push([Math.round(x),Math.round(y),Math.round(w),Math.round(h),f])}if(cur===1)return false}
  if(f===1&&low()||f===2&&hidden())return false;
  return hit(...box(),x,y,w,h)}
-function hurt(){if(p.inv||p.dead||state!=='play')return;lives--;p.dead=1;p.vy=-4.5;p.prone=false;beep(520,.7,40,'sawtooth')}
+function hurt(){if(p.inv||p.safe||p.dead||state!=='play')return;lives--;p.dead=1;p.vy=-4.5;p.prone=false;beep(520,.7,40,'sawtooth')}
 function respawn(){if(lives<1){S[cur].out=true;S[cur].was=true;if(S.every(q=>q.out))end('over');return}if(climb){const l=lift(),spots=[...LEDGES,...l<30?[[CAVE+10,FLOOR,80]]:[]].filter(([x,y])=>y+l>80&&y+l<=232);
   const [x,y]=spots.sort((a,b)=>Math.abs(a[1]+l-190)-Math.abs(b[1]+l-190))[0]||[CAVE+30,FLOOR-l];p=newP(x+20);p.y=y-33;p.on=true;
   foes=foes.filter(f=>Math.abs(f.y+tall(f)-y)>2);return}
@@ -550,9 +550,9 @@ function step(){
  const r=cur&&S[cur].pos;
  if(caving()||cutscene()){const k=K;K=NOKEYS;
   if(cutscene()){const d=cam+150-cur*30-p.x;if(hood()&&p.x>cam+48+cur*28)K={...NOKEYS,l:1};if(grave()&&boss.intro<=FOUND.walk&&boss.intro>FOUND.burst&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)}}
-  move(false);K=k;p.inv=Math.max(p.inv,40)}
+  move(false);K=k;p.inv=0;p.safe=40}
  else if(r&&r[0]===p.gen){p.x=Math.max(cam,Math.min(cam+W-18,ride()?cam+r[1]:r[1]));p.y=r[2];p.vx=r[3];p.dir=r[4];p.on=!!r[5];p.prone=!!r[6]}else move(press);
- if(p.inv)p.inv--;if(p.cool)p.cool--;if(p.kick)p.kick--;
+ if(p.inv)p.inv--;if(p.safe)p.safe--;if(p.cool)p.cool--;if(p.kick)p.kick--;
  const tap=tapped(K);
  if((tap&&(p.gun!=='P'||!p.cool)||K.b&&!p.cool)&&!full(shots)&&!hidden()&&!caving()&&!cutscene())fire();
  if(climb&&p.y+33+lift()>FLOOR+60){lives--;p.dead=1;p.vy=0;beep(400,.9,40,'sawtooth')}
@@ -1345,7 +1345,7 @@ function draw(){
   else if((state==='exit'||state==='clear')&&grave()&&p.x+9>=END-53){}// through the doors
   else if((state==='exit'||state==='clear')&&(station()||bay())&&p.y>FLOOR-33){// down the hole: clipped at the floor, then gone
    if(p.y<FLOOR+8){g.save();g.beginPath();g.rect(0,0,W,FLOOR);g.clip();hero(p.x-cm,p.y);g.restore()}}
-  else if(!(p.inv&&(t>>2)&1)||cutscene()){if(hidden()){g.save();g.beginPath();g.rect(0,0,W,FLOOR+20);g.clip();hero(p.x-cm,p.y+14);g.restore()}else hero(p.x-cm,p.y)}
+  else if(!(p.inv&&(t>>2)&1)||cutscene()||caving()){if(hidden()){g.save();g.beginPath();g.rect(0,0,W,FLOOR+20);g.clip();hero(p.x-cm,p.y+14);g.restore()}else hero(p.x-cm,p.y)}
   },true);
   for(const s of shots){const x=s.x-cm,y=s.y;
    if(s.k==='L'){const m=Math.hypot(s.vx,s.vy)||1,len=beamLen(s),w=s.big?8:5;
