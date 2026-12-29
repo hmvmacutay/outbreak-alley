@@ -457,7 +457,7 @@ function drawCover(c,cm){const x=Math.round(c.x-cm),y=Math.round(c.y),hurtk=1-c.
   if(hurtk>.25)for(let i=0;i<hurtk*14;i++)R(x+(i*13)%46-1,FLOOR-2-(i*7)%3,2,2,'#c8a868');return}
  R(x,y+2,c.w,c.h-2,'#14141c');R(x+1,y+3,c.w-2,c.h-4,'#6c707c');R(x+3,y,c.w-9,4,'#6c707c');R(x+3,y,c.w-9,1,'#a0a4b0');R(x+2,y+4,6,c.h-7,'#848894');R(x+c.w-7,y+5,6,c.h-6,'#4c505c');R(x+c.w-5,y-2,2,6,'#8c5424');
  for(let i=0;i<hurtk*6;i++){const a=x+4+(i*9)%22,b=y+3+(i*7)%7;R(a,b,1,4,'#14141c');R(a+1,b+3,4,1,'#14141c')}}
-function planks(x,y){const X=Math.round(x),Y=Math.round(y)-16;
+function woodbox(x,y){const X=Math.round(x),Y=Math.round(y)-16;
  R(X,Y,18,16,'#14100c');R(X+1,Y+1,16,14,'#9c7448');R(X+1,Y+1,16,2,'#c8a070');for(const k of [5,10])R(X+1,Y+k,16,1,'#54381c');
  for(let k=0;k<12;k++)R(X+3+k,Y+2+k,2,2,'#6c4c30');for(const a of [1,15]){R(X+a,Y+1,2,14,'#6c4c30');R(X+a,Y+3,1,1,'#d8d8e0');R(X+a,Y+12,1,1,'#d8d8e0')}}
 function sandbags(x){const X=Math.round(x);
@@ -1147,7 +1147,7 @@ function vista(x,i){const Y=PANE_Y,w=PANE_W,h=PANE_H;
  for(const [c,base,seed] of [['#26305c',46,3],['#080c1c',26,8]])for(let a=0,k=0;a<w;k++){const b=9+rnd(i*seed+k,10),z=base+rnd(i+k*seed,34);R(x+a,Y+h-z,Math.min(b,w-a),z,c);
   if(a+5<w&&rnd(i*3+k*seed,3)===0)R(x+a+3,Y+h-z+5+rnd(k,12),2,3,'#e8b850');a+=b+1}
  g.globalAlpha=.35;for(let k=0;k<4;k++)disc(x+40-k*4,Y+h-52-k*11,5+k*2,'#38304c');g.globalAlpha=1}
-function pane(x,i){R(x-5,PANE_Y-5,PANE_W+10,PANE_H+10,'#10121c');R(x-3,PANE_Y-3,PANE_W+6,PANE_H+6,'#8890a0');vista(x,i);
+function bigPane(x,i){R(x-5,PANE_Y-5,PANE_W+10,PANE_H+10,'#10121c');R(x-3,PANE_Y-3,PANE_W+6,PANE_H+6,'#8890a0');vista(x,i);
  R(x+PANE_W/2-1,PANE_Y,3,PANE_H,'#687080');R(x,PANE_Y+36,PANE_W,3,'#687080');
  g.fillStyle='rgba(200,220,255,.12)';g.beginPath();g.moveTo(x+4,PANE_Y+PANE_H);g.lineTo(x+30,PANE_Y);g.lineTo(x+40,PANE_Y);g.lineTo(x+14,PANE_Y+PANE_H);g.fill();
  R(x-7,PANE_Y+PANE_H+3,PANE_W+14,4,'#9ca0ac')}
@@ -1213,7 +1213,7 @@ function stationBack(cm){
   R(0,0,G,240,'#1c2434');R(0,0,G,58,'#141a28');for(let x=0;x<G;x+=64){R(x,58,2,FLOOR-58,'#141a28');R(x+12,62,40,6,(x/64)%3?'#c8d8e8':'#485060')}
   R(0,FLOOR-44,G,44,'#2c3850');R(0,FLOOR-44,G,3,'#8c6440');
   for(let i=0;i*190<G-190;i++){const x=i*190+60;
-   if(PANES.some(([a])=>a===x))pane(x,PANES.findIndex(([a])=>a===x));else if(i%3===0){if(WINDOWS.some(([w])=>w<x+66&&w+40>x-4))continue;R(x,88,62,44,'#0a0e18');R(x+2,90,58,40,'#4c1014');for(let k=4;k<58;k+=14)R(x+k,90,3,40,'#0a0e18');R(x+2,108,58,3,'#0a0e18')}
+   if(PANES.some(([a])=>a===x))bigPane(x,PANES.findIndex(([a])=>a===x));else if(i%3===0){if(WINDOWS.some(([w])=>w<x+66&&w+40>x-4))continue;R(x,88,62,44,'#0a0e18');R(x+2,90,58,40,'#4c1014');for(let k=4;k<58;k+=14)R(x+k,90,3,40,'#0a0e18');R(x+2,108,58,3,'#0a0e18')}
    else if(i%3===1){for(let k=0;k<5;k++){R(x+k*15,FLOOR-58,13,58,'#485870');R(x+k*15+2,FLOOR-52,9,2,'#202838');R(x+k*15+9,FLOOR-32,2,6,'#c8c8d8')}}
   }
   R(0,FLOOR,G,40,'#383c48');R(0,FLOOR,G,3,'#8890a0');for(let x=0;x<G;x+=24){R(x,FLOOR+3,1,37,'#202430');if((x/24)&1)R(x,FLOOR+4,24,17,'#2c303c')}
@@ -2882,7 +2882,7 @@ function draw(){
   if(city())LAMPS.forEach((x,i)=>{if(x-cm>-20&&x-cm<W+80)(x<CAVE?pipeTrap:streetlight)(x-cm,lamps[i]||0)});
   curtainDraw(cm);
   if(station()&&!sunk)WINDOWS.forEach(([x,k],i)=>{if(x-cm>-60&&x-cm<W+20){if(wrecked>>i&1)ruined(x-cm,k);else casement(x-cm,foes.find(f=>f.win&&f.x===x+4),k)}});
-  if(station()||city()&&!climbed)for(const c of crates)if(!c.open&&c.k!=='c'&&c.x-cm>-30&&c.x-cm<W+6)(city()?rubbish:c.k==='0'?planks:armoury)(c.x-cm,c.y);
+  if(station()||city()&&!climbed)for(const c of crates)if(!c.open&&c.k!=='c'&&c.x-cm>-30&&c.x-cm<W+6)(city()?rubbish:c.k==='0'?woodbox:armoury)(c.x-cm,c.y);
   if(city()&&!climbed)cleaner(cm);
   for(const i of items){if(i.age>ITEM_WARN&&(i.age>>(i.age>ITEM_LIFE-60?2:3))&1)continue;g.save();g.beginPath();g.rect(0,-HIGH,W,FLOOR+37+HIGH);g.clip();if(i.x2)R(i.x-cm-2,i.y-2,PICK+4,PICK+4,(t>>3)&1?'#ffe060':'#fff');if(i.k==='C'){g.save();g.translate(i.x-cm+8.5,i.y+8.5);g.scale(1.2,1.2);carbine(-7,-7);g.restore()}else crate(i.x-cm,i.y,i.k,PICK);g.restore()}
   for(const q of drones){const k=(q.age>>2)&1;g.drawImage(art('drone'+k,52,36,s=>paintDrone(s,k),false,false),q.x-cm-1,q.y-2,31.2,21.6)}
