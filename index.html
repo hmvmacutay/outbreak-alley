@@ -1616,7 +1616,11 @@ function scores(y,size,withBest){
  g.font='bold '+size+'px monospace';g.textAlign='center';S.forEach((q,i)=>{const s='P'+(i+1)+'  '+(q.score||0),x=W/2+(i?58:-58);g.fillStyle='#000';g.fillText(s,x+1,y+1);g.fillStyle=i?'#f04854':'#5c8cf8';g.fillText(s,x,y)});
  if(withBest)txt('BEST '+best,y+13,9,'#9a95b8')}
 function txt(s,y,size,col){g.font='bold '+size+'px monospace';g.textAlign='center';g.fillStyle='#000';g.fillText(s,W/2+1,y+1);g.fillStyle=col||'#fff';g.fillText(s,W/2,y)}
+// cinema bars for the story moments: they slide in, and slide away when control comes back
+let letter=0;const LETTER=18;
+const cine=()=>state==='exit'||state==='clear'||state==='play'&&!!(cutscene()||caving()||(duct()||lab())&&boss&&boss.on&&boss.dying>0);
 function draw(){
+ if(state==='intro'||state==='title'||state==='over'||state==='ending')letter=0;else if(state!=='pause')letter=Math.max(0,Math.min(LETTER,letter+(cine()?1.5:-1.5)));
  const cm=Math.round(cam||0);
  // follow the player up when they climb
  const me=role==='guest'&&S[1]?S[1].p:p;
@@ -1718,13 +1722,15 @@ function draw(){
   if(flash){g.globalAlpha=flash/30;R(0,0,W,240,'#fff');g.globalAlpha=1}
   // heard, not shown. watched here so that player two hears it on their own device as well
   let up=false;each(n=>{if(state==='play'&&lives>hadLives[n])up=true;hadLives[n]=lives},true);if(up)oneUp();
-  if(state==='play'||state==='pause'||state==='exit')each(n=>{for(let k=0;k<Math.min(lives-1,4);k++)herb(n?W-63+k*15:6+k*15,4,n?'#d83c48':'#3c6cd8',12);},true);
+  if(!letter&&(state==='play'||state==='pause'||state==='exit'))each(n=>{for(let k=0;k<Math.min(lives-1,4);k++)herb(n?W-63+k*15:6+k*15,4,n?'#d83c48':'#3c6cd8',12);},true);
   if(role&&mate&&(state==='play'||state==='pause')){const s=readout();g.font='bold 7px monospace';g.textAlign='center';g.fillStyle='rgba(0,0,0,.65)';g.fillRect(W/2-84,182,168,10);g.fillStyle='#fff';g.fillText(s,W/2,190)}
   // a player with nothing left says so in their own corner and colour while the other fights on
-  if(state==='play'||state==='pause'||state==='exit')S.forEach((q,n)=>{if(!q.out)return;g.font='bold 11px monospace';g.textAlign='center';for(const [word,y] of [['GAME',12],['OVER',23]]){const x=n?W-20:20;g.fillStyle='#000';g.fillText(word,x+1,y+1);g.fillStyle=n?'#f04854':'#5c8cf8';g.fillText(word,x,y)}
+  if(!letter&&(state==='play'||state==='pause'||state==='exit'))S.forEach((q,n)=>{if(!q.out)return;g.font='bold 11px monospace';g.textAlign='center';for(const [word,y] of [['GAME',12],['OVER',23]]){const x=n?W-20:20;g.fillStyle='#000';g.fillText(word,x+1,y+1);g.fillStyle=n?'#f04854':'#5c8cf8';g.fillText(word,x,y)}
    if(state==='play'&&q.lives<1&&spare(n)>=0&&(t>>4)&1){const x=n?W-20:20;g.font='bold 8px monospace';g.fillStyle='#000';g.fillText('PRESS A',x+1,33);g.fillStyle='#fff';g.fillText('PRESS A',x,32)}});
  }
  g.setTransform(2,0,0,2,0,-60);
+ // under the dialogue and captions, over everything else
+ if(letter){R(0,30,W,letter,'#000');R(0,30+VH-letter,W,letter,'#000')}
  if(state==='title'){txt('OUTBREAK',78,30,'#d83c48');txt('ALLEY',106,30,'#d83c48');const note=netText();if(note)txt(note,130,11,'#f0c030');
   choices().forEach((s,i)=>{const y=TY(i),on=tsel===i;R(80,y-15,160,22,on?'#d83c48':'#2b2840');txt((on?'▶ ':'')+s,y,12,'#fff')})}
  if(climb&&!caving()&&climb.n<CINE+180&&state==='play'){const y=96+((climb.n>>3)&1)*4;txt('GO UP',84,20,'#f0c030');
