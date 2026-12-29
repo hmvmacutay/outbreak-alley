@@ -4064,8 +4064,11 @@ function draw(){
  if(state!=='pause')vy+=(Math.max(0,Math.min(48,(state==='title'||!me?200:me.y+lift())-60))-vy)*.15;
   g.setTransform(2,0,0,2,0,0);g.translate(0,-Math.round(vy));
  layout();
- const amp=quake(),sx=Math.round(Math.sin(t*2.7)*amp),sy=Math.round(Math.cos(t*3.9)*amp);
- if(amp){R(0,vy-8,W,VH+16,'#000');g.translate(sx,sy)}
+ const amp=quake();let sx=Math.round(Math.sin(t*2.7)*amp),sy=Math.round(Math.cos(t*3.9)*amp);
+ if(state==='play'||state==='exit'){if(jolt){sx+=Math.round(Math.sin(t*4.1)*jolt*.8);sy+=Math.round(Math.cos(t*5.3)*jolt*.8);jolt=Math.max(0,jolt-.4)}
+  if(recoil){const[ax,ay]=aimVec();if(recoil>1){sx-=Math.round(ax*1.5);sy-=Math.round(ay*1.5)}recoil--}}
+ else jolt=recoil=0;
+ if(sx||sy){R(0,vy-8,W,VH+16,'#000');g.translate(sx,sy)}
   g.imageSmoothingEnabled=false;
  const near=closeUp(cm);if(near){g.translate(0,FLOOR+(near.z-1)*24);g.scale(near.z,near.z);g.translate(-near.left,-FLOOR)}
  const scene=theme()+(ride()?10:0);if(scene!==painted){for(const k in LAY){LAY[k].width=0;delete LAY[k]}painted=scene}
@@ -4492,7 +4495,7 @@ function coast(){if(state!=='play'||age++>=8)return;
 // the guest moves and shoots on its own screen right away; the host still decides hits
 function predict(){const press=keys.a&&!wasA;wasA=keys.a;
  if(state!=='play'||!S[1]||S[1].out)return;use(1);
- if(!p.dead&&!caving()&&!cutscene()&&!finale()){move(press);if(p.cool)p.cool--;if(p.kick)p.kick--;const tap=tapped(keys),go=(tap&&(p.gun!=='P'||!p.cool)||keys.b&&!p.cool)&&!full(p.gun==='H'?shots||[]:myShots);if(go&&p.gun==='H'){p.cool=p.rapid?Math.ceil(GUNS.H.cool/2):GUNS.H.cool;p.kick=6}if(go&&!hidden()&&p.gun!=='H'){const k=shots;shots=[];fire();for(const e of shots){e.mine=true;myShots.push(e)}shots=k}selfCheck()}
+ if(!p.dead&&!caving()&&!cutscene()&&!finale()){move(press);if(p.cool)p.cool--;if(p.kick)p.kick--;const tap=tapped(keys),go=(tap&&(p.gun!=='P'||!p.cool)||keys.b&&!p.cool)&&!full(p.gun==='H'?shots||[]:myShots);if(go&&p.gun==='H'){p.cool=p.rapid?Math.ceil(GUNS.H.cool/2):GUNS.H.cool;p.kick=6;shot=1}if(go&&!hidden()&&p.gun!=='H'){const k=shots;shots=[];fire();for(const e of shots){e.mine=true;myShots.push(e)}shots=k}selfCheck()}
  use(0)}
 // what this device has seen happen to it, waiting for the host: hits landed, and being hit
 let hazCam=0,seq=0,landed=[],ouch=0,ouchAt=0,seenSeq=-1;
@@ -4566,7 +4569,11 @@ let padNote='',hadPad=false;
 function plugged(has){if(has===hadPad)return;hadPad=has;document.body.classList.toggle('gp',has);
  if(!has&&state==='play'&&!role)go('pause')}
 // ---- vibration: the controller if one is in use, otherwise the phone. quietly does nothing where neither can ----
-let bang=0,shot=0,bangAt=0,wasDying=0;
+let bang=0,shot=0,bangAt=0,wasDying=0,recoil=0,jolt=0;
+// iPad Safari cannot buzz, so the screen takes the hit as well: a nudge per shot, a shake and a thud for a boss
+function thud(){if(!ac)return;const n=ac.currentTime,d=.45,o=ac.createOscillator(),v=ac.createGain();
+ o.type='triangle';o.frequency.setValueAtTime(150,n);o.frequency.exponentialRampToValueAtTime(38,n+d);
+ v.gain.setValueAtTime(.35,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
 function buzz(ms,strong,weak){try{if(document.body.classList.contains('gp')){
   for(const q of navigator.getGamepads?.()||[])q?.vibrationActuator?.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak}).catch(()=>{})}
  else navigator.vibrate?.(ms)}catch(e){}}
@@ -4575,8 +4582,9 @@ function feel(){const booms=bang,fired=shot,now=performance.now();bang=shot=0;
  const dying=boss&&(state==='play'||state==='exit')&&boss.dying>0?boss.dying:0,
   slam=grave()&&wasDying<DEATH.slam&&dying>=DEATH.slam; // the worm does not burst, it comes down
  wasDying=dying;
- if(dying&&(booms||slam)){if(now>=bangAt){buzz(220,1,.7);bangAt=now+250}}
- else if(fired&&now>=bangAt)buzz(25,.15,.5)}
+ if(dying&&(booms||slam)){if(now>=bangAt){buzz(220,1,.7);thud();jolt=7;bangAt=now+250}}
+ else if(fired&&now>=bangAt)buzz(25,.15,.5);
+ if(fired)recoil=3}
 function pollPad(){let list=[],blocked=false;try{list=[...(navigator.getGamepads?.()||[])]}catch(e){blocked=true}
  padNote=!navigator.getGamepads?'No controller support in this browser':blocked||document.featurePolicy?.allowsFeature('gamepad')===false?'Controllers are blocked in this viewer':list.some(q=>q)?'Controller connected':'Controller? Press any button on it';
  const has=list.some(q=>q&&q.connected!==false),fresh=has&&!hadPad;plugged(has);
