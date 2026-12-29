@@ -540,7 +540,7 @@ function upgrades(cm){if(!station()&&!city()&&!road()&&!under()){worn.length=0;r
  each(n=>{const key=p.gun+(p.lvl||1)+(p.rapid?'r':''),w=worn[n]||(worn[n]={key,at:-999});if(state!=='play'){w.key=key;w.at=-999;return}
   if(w.key!==key){const was=w.key;w.key=key;w.gun=p.rapid&&!was.endsWith('r')?'M':p.gun;w.at=p.gun==='N'&&!p.rapid?-999:t}
   const age=t-w.at;if(age<0||age>100||p.dead||briefing()||city()&&modAt!==null&&t-modAt<110)return;
-  if(line||news&&news.at!==null&&t-news.at<240){w.at=t;return}
+  if(line||news&&news.at!==null&&t-news.at<240||city()&&sniffAt!==null&&modAt===null&&t-sniffAt<230){w.at=t;return}
   bannerAt=t;
   const x=Math.max(34,Math.min(W-34,p.x-cm+9)),y=Math.max(4,p.y-54-n*4);holo(x,y,66,34);gunArt(x-6,y+10,w.gun);
   holoWords(x,y+30,w.gun==='M'?'RAPID FIRE':GUNS[w.gun].name+(p.lvl>1?' LV2':''))},true)}
