@@ -276,15 +276,40 @@ function findTalk(cm){if(!city()||state!=='play'||climb||climbed)return;const tw
  if(modAt!==null){const n=t-modAt;
   if(n>=10&&n<120)say(me,['"HE WAS DOWN HERE','BURNING THEM..."']);
   else if(n>=135&&n<240)say(two?1:me,['"SOMEONE KNEW ABOUT','THIS BEFORE WE DID."'])}}
-// a man in a hazmat suit, slumped where he fell, three dots on his chest. his burner lies beside him until taken
-function cleaner(cm){const x=Math.round(MOD_X-cm);if(x<-50||x>W+30)return;const y=FLOOR;
- for(let i=0;i<9;i++)R(x-16+i*7,y-2+(i*5)%4,6,2,'#14100c');
- R(x-4,y-7,24,7,'#c8a018');R(x+14,y-5,12,5,'#c8a018');R(x+24,y-6,6,6,'#282420');
- R(x-6,y-22,14,17,'#e8c020');R(x-6,y-22,3,17,'#f8dc58');R(x-5,y-32,12,11,'#e8c020');R(x-2,y-30,8,6,'#182830');R(x,y-29,3,2,'#90b8c0');
- for(const [a,b] of [[0,-17],[4,-17],[2,-13]])R(x+a-1,y+b,2,2,'#181418');R(x-9,y-17,4,11,'#c8a018');R(x-10,y-7,6,3,'#282420');
- R(x+3,y-10,6,4,'#8c1010');R(x-8,y-2,16,3,'#6c0c0c');
- if(modAt!==null)return;const bx=x-26;R(bx,y-9,15,8,'#8c2c18');R(bx,y-9,15,2,'#d05828');R(bx-6,y-7,7,3,'#585c68');R(bx+4,y-12,6,3,'#383c44');
- if((t>>4)&1){R(bx+5,y-7,4,3,'#ffc030');R(bx-9,y-8,3,3,'#ffe880')}}
+// the cleaner who was burning them, sat where he gave out. the chip has slipped from his glove
+function cleaner(cm){const x=Math.round(MOD_X-cm);if(x<-70||x>W+70)return;
+ blit('cleaner',200,130,paintCleaner,x+4,FLOOR+2,false,false);
+ if(modAt!==null)return;const bob=Math.round(Math.sin(t/12)*1.5),cx=x-31,cy=FLOOR-17+bob;
+ g.save();g.translate(cx,cy);chip('F');g.restore();if((t>>3)&1){R(cx+6,cy-6,2,4,'#ffe880');R(cx-5,cy+5,4,2,'#ffe880');R(cx+16,cy+5,4,2,'#ffe880')}}
+// W200 H130: seated against the wall in a full protective suit, legs out toward the way you came
+function paintCleaner(S){S.soft=true;const gy=124,suit='#d8b028',lit='#f0d058',shade='#9c7818',deep='#6c5010',rubber='#24222a',rub2='#3c3a46',steel='#788088';
+ S.ell(104,gy+1,82,4,'#3c060a');
+ // the fuel tank on his back, and its hose trailing to the dropped wand
+ S.cap(150,gy-60,13,154,gy-18,13,'#8c2c1c');S.cap(146,gy-60,4,150,gy-20,4,'#c05030');S.cap(150,gy-75,4,150,gy-72,4,steel);S.line(139,gy-46,165,gy-46,'#4c1810',2);
+ let q=[[158,gy-20],[172,gy-6],[160,gy-1],[120,gy-2],[92,gy-5]];for(let i=1;i<q.length;i++)S.cap(...q[i-1],2.4,...q[i],2.4,rubber);
+ S.cap(60,gy-4,3,92,gy-6,3,'#50555c');S.cap(46,gy-4,4.5,60,gy-4,3.5,'#282a30');S.cap(78,gy-5,2,82,gy+1,2,rubber);
+ // the far leg, bent at the knee
+ S.cap(126,gy-18,11,98,gy-34,9,shade);S.cap(98,gy-34,9,82,gy-10,7,shade);S.cap(82,gy-10,7,72,gy-4,6,rubber);S.line(100,gy-30,90,gy-20,deep,2);
+ // the trunk, slumped back against the wall
+ S.poly([[116,gy-20],[120,gy-50],[130,gy-64],[148,gy-62],[152,gy-42],[148,gy-12],[126,gy-6],[114,gy-10]],suit);
+ S.ell(132,gy-54,15,12,suit);S.ell(128,gy-56,8,7,lit);S.line(122,gy-44,142,gy-30,shade,2);S.line(124,gy-26,146,gy-22,deep,1.6);S.line(130,gy-20,142,gy-10,shade,2);
+ // zip, harness straps and belt
+ S.line(130,gy-62,122,gy-16,'#3c3c44',2);S.cap(140,gy-62,2.6,134,gy-18,2.6,rubber);S.cap(116,gy-18,3.4,148,gy-16,3.4,rubber);S.dot(128,gy-20,'#a8a090',5,5);
+ // three dots, the same mark as the bunker hatch
+ S.ell(127,gy-40,8,8,'#e8e4d0');for(const [a,b] of [[-2.6,-2.6],[2.8,-2.4],[0,3]])S.ell(127+a,gy-40+b,2.2,2.2,'#181418');
+ // the near leg, straight out, boot toe to the roof
+ S.cap(124,gy-13,12,92,gy-12,10,suit);S.cap(92,gy-12,10,62,gy-9,8,suit);S.line(112,gy-20,96,gy-18,lit,2);S.line(100,gy-6,86,gy-4,shade,2);S.cap(92,gy-20,3,92,gy-5,3,shade);
+ S.cap(64,gy-9,8.5,48,gy-8,7.5,rubber);S.cap(46,gy-8,6.5,44,gy-20,4.5,rubber);S.line(42,gy-19,43,gy-6,'#0c0a10',2.4);S.line(52,gy-15,64,gy-16,rub2,2);
+ // hood and mask, chin dropped to his chest
+ S.ell(127,gy-78,16,17,suit);S.ell(131,gy-84,10,8,lit);S.cap(124,gy-66,8,138,gy-62,8,shade);
+ S.ell(121,gy-76,11,12,rubber);S.ell(120,gy-78,8.5,8,'#2c4450');S.ell(119,gy-77,5.5,6,'#8c8478');S.line(115,gy-79,120,gy-79,'#2c1c20',1.4);S.line(115,gy-74,118,gy-73,'#5c2028',1.2);
+ S.line(114,gy-83,124,gy-72,'#c8e0e8',1);S.line(119,gy-78,126,gy-84,'#c8e0e8',1);S.line(114,gy-82,118,gy-84,'#e8f8ff',2);
+ S.ell(115,gy-66,6,6.5,rub2);S.ell(114,gy-66,3.4,3.8,steel);for(const b of [-2,1])S.line(111,gy-66+b,117,gy-66+b,rubber,1);
+ // the near arm, fallen open toward where you stand, the glove empty now
+ S.cap(132,gy-54,9,114,gy-34,7.5,suit);S.cap(114,gy-34,7.5,86,gy-25,6,suit);S.line(128,gy-52,114,gy-38,lit,2);S.line(112,gy-28,92,gy-21,shade,2);
+ S.cap(89,gy-26,6,82,gy-24,6,rubber);S.ell(76,gy-23,7,5.5,rubber);for(let i=0;i<3;i++)S.cap(72,gy-25+i*3,2,63-i,gy-28+i*5,1.4,rubber);S.cap(78,gy-27,2,72,gy-33,1.4,rubber);
+ // whatever got him went in under the ribs
+ wound(S,143,gy-30,7,9);S.line(141,gy-36,148,gy-24,'#181418',1.6);bleed(S,141,gy-26,9,6);bleed(S,126,gy-58,5,3);S.ell(146,gy-5,14,4,'#5c0a10')}
 // a sagging cardboard box spilling over with rubbish
 function rubbish(x,y){const X=Math.round(x);R(X-1,y-15,20,15,'#14100c');R(X,y-14,18,14,'#8c6434');R(X,y-14,18,3,'#b0844c');R(X+2,y-9,14,1,'#5c4020');R(X+8,y-14,3,14,'#c8a868');
  R(X+2,y-19,6,5,'#2c3830');R(X+3,y-20,3,2,'#485848');R(X+10,y-18,4,4,'#c8d0c0');R(X+14,y-17,3,3,'#3c7c24');R(X+4,y-6,6,3,'#6c1410');R(X-4,y-2,5,2,'#a8b0a0');R(X+18,y-3,5,3,'#5c5030')}
@@ -527,7 +552,7 @@ function moduleTalk(cm){if(state==='title'){told={};news=null;return}
  if(!news||news.stage!==stage){if(told[stage])return;told[stage]=1;news={stage,wait:0,at:null}}
  if(news.at===null){if(stage===4||++news.wait>90&&!talking())news.at=t;return}
  const n=t-news.at;if(n<0||n>=240)return;
- holo(W/2,38,128,42);if(m[0]==='X'){g.save();g.translate(W/2-55,53);chip('X');g.restore()}else gunArt(W/2-55,56,m[0]);holoWords(W/2+6,53,'NEW MODULE');holoWords(W/2+6,66,m[1],'#fff06c',11);
+ holo(W/2,38,128,42);if(m[0]==='X'||m[0]==='F'){g.save();g.translate(W/2-55,53);chip(m[0]);g.restore()}else gunArt(W/2-55,56,m[0]);holoWords(W/2+6,53,'NEW MODULE');holoWords(W/2+6,66,m[1],'#fff06c',11);
  const two=S.length>1&&!S[0].out&&!S[1].out,i=two?(stage===6?1:0):S[0].out?1:0,q=(i===cur?p:S[i].p)||p;
  if(n>30)says(q.x-cm+9,118,m[2],i?'#d83c48':'#3c6cd8')}
 // ---- stage 1 opens at your own front door. frames count up; -1 once it has played ----
@@ -648,9 +673,17 @@ function move(press){
   for(const [x,y,w] of SURF)if(y!==p.drop&&p.x+15>x&&p.x+3<x+w&&feet<=y+.5&&p.y+33>=y){p.y=y-33;p.vy=0;p.on=true}
   if(p.drop&&p.y+33>p.drop+1)p.drop=0}
 }
+// a standing gas main: it hisses and glows when someone comes close, then goes off. a few never do
+const FUSE=70,PIPE_DONE=110;
+function pipeStep(n,i,x){if(!n){each(()=>{if(!lamps[i]&&p.x+9>x-70&&p.x+9<x+10){lamps[i]=Math.random()<.75?1:-1;if(lamps[i]>0)beep(1800,.5,500,'sawtooth')}});return}
+ if(n<0||n>=PIPE_DONE)return;lamps[i]=++n;
+ if(n<FUSE){if(n%12===0)beep(700+n*12,.06,400,'square');return}
+ if(n===FUSE){for(let k=0;k<7;k++)boom(x+(k%3-1)*14,FLOOR-10-k*22);splat(x,FLOOR-60,26,['#c88840','#8c5424','#ffe060','#585c68']);flash=6;beep(60,.9,25,'sawtooth');beep(40,.7,30,'square')}
+ if(n<FUSE+12){each(()=>{if(touch(x-30,FLOOR-110,60,110))hurt()});for(const f of foes)if(f.hp>0&&hit(x-30,FLOOR-110,60,110,f.x,f.y,wide(f),tall(f))){f.hp=0;splat(f.x+9,f.y+12)}}}
 // streetlights wobble, then topple toward whoever is coming
 function traps(){if(!city())return;
  lamps.forEach((n,i)=>{const x=LAMPS[i];
+  if(x<CAVE){if(!climbed)pipeStep(n,i,x);return}
   if(!n){each(()=>{if(!lamps[i]&&p.x+9>x-72&&p.x+9<x-20){lamps[i]=1;beep(1200,.3,300,'sawtooth')}});return}
   if(n>56)return;lamps[i]=++n;if(n===56){beep(90,.3,30,'sawtooth');return}
   const a=lean(n);if(a<.35)return;
@@ -1396,7 +1429,7 @@ function step(){
  brief();curtainStep();sewerStep();quakeStep();moduleStep();traps();giveWay();coverStep();jamStep();
  for(const b of bangs){b.n--;each(()=>{if(touch(b.x-20,FLOOR-34,40,34))hurt()})}bangs=bangs.filter(b=>b.n>0);
  if(state!=='play')return;
- if(!hood()&&!grave()&&!station()&&dt<DROPS.length&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
+ if(city()&&!climbed){while(dt<DROPS.length&&cam>=past(DROPS[dt]))dt++}else if(!hood()&&!grave()&&!station()&&dt<DROPS.length&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
  for(const q of drones){q.age++;q.x+=ride()?RS+1.1:1.7;q.y=q.base+Math.sin(q.age/18)*18}
  for(const s of shots){
   if(s.k==='H'){let best,bd=160;for(const e of [...foes,...birds,...drones,...(boss.on&&boss.hp>0?grave()&&!boss.talk?(boss.arms||[]).filter(a=>a.hp>0&&a.n>=30).map(a=>({x:a.x-9,y:FLOOR-48})):[{x:boss.x+20,y:boss.y+35}]:[])]){const m=Math.hypot(e.x+9-s.x,e.y+8-s.y);if(m<bd){bd=m;best=e}}
@@ -1588,6 +1621,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
   for(let n=0;n<5;n++)for(const mad of [false,true])add('strain'+n+(mad?'m':''),160,140,s=>paintStrain(s,n,mad),[true,false],[false,true]);
   for(let n=0;n<4;n++)add('brute#4c4434'+n,80,100,s=>paintBrute(s,{...FOLK[0],skin:'#a8806c',shirt:'#4c4434'},n),[true],[false,true]);
   add('straindown',180,70,paintStrainDown);add('officer',48,64,paintOfficer,[false])}
+ if(city())add('cleaner',200,130,paintCleaner,[false]);
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
  if(duct()||lab()||road()){const form=road()?1:duct()?2:3;for(let n=0;n<6;n++)add('w'+form+n,280,240,s=>paintForm(s,form,n,true),[true]);
   add('fallen'+form,300,116,s=>paintFallen(s,form),[true,false])}
@@ -2428,9 +2462,21 @@ function lips(x,w,danger){const h=danger?30:23;
 // open channels of toxic run-off
 function sludge(x,w){R(x-3,FLOOR-2,w+6,5,'#8c9890');R(x,FLOOR-2,w,42,'#020604');R(x,FLOOR+14,w,26,'#2c6418');for(let k=0;k<w-4;k+=9){R(x+k,FLOOR+14+((t>>3)+k&2),7,2,'#78c840');if((k+(t>>4))%5===0)R(x+k+2,FLOOR+22,3,3,'#a8e860')}lips(x,w,true)}
 // a loose pipe that swings down as you pass
-function pipeTrap(x,n){const a=lean(n),sh=n&&n<30?(t&2)-1:0;
- g.save();g.translate(Math.round(x)+sh,FLOOR);g.rotate(-a);R(-5,-LEN,10,LEN,'#101410');R(-4,-LEN,8,LEN,'#8c5424');R(-3,-LEN,2,LEN,'#c88840');for(let y=-LEN;y<0;y+=20)R(-7,y,14,5,'#54301c');g.restore();R(x-7,FLOOR-3,14,4,'#43584c');
- if(n&&n<30&&(t>>2)&1){R(x-22,FLOOR-LEN-22,10,12,'#ffe040');R(x-18,FLOOR-LEN-20,2,5,'#101018');R(x-18,FLOOR-LEN-13,2,2,'#101018')}}
+function pipeTrap(x,n){const warn=n>0&&n<FUSE,gone=n>=FUSE,X=Math.round(x)+(warn?(t&2)-1:0),top=Math.round(vy)-10;
+ const run=(a,b)=>{R(X-9,a,18,b-a,'#0c100e');R(X-7,a,14,b-a,'#7c4a24');R(X-5,a,3,b-a,'#c08448');R(X+3,a,3,b-a,'#4c2c18')},
+  flange=y=>{R(X-11,y,22,7,'#0c100e');R(X-10,y+1,20,5,'#6c6458');R(X-10,y+1,20,1,'#b0a890');for(let k=-7;k<9;k+=6)R(X+k,y+3,2,2,'#282420')};
+ if(!gone){run(top,FLOOR);for(const y of [52,100,152,FLOOR-7])flange(y);
+  // a painted hazard band and a pressure dial
+  for(let k=0;k<18;k+=6){R(X-7+k*.75,124,3,8,'#e8c020')}disc(X,141,5,'#d8d8c8');R(X,137,1,4,warn?'#d02020':'#282420');
+  if(warn){const k=n/FUSE;
+   // the seam splits and lights from inside, and steam jets out either side
+   for(let y=108;y<150;y+=3)R(X-1+(y%9)/3-1,y,2,3,(t>>1)&1?'#ffe060':'#f06020');
+   g.globalAlpha=.55;for(let i=0;i<8;i++){const d=((t*2+i*9)%34),sd=i&1?1:-1;disc(X+sd*(9+d*k*1.2),106+(i%3)*18-d*.2,2+d/9,'#d8e0dc')}g.globalAlpha=1}}
+ else{// what is left: two torn stubs, and fire for a moment between them
+  run(top,62);run(FLOOR-34,FLOOR);flange(52);flange(FLOOR-7);
+  for(let k=-9;k<9;k+=4){R(X+k,62,4,3+rnd(k+9,9),'#4c2c18');const h=3+rnd(k+40,10);R(X+k,FLOOR-34-h,4,h,'#4c2c18')}
+  if(n<PIPE_DONE){g.globalAlpha=Math.min(1,(PIPE_DONE-n)/30);for(let i=0;i<14;i++){const u=(t*3+i*13)%60;disc(X+Math.sin(i*2.4+t/5)*(8+i%4*5),FLOOR-20-u*1.6,9-u/9,['#f06020','#ffc030','#ffe880'][i%3])}g.globalAlpha=1}
+  else{g.globalAlpha=.6;for(let i=0;i<6;i++)disc(X-6+(i*5)%13,62+((t+i*11)%40)*-.5+40,2+i%3,'#484450');g.globalAlpha=1}}}
 function manhole(x,w){R(x-3,FLOOR-2,w+6,5,'#9898a8');R(x,FLOOR-2,w,42,'#000');for(let y=FLOOR+8;y<FLOOR+36;y+=8)R(x+3,y,7,2,'#505060');
  R(x+w+4,FLOOR-3,18,3,'#686878');R(x+w+6,FLOOR-4,14,1,'#a0a0b0');lips(x,w,true)}
 function streetlight(x,n){const a=lean(n),sh=n&&n<30?(t&2)-1:0;
@@ -2809,7 +2855,7 @@ function darkness(cm,up){const d=gloom();if(!d)return;if(!veil)lamps2();
  each(()=>{const x=p.x-cm+9,y=p.y+(p.prone?27:14),[ax,ay]=aimVec();glow(x,y,30,.75);
   if(p.kick>3)glow(x+ax*18,y+ay*18,52,.8);
   if(city()?t-blk<QUAKE.dark+14:t-cutAt<ON_AT)return;c.globalAlpha=1;c.save();c.translate(x+ax*8,y+ay*8);c.rotate(Math.atan2(ay,ax));c.drawImage(cone,0,-56);c.restore()});
- if(city()){if(!climb)LAMP_X.forEach((wx,i)=>{if(wx<CAVE&&lampOn(i)){glow(wx-cm,LAMP_Y+22,62,.8);glow(wx-cm,FLOOR-6,54,.7)}});if(modAt===null)glow(MOD_X-12-cm,FLOOR-12,34,.75);
+ if(city()){if(!climb)LAMP_X.forEach((wx,i)=>{if(wx<CAVE&&lampOn(i)){glow(wx-cm,LAMP_Y+22,62,.8);glow(wx-cm,FLOOR-6,54,.7)}});if(modAt===null)glow(MOD_X-22-cm,FLOOR-10,34,.75);if(!climb)LAMPS.forEach((wx,i)=>{const n=lamps[i];if(wx<CAVE&&n>0&&n<PIPE_DONE)glow(wx-cm,FLOOR-70,n<FUSE?40+n/3:110,.9)});
   if(boss.on&&!boss.gone)glow(boss.x-cm+24,boss.y+46,74,.6)}
  // anything that burns or flashes lights the room
  for(const b of blasts)glow(b.x-cm,b.y,70,1-b.n/18);
