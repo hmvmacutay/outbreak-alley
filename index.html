@@ -361,7 +361,7 @@ function reset(){use(0);S=[{keys,prevA}];if(duo)S.push({keys:remote,prevA:0,p:ne
  riding=false;S.forEach(q=>Object.assign(q,{score:0,bonus:20000}));owed=0;begin()}
 // set the chosen stage up and show its card
 const MH=()=>END-150;
-const BOSS_HP=[150,500,280,999,280,0,300,450]; // the worm only shows about half of its figure: 260 // the last Warden takes three times the punishment
+const BOSS_HP=[150,500,280,999,330,0,300,450]; // the worm only shows about half of its figure: 260 // the last Warden takes three times the punishment
 let topT=0,ci=0,hadLives=[],dropped=[]; // dropped: who went down the hole, first one first
 // picking something up: a bright two-note chime. it rides along with the effects so player two hears it too
 function chime(){beep(988,.09,988);setTimeout(()=>beep(1976,.22,1976),80)}
