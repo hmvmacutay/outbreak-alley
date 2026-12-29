@@ -3645,10 +3645,12 @@ function breakout(n){const two=S.length>1?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=
   if(leap>=0){const u=leap/J,tx=PORT.boat+SEAT[i]*1.2,ty=WY+8-3*1.2;survivor(i,sx(PORT.edge+(tx-PORT.edge)*u),GY-2+(ty-GY+2)*u-46*Math.sin(Math.PI*u),-1);continue}
   survivor(i,sx(x),GY-2,run(i)>0?1+((n>>2)%6):0)}
  if(n===20)beep(140,.4,60,'square');if(n===leave(0)||two>1&&n===leave(1))beep(200,.12,500);if(n===lands(0)-J||two>1&&n===lands(1)-J)beep(200,.12,500);if(n===lands(two-1)+10)beep(70,.9,160,'sawtooth');
- if(n>40&&n<200)txt('A service hatch, far from the facility.',54,10,'#e8e0d0');
+ if(n>40&&n<200)txt('A service hatch, far from the facility.',74,10,'#e8e0d0');
  // spotted: said out loud, the bubble staying with the first one down the pier
- if(n>220&&n<lands(0)+30){const say='"THERE\'S A BOAT!"',seat=PORT.boat+SEAT[0]*1.2,x=Math.max(50,Math.min(W-50,n<lands(0)-J?sx(at(0)):n<lands(0)?sx(PORT.edge+(seat-PORT.edge)*(n-lands(0)+J)/J):sx(seat)));
-  g.font='bold 8px monospace';const w=g.measureText(say).width+10,y=92;g.textAlign='center';R(x-w/2-1,y-1,w+2,17,'#3c6cd8');R(x-w/2,y,w,15,'#100c18');R(x-2,y+16,4,3,'#3c6cd8');g.fillStyle='#f4f0e0';g.fillText(say,x,y+10)}
+ if(n>220&&n<lands(0)+30){const said=two>1?['"A BOAT! THIS IS OUR WAY','OUT OF THIS ISLAND."']:['"A BOAT! I SHOULD BE','ABLE TO ESCAPE WITH IT."'],
+  seat=PORT.boat+SEAT[0]*1.2,at0=n<lands(0)-J?sx(at(0)):n<lands(0)?sx(PORT.edge+(seat-PORT.edge)*(n-lands(0)+J)/J):sx(seat);
+  g.font='bold 8px monospace';const w=Math.max(...said.map(l=>g.measureText(l).width))+10,h=said.length*10+5,y=84,x=Math.max(w/2+3,Math.min(W-w/2-3,at0));
+  g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,'#3c6cd8');R(x-w/2,y,w,h,'#100c18');R(Math.max(x-w/2+4,Math.min(x+w/2-8,at0-2)),y+h+1,4,3,'#3c6cd8');g.fillStyle='#f4f0e0';said.forEach((l,i)=>g.fillText(l,x,y+10+i*10))}
  if(n>ENDING.sail-24){g.globalAlpha=Math.min(1,(n-ENDING.sail+24)/24);R(0,0,W,330,'#000');g.globalAlpha=1}}
 function ending(n){const two=S.length>1?2:1,sail=n-ENDING.sail,hy=142;
  // dawn: night at the top, gold along the water
@@ -3675,9 +3677,9 @@ function ending(n){const two=S.length>1?2:1,sail=n-ENDING.sail,hy=142;
  for(let i=1;i<9;i++){g.globalAlpha=.7-i*.07;R(bx-(36+i*11+n%9)*size*1.1,by+(i*5.5+2)*size*(1-u),9*size,2,'#c8e0f0');g.globalAlpha=1}
  g.save();g.translate(bx,by);g.scale(size,size);launch(two);g.restore();
  if(sail<24){g.globalAlpha=1-sail/24;R(0,0,W,330,'#000');g.globalAlpha=1}
- if(sail>40&&sail<200)txt('The boat pulls away from the island.',54,10,'#e8e0d0');
- if(sail>220&&sail<420)txt('The government is erasing the evidence.',54,10,'#f0c030');
- if(n>ENDING.the){g.globalAlpha=Math.min(1,(n-ENDING.the)/40);R(0,0,W,330,'rgba(0,0,0,.45)');txt('YOU ESCAPED',76,26,'#f0c030');txt('THE END',106,16);scores(136,11,true);if(n>ENDING.out)txt('Press A for the start screen',170,10,'#e8e0d0');g.globalAlpha=1}
+ if(sail>40&&sail<200)txt('The boat pulls away from the island.',74,10,'#e8e0d0');
+ if(sail>220&&sail<420)txt('The government is erasing the evidence.',74,10,'#f0c030');
+ if(n>ENDING.the){g.globalAlpha=Math.min(1,(n-ENDING.the)/40);R(0,0,W,330,'rgba(0,0,0,.45)');txt('YOU ESCAPED',90,26,'#f0c030');txt('THE END',118,16);scores(136,11,true);if(n>ENDING.out)txt('Press A for the start screen',170,10,'#e8e0d0');g.globalAlpha=1}
 }
 // he is still in there, just enough to be sure you are the enemy
 let pleaded=null;
@@ -4253,7 +4255,8 @@ function draw(){
   else if(u<200){if(!n){txt('! ALERT !',84,24,(t>>3)&1?'#fff':'#f03838');txt('THE SURVIVORS HAVE TURNED',104,12,'#fff')}else txt('THE STRONGER ONES ARE COMING',96,13,'#fff')}}
  speak();screams(cm);
  if(state==='clear'){g.globalAlpha=Math.min(1,ph/45);R(0,0,W,300,'#000');g.globalAlpha=1}
- if(state==='ending')ending(ph);
+ // the escape is one long cutscene: the scene rides up a little so the bars do not crop the boat
+ if(state==='ending'){g.save();g.translate(0,-10);ending(ph);g.restore();const h=Math.min(LETTER,ph*1.5);R(0,30,W,h,'#000');R(0,30+VH-h,W,h,'#000')}
  if(state==='pause'){R(0,0,W,300,'rgba(0,0,0,.65)');txt('PAUSED',112,26);txt(role==='guest'?'Player 1 paused the game':'Tap START or press A to resume',140,11,'#f0c030')}
  if(state==='over'){R(0,0,W,300,'rgba(0,0,0,.78)');txt('GAME OVER',76,28,'#d83c48');scores(100,11,true);
   if(tries<=0){}else if(role==='guest')txt('Player 1 is choosing...',146,12,'#f0c030');
