@@ -104,7 +104,7 @@ const PICK=17,ITEM_LIFE=600,ITEM_WARN=420; // frames after landing: gone at 10s,
 const SINK=[];
 const YARD=[[[340,18,20],[620,32,18],[1000,18,28],[1440,26,22],[2700,34,18],[3230,34,18]],
  SINK, // nothing has given way yet: the tremors open them as you go
- [[250,156,72],[456,152,84],[716,156,68],[1076,154,92],[1184,118,68],[1612,156,72],[1840,152,82],[2600,156,72],[2840,152,84],[3090,156,72],[3350,152,80]]];
+ [[250,156,72],[456,152,148],[716,156,68],[1076,154,140],[1232,118,68],[1600,156,156],[1840,152,82],[2600,156,72],[2840,152,140],[3090,156,72],[3350,152,80]]];
 // the cemetery in three parts: the grounds, the catacombs the worm drops you into, and the station garden.
 // the camera stops at each join, and the screen goes dark while you are carried across
 const DIG=1800,CATA=2300,CATA_END=3500,STAIRS=3730,GARDEN=3900,PITS=[[2770,32,1],[2990,32,0],[3180,30,1],[3450,32,1]];
@@ -312,7 +312,7 @@ function hit(ax,ay,aw,ah,bx,by,bw,bh){return ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah
 // up on a crypt
 const roof=()=>grave()&&p.on&&p.y+33<FLOOR-20&&plats.some(([x,y,w])=>p.x+15>x&&p.x+3<x+w&&Math.abs(p.y+33-y)<2);
 function aimVec(){let x=K.r-K.l,y=K.d-K.u;
- if(p.prone&&roof())return[p.dir*.8,.6];
+ if(p.prone&&roof()&&K.r-K.l)return[p.dir*.75,.66];
  if(p.prone)return[p.dir,0];if(!x&&!y)return[p.dir,0];const m=Math.hypot(x,y);return[x/m,y/m]}
 function box(){if(ride())return p.prone?[p.x-2,p.y+20,28,13]:[p.x+2,p.y+5,18,28];return p.prone?[p.x-6,p.y+21,30,12]:[p.x+3,p.y+3,12,30]}
 // only MAX_SHOTS of a player's shots can be on screen at once (a spread blast counts as one)
@@ -336,7 +336,7 @@ function fire(){
  p.cool=p.rapid?Math.ceil(GUNS[k].cool/2):GUNS[k].cool;p.kick=6;beep(k==='L'?1400:k==='F'?150:700,.06,k==='F'?60:120)}
 function move(press){
  if(ride())return rideMove(press);
- const d=K.r-K.l;if(d)p.dir=d;p.prone=p.on&&!!K.d&&!d&&!low();p.vx+=(d*1.6-p.vx)*(p.on?.4:.3);if(Math.abs(p.vx)<.1)p.vx=0;
+ const d=K.r-K.l;if(d)p.dir=d;p.prone=p.on&&!!K.d&&(!d||!!p.prone&&roof())&&!low();p.vx+=((p.prone?0:d*1.6)-p.vx)*(p.on?.4:.3);if(Math.abs(p.vx)<.1)p.vx=0;
  let nx=Math.max(cam,Math.min(END-21,S.length>1?cam+W-18:END,climb?CAVE+W-46:END,p.x+p.vx));
  for(const [x,w,h] of blocks)if(p.y+33>FLOOR-h+.5&&nx+15>x&&nx+3<x+w)nx=p.x+9<x+w/2?x-15:x+w-3;
  const pit=p.y+33>FLOOR+.5&&holeAt(p.x+9);if(pit)nx=Math.max(pit[0]-8,Math.min(pit[0]+pit[1]-10,nx));
@@ -1333,10 +1333,12 @@ function yardBack(cm){
 function crypt(x,y,w,i){const h=FLOOR-y,wall='#4a4c60',dk='#2a2c3c',lt='#767a92',mid=x+(w>>1);
  R(x+2,y+7,w-4,h-7,'#0e0e16');R(x+3,y+8,w-6,h-8,wall);
  for(let j=y+17,row=0;j<FLOOR-4;j+=9,row++){R(x+3,j,w-6,1,dk);for(let k=x+3+(row%2)*9;k<x+w-4;k+=18)R(k,j-8,1,8,dk)}
- // columns, and an iron gate over the dark
- for(const px of [x+5,x+w-12]){R(px-1,y+8,9,h-8,'#15151f');R(px,y+11,7,h-14,lt);R(px+2,y+11,1,h-14,dk);R(px-1,y+8,9,3,'#9296ac');R(px-1,FLOOR-4,9,4,'#9296ac')}
- const dh=Math.min(h-14,30),dy=FLOOR-dh;R(mid-10,dy,20,dh,'#06060c');disc(mid,dy,10,'#06060c');for(let k=-7;k<=7;k+=4)R(mid+k,dy-4,1,dh+4,'#5c5c6c');R(mid-10,dy+dh*.4,20,1,'#5c5c6c');
- if(i%3===1){R(mid-4,dy+6,2,2,'#ff3820');R(mid+3,dy+6,2,2,'#ff3820')}
+ // columns, and an iron gate over the dark. the long vaults have two
+ const long_=w>=120,cols=long_?[x+5,mid-3,x+w-12]:[x+5,x+w-12];
+ for(const px of cols){R(px-1,y+8,9,h-8,'#15151f');R(px,y+11,7,h-14,lt);R(px+2,y+11,1,h-14,dk);R(px-1,y+8,9,3,'#9296ac');R(px-1,FLOOR-4,9,4,'#9296ac')}
+ const dh=Math.min(h-14,30),dy=FLOOR-dh;
+ for(const [j,at] of (long_?[x+(w>>2)+1,x+w-(w>>2)-1]:[mid]).entries()){R(at-10,dy,20,dh,'#06060c');disc(at,dy,10,'#06060c');for(let k=-7;k<=7;k+=4)R(at+k,dy-4,1,dh+4,'#5c5c6c');R(at-10,dy+dh*.4,20,1,'#5c5c6c');
+  if((i+j)%3===1){R(at-4,dy+6,2,2,'#ff3820');R(at+3,dy+6,2,2,'#ff3820')}}
  if(h>60){R(mid-2,y+16,4,18,dk);R(mid-7,y+21,14,4,dk)}
  crack(x+16+rnd(i,w-34),y+9,14+rnd(i,14),'#171722');
  if(i%2){specks(x+w-22,y+h*.45,10,9,22,i*5);handprint(x+w-22,y+h*.4)}
@@ -1464,7 +1466,8 @@ function digTalk(cam){if(!digging()||state!=='play')return;
   else if(trip>UNDER+60&&trip<UNDER+180)say(me,two?['"THE WHOLE GROUND JUST','GAVE OUT. YOU OKAY?"']:['"THE WHOLE GROUND','JUST GAVE OUT..."']);
   else if(trip>UNDER+180&&trip<TALKED-5)say(two?1:me,two?['"YEAH... ARE WE UNDER','THE CEMETERY?"']:['"AM I... UNDER','THE CEMETERY?"'])}
  else if(trip<TOP-10)say(me,['"STAIRS! THIS WAY UP!"'])}
-function yardTalk(cam){if(!grave()||state!=='play'||trip){if(state!=='pause')armed=praised=null;return}
+function yardTalk(cam){if(state==='title')armed=praised=null;
+ if(!grave()||state!=='play'||trip)return;
  const sum=S.reduce((a,q)=>a+(q.score||0),0);if(armed===null)armed=sum;
  if(praised===null&&sum-armed>=600&&!boss.on&&!tremor)praised=t;
  if(praised===null||boss.on)return;
@@ -1527,16 +1530,30 @@ function car(x,y,w,h,i){const c=['#a83838','#386890','#b08828','#607048','#78508
  R(x+16,y+10,9,5,'#20141c');crack(x+w-16,y+2,8,'#e0f0f8');R(x+w-9,y+10,7,3,'#181014');R(x+4,y+h-11,8,2,'#6c3c20');R(x+26,y+3,7,2,o);R(x+6,y+h-7,5,3,'#5c0810');}
 // rusty drums to hop over
 function drum(x,y,w,h){for(let k=0;k<w-10;k+=w/2){const d=w/2-1;R(x+k,y,d,h,'#101410');R(x+k+1,y+1,d-2,h-2,'#8c5424');R(x+k+1,y+1,d-2,2,'#c88840');R(x+k+1,y+6,d-2,2,'#54301c');R(x+k+1,y+h-7,d-2,2,'#54301c');R(x+k+7,y+9,7,5,'#78c840')}}
-// where the turf has ripped: ragged earth, roots, and grass hanging on over the edge
-function torn(x,w,h,seed,deep){const void_=deep?'#000':'#4c3018',soil='#9c7044',G=['#38843c','#64b450','#9ce070'];
- for(const [ex,d] of [[x,-1],[x+w,1]]){
-  for(let j=-3,k=0;j<h;j+=3,k++){const b=rnd(seed+k*7+d*3|0,6)+(j<3?2:0),a=d<0?ex-b:ex;R(a,FLOOR+j,b,3,void_);R(d<0?ex-b-2:ex+b,FLOOR+j,2,3,j<6?G[0]:soil)}
-  // tufts along the lip, a few bent into the hole
-  for(let k=0;k<7;k++){const o=rnd(seed+k*5|0,4)+k*2,gx=ex+d*o,len=4+rnd(seed+k*11+d|0,6);R(gx,FLOOR-2-len,1,len,G[1+k%2]);R(gx+d,FLOOR-1-len,1,2,G[2])
-   if(k<3){const n=6+rnd(seed+k*3|0,9);for(let j=0;j<n;j++)R(ex-d*(1+k*2+Math.round(j*j*.025)),FLOOR-2+j,1,1,G[k%2])}}
-  // a slab of sod torn loose, and the roots that held it
-  const sx=ex-d*(d<0?1:9),sy=FLOOR+4+rnd(seed+d|0,5);R(sx,sy,8,3,G[0]);R(sx+1,sy+3,6,3,'#6c4c30');R(sx,sy,8,1,G[1]);
-  for(let k=0;k<2;k++){const ry=FLOOR+10+k*9+rnd(seed+k|0,4);if(ry>FLOOR+h-3)break;for(let j=0;j<8-k*2;j++)R(ex-d*j,ry+Math.round(Math.sin(j+k*2)),1,1,'#c8a070')}}}
+// a crater seen a little from above: you look down the far wall, through the layers of earth, into the dark
+const SOD={lip:['#58984c','#347838','#205030'],wall:['#b4804c','#8c5830','#6c4024','#482818','#24140c'],floor:['#7c5434','#946844'],bit:'#a07c54',crack:'#0c1c10'},
+ FLAG={lip:['#a098ac','#746c84','#443c54'],wall:['#908498','#6c6078','#4c4058','#302638','#18121e'],floor:['#584c64','#706480'],bit:'#948ca0',crack:'#08060a'};
+function pit(x,w,seed,deep,C){const cx=Math.round(x+w/2),rx=Math.round(w/2)+4,ry=deep?17:12,cy=FLOOR+(deep?12:9);
+ // half the width of an oval on one row, with a slow wobble so the edge is torn but not toothed
+ const half=(y,ox,oy,a,b)=>{const v=(y+.5-oy)/b;return Math.abs(v)>=1?0:a*Math.sqrt(1-v*v)*(1+.06*Math.sin(y*.55+seed)+.04*Math.sin(y*1.3+seed*2))};
+ // an inner layer, never spilling past the mouth
+ const layer_=(a,b,oy,col)=>{for(let y=Math.floor(oy-b);y<oy+b;y++){const o=half(y,cx,cy,rx,ry),i=half(y,cx,oy,a,b);if(!o||!i)continue;const n=Math.round(Math.min(o,i));R(cx-n,y,n*2,1,col)}};
+ // the turf heaved and rolled over around the rim
+ for(let y=cy-ry-3;y<cy+ry+3;y++){const n=Math.round(half(y,cx,cy,rx+4,ry+3));if(n)R(cx-n,y,n*2,1,y<cy?C.lip[1]:C.lip[2])}
+ for(let y=cy-ry-1;y<cy+ry+1;y++){const n=Math.round(half(y,cx,cy,rx+1.5,ry+1));if(n)R(cx-n,y,n*2,1,y<cy-ry+4?C.lip[2]:C.lip[0])}
+ layer_(rx,ry,cy,C.wall[0]);
+ C.wall.slice(1).forEach((col,i)=>{const k=i+1;layer_(rx-k*2.2,ry-k*(deep?.8:1.1),cy+k*(deep?3.2:2),col)});
+ if(deep){layer_(rx-7,ry-3,cy+10,'#0c0604');layer_(rx-8,ry-4,cy+12,'#000')}
+ else{layer_(rx-7,ry-6,cy+7,C.floor[0]);layer_(rx-11,ry-8,cy+8,C.floor[1]);for(let k=0;k<4;k++){const bx=cx-rx+9+rnd(seed+k*9,Math.max(1,rx*2-18));R(bx,cy+5+rnd(seed+k,4),3,2,C.bit);R(bx,cy+7+rnd(seed+k,4),3,1,C.wall[3])}}
+ // stones and roots showing in the far wall
+ for(const [fx,dy] of [[-.55,-.45],[.35,-.62],[.68,-.2]]){const sx=Math.round(cx+fx*rx),sy=Math.round(cy+dy*ry)+2;R(sx,sy,4,2,C.bit);R(sx,sy+2,4,1,C.wall[3])}
+ if(C===SOD)for(const d of [-1,1])for(let j=0;j<11;j++)R(Math.round(cx+d*(rx*.42+Math.sin(j*.4+seed)*2+j*.3)),cy-ry+4+j,1,1,C.bit);
+ // ground still splitting away from it
+ for(const d of [-1,1]){let cxx=cx+d*(rx+4);for(let j=0;j<12;j++){R(cxx+d*j,cy-2+Math.round(Math.sin(j*.45+seed+d)*3),2,1,C.crack)}}
+ // grass along the back edge, some of it hanging in
+ if(C===SOD)for(let k=-4;k<=4;k++){const u=k/4.6,gx=Math.round(cx+u*(rx+1)),gy=Math.round(cy-ry*Math.sqrt(1-u*u));R(gx,gy-4-(k&1),1,4+(k&1),C.lip[0]);R(gx+2,gy-2,1,2,C.lip[1]);if(k&1)R(gx+1,gy,1,4+rnd(seed+k,4),C.lip[1])}
+ // crumbs still dropping into the dark
+ if(deep)for(let k=0;k<3;k++){const f=(t+k*23+seed)%60;g.globalAlpha=1-f/60;R(cx-rx/2+rnd(seed+k*13,Math.max(1,rx)),cy-ry+6+f*f*.007,2,2,C.bit);g.globalAlpha=1}}
 function lips(x,w,danger){const h=danger?30:23;
  for(const [ex,d] of [[x-5,1],[x+w,-1]]){R(ex-1,FLOOR-5,7,h+2,'#08060a');R(ex,FLOOR-4,5,h,danger?'#ffd21c':'#f0e8d0');
   if(danger)for(let y=2;y<h-4;y+=8)R(ex,FLOOR-4+y,5,4,'#14100c')}}
@@ -1602,7 +1619,7 @@ function hero(x,y){
  const tip=(dist,oy)=>flare(x+9+ax*dist-ax*15+(Math.abs(ay)>.9?p.dir*5:0),oy+ay*dist-ay*15,ax,ay);
  if(ride()){const low=p.prone?6:0;body(7,p.prone?0:dir,x+9,y+34+low);bike(x,y,PAL);
   blit('seat'+who,40,40,s=>{s.cap(12,8,6,28,16,5,PAL.pants);s.cap(28,16,4.5,24,32,3.5,PAL.pants);s.cap(23,33,3,30,34,2.5,PAL.boot)},x+12,y+34,false);body(8,p.prone?0:dir,x+9,y+34+low);tip(16,y+(p.prone?21:15)+bump);return}
- if(p.prone){const lean=roof()?p.dir*.16:0;g.save();g.translate(x+9,y+34);g.rotate(lean);g.translate(-x-9,-y-34);
+ if(p.prone){const lean=roof()&&K.r-K.l?p.dir*.3:0;g.save();g.translate(x+9,y+34);g.rotate(lean);g.translate(-x-9,-y-34);
   blit('prone'+who+bump,104,40,s=>paintProne(s,PAL,bump,hand),x+9,y+34,!f);flare(x+9+p.dir*9,y+28+bump,p.dir,0);g.restore();return}
  if(!p.on){g.save();g.translate(Math.round(x+9),Math.round(y+19));g.rotate(p.dir*((t>>2)&3)*Math.PI/2);blit('tuck'+who,40,40,s=>paintTuck(s,PAL),0,10,!f);g.restore();
   if(K.b||p.kick)airGun(x+9,y+19,ax,ay,PAL,hand,k);return}
@@ -1777,9 +1794,7 @@ function draw(){
    R(x,y+3,w,h-3,'#14141c');R(x+2,y,w-4,4,'#14141c');R(x+1,y+4,w-2,h-4,'#6c7488');R(x+3,y+1,w-6,4,'#6c7488');R(x+3,y+1,w-6,1,'#b0b8c8');R(x+1,y+4,2,h-4,'#9098ac');R(x+w-4,y+4,3,h-4,'#4c5266');
    R(x+w/2-1,y+5,3,10,'#30323c');R(x+w/2-4,y+8,9,3,'#30323c');R(x+1,y+h-4,w-2,4,'#2c6c30');R(x+3,y+h-6,3,2,'#38983c')}
   for(const [hx,w,deep] of holes){const x=hx-cm;if(x+w<-30||x>W+8)continue;const h=deep?40:20;if(city()){if(hx<CAVE)sludge(x,w);else manhole(x,w);continue}
-   if(grave()&&hx>=CATA){R(x,FLOOR-3,w,h+3,'#000');if(!deep){R(x,FLOOR+17,w,h-17,'#3c3440');for(let k=2;k<w-6;k+=9){R(x+k,FLOOR+15,6,3,'#d8d0c0');R(x+k+1,FLOOR+12,3,3,'#d8d0c0')}}
-     for(const [ex,d] of [[x,-1],[x+w,1]])for(let j=-3;j<h;j+=4){const b=rnd(hx+j*7+d*3|0,5);R(d<0?ex-b:ex,FLOOR+j,b,4,'#000');R(d<0?ex-b-3:ex+b,FLOOR+j,3,4,j<5?'#a8a0b0':'#686074')}continue}
-   if(grave()){R(x,FLOOR-3,w,h+3,deep?'#000':'#4c3018');if(!deep){R(x,FLOOR-3,w,6,'#1c1006');R(x,FLOOR+17,w,3,'#8c6440')}torn(x,w,h,hx,deep);continue}
+   if(grave()){pit(x,w,hx,deep,hx>=CATA?FLAG:SOD);continue}
    if(deep){R(x,FLOOR-3,w,h+3,'#000');lips(x,w,true)}
    else{R(x,FLOOR-3,w,h+3,'#5c3c24');R(x,FLOOR-3,w,6,'#241408');R(x,FLOOR+17,w,3,'#c8a070');lips(x,w,false)}}
   if(digging()&&trip>=FALL-30&&trip<UNDER){const k=Math.min(1,(trip-FALL+30)/40),w=(W+60)*k,x=W/2-w/2;R(x,FLOOR-3,w,100,'#000');
