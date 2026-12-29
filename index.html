@@ -283,7 +283,7 @@ function nextStage(){use(0);const k={tally:tally(),owed,n:stage+1,left:tries};S[
  begin()}
 function end(s){go(s);t=0;sel=tries>0?0:1;if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}
 // ---- stage 3: the carbine wakes up. weapon chips are stashed in crates around the police station ----
-const BRIEF=480,CRATE_AT=[[196,FLOOR,'S'],...long([560,1400,1900,2470,3080]).map(x=>[x,FLOOR])];
+const BRIEF=480,CRATE_AT=[[196,FLOOR,'S'],...long([1400,2470,3080]).map(x=>[x,FLOOR])];
 // empty wooden crates: nothing inside, they just break (and soak up a shot)
 const EMPTY=[450,1050,1080,1560,1800,2340,2370,2610,3120,3330,3900,4140,4170,4830];
 // sandbags: [x, whose]. a low shot stops at any of them; the second kind is where the armed ones dig in
@@ -295,7 +295,7 @@ const briefing=()=>scan>0&&station();
 // the gun wakes up as the story goes: spread and rapid first, then flame, the super bomb, homing and laser
 const GUN_POOL=()=>stage>=7?'SMFHL':stage>=6?'SMFH':stage>=4?'SMF':'SM';
 const pickGun=()=>(stage>5||ride())&&Math.random()<NUKE?'X':GUN_POOL()[Math.random()*GUN_POOL().length|0];
-function stock(){crates=station()?[...CRATE_AT.map(([x,y,k])=>({x,y,k,open:false})),...EMPTY.map(x=>({x,y:FLOOR,k:'0',open:false})),...[SPLIT+150,SPLIT+690].map(x=>({x,y:FLOOR,k:'',open:false})),...CARS.map(x=>({x,y:FLOOR,k:'c',hp:3,open:false}))]:[];scan=station()&&!briefed?1:0}
+function stock(){crates=station()?[...CRATE_AT.map(([x,y,k])=>({x,y,k,open:false})),...EMPTY.map(x=>({x,y:FLOOR,k:'0',open:false})),{x:SPLIT+690,y:FLOOR,k:'',open:false},...CARS.map(x=>({x,y:FLOOR,k:'c',hp:3,open:false}))]:[];scan=station()&&!briefed?1:0}
 function crack_(c){if(c.open)return;
  if(c.k==='c'){if(--c.hp>0){beep(300,.08,120,'square');return}c.open=true;
   for(let i=0;i<4;i++)boom(c.x+4+i*12,c.y-14-(i&1)*14);beep(50,.8,25,'sawtooth');flash=4;
