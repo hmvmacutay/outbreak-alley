@@ -581,6 +581,7 @@ const MODULES={4:['F','FLAME'],6:['H','HOMING'],7:['L','LASER']};
 let told={},news=null;
 function moduleTalk(cm){if(state==='title'){told={};news=null;return}
  if(bay()&&!(boss&&boss.on))return; // homing only shows itself once the swarm closes in
+ if(bay()&&(!news||news.at===null)&&(phase(boss).rest||phase(boss).u<210))return; // not on top of the alert
  const m=bay()&&told.HOMING&&!(news&&news.id==='HOMING'&&(news.at===null||t-news.at<240))?['X','SUPER BOMB']:MODULES[stage];if(!m||state!=='play'||cutscene()||caving()||stage===5&&!ride()||stage===4&&(modAt===null||t-modAt<250))return;
  if(!news||news.id!==m[1]){if(told[m[1]])return;told[m[1]]=1;news={id:m[1],stage,wait:0,at:null}}
  if(news.at===null){if(!(climb&&climb.n<CINE+180)&&!line&&!waiting.length&&(stage===4||++news.wait>90&&!talking()))news.at=t;return}
