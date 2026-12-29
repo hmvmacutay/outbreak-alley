@@ -615,7 +615,9 @@ function respawn(){if(lives<1){S[cur].out=true;S[cur].was=true;if(S.every(q=>q.o
   const [x,y]=spots.sort((a,b)=>Math.abs(a[1]+l-190)-Math.abs(b[1]+l-190))[0]||[CAVE+30,FLOOR-l];p=newP(x+20);p.y=y-33;p.on=true;
   foes=foes.filter(f=>Math.abs(f.y+tall(f)-y)>2);return}
  if(ride()){p=newP(cam+60);p.y=FLOOR-33;p.on=true;return}
- let x=cam+30;while(holes.some(([hx,w])=>x+9>hx-6&&x+9<hx+w+6))x+=6;p=newP(x)}
+ let x=cam+30;while(holes.some(([hx,w])=>x+9>hx-6&&x+9<hx+w+6))x+=6;p=newP(x)
+ // do not let him stand waiting on the spot you come back to
+ if(city()&&boss.on&&!boss.reach){boss.x=cam-60;boss.vx=1;boss.stag=60}}
 // a player who is out can take one of their partner's spare lives and come back. the partner's last one is safe
 const spare=n=>S.findIndex((o,i)=>i!==n&&!o.out&&(i===cur?lives:o.lives)>1);
 function steal(){for(let i=0;i<S.length;i++){use(i);const q=S[i];if(!q.out||lives>0)continue;
@@ -627,7 +629,7 @@ function hitDrone(q){q.done=1;boom(q.x+14,q.y+11);const k=pickGun();items.push({
 // the second mutation's heart. a shot has to come from in front of him and at chest height, so jump or aim up at it
 const atHeart=s=>(city()||road())&&!!boss&&s.vx*(boss.vx<0?-1:1)<0&&s.y-boss.y>=28&&s.y-boss.y<=60;
 function hitBoss(dmg,weak,fire){if(city()&&boss.reach)return;if(weak){dmg*=3;splat(boss.x+24+(boss.vx<0?-2:2),boss.y+45,9,['#e8283c','#8c0c18','#ff8c70']);beep(320,.09,90,'sawtooth')}
- if(city()){boss.stag=Math.max(boss.stag||0,weak?Math.min(45,(boss.stag||0)+20):Math.min(14,(boss.stag||0)+7));boss.x-=weak?6:2;boss.hp-=dmg;
+ if(city()){boss.stag=Math.max(boss.stag||0,weak?Math.min(45,(boss.stag||0)+20):Math.min(14,(boss.stag||0)+7));boss.x-=(weak?6:2)*(boss.vx<0?-1:1);boss.hp-=dmg;
   // fire dazzles him: he stops and reels, though not again straight away
   if(fire&&!boss.face){boss.face=240;boss.stag=90;beep(300,.6,80,'sawtooth')}if(boss.hp<=0)floorHim()}else if(!boss.rise)boss.hp-=dmg;boss.flash=4;beep(90,.05)}
 const GUNS={P:{name:'PISTOL',cool:18},N:{name:'CARBINE',cool:5},S:{name:'SPREAD',cool:7,col:'#e8a020'},M:{name:'RAPID',col:'#2860d8'},L:{name:'LASER',cool:20,col:'#d83c48'},F:{name:'FLAME',cool:4,col:'#e06018'},H:{name:'HOMING',cool:7,col:'#8838c0'}};
@@ -888,14 +890,16 @@ function warden(b){if(b.flash)b.flash--;
  hurtBox()}
 // in the sewers he can't be killed: he breaks through the wall behind, shots only stagger him
 const CHASE=[700,1750,2700,3350];
-function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;b.vx=1;
+function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;if(Math.abs(b.vx)!==1)b.vx=1;
  // beaten: he stays where he dropped until you have left him behind
  if(b.reach){b.reach++;if(b.x<cam-130){b.on=false;b.reach=0}return}
  b.w++;if(b.face>0)b.face--;
+ // he hunts whoever is nearest, turning round (with a moment's pause) if they get behind him.
  // he gathers speed the longer he is after you, until he is faster than you are
- if(b.stag)b.stag--;else b.x+=b.x<cam-30?2.4:Math.min(1.55,1.05+b.w/900);
+ const q=nearest(b.x+15),gap=q?q.x-(b.x+15):0;
+ if(b.stag)b.stag--;else{if(gap*b.vx<-24){b.vx=-b.vx;b.stag=18;beep(80,.4,45,'sawtooth')}
+  else if(Math.abs(gap)>6)b.x+=b.vx*(b.x<cam-30?2.4:Math.min(1.55,1.05+b.w/900))}
  if(b.w%90===1){beep(55,.5,30,'sawtooth')}
- if(b.x>cam+W+70){b.on=false;return}
  each(()=>{if(touch(b.x+10,FLOOR-78,28,78))hurt()})}
 // how much each chase takes to stop him. a shot to the body counts 1, one to the heart 3
 const CHASE_HP=[24,32,40,48];
@@ -903,7 +907,7 @@ function floorHim(){const b=boss;b.hp=1;b.reach=1;b.stag=0;b.face=0;flash=4;spla
  award(cur,2000);items.push({x:b.x+40,y:FLOOR-60,vy:-3,k:pickGun()})}
 // a gas main going off beside him takes most of the fight out of him
 function blastHim(x){const b=boss;if(!city()||!b.on||b.reach||Math.abs(b.x+24-x)>70)return;b.hp-=Math.ceil(b.max*.6);b.stag=75;b.flash=8;splat(b.x+24,FLOOR-45,30);if(b.hp<=0)floorHim()}
-function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,w:0,x:cam-24,stag:45,hp:CHASE_HP[ci-1],max:CHASE_HP[ci-1],reach:0,face:0});
+function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,w:0,x:cam-24,vx:1,stag:45,hp:CHASE_HP[ci-1],max:CHASE_HP[ci-1],reach:0,face:0});
  flash=6;beep(70,1,200,'sawtooth');beep(45,.8,30,'square');for(let i=0;i<5;i++)boom(cam+8+i*7,FLOOR-20-i*19)}}
 // how each boss makes an entrance. intro counts down, and nothing can hurt either side until it is over
 function arrive(){const b=boss;b.on=true;if(bay()){Object.assign(b,{x:-999,w:150,hp:HOLD,max:HOLD});flash=8;beep(880,.5,440,'square');beep(660,1.4,330,'sawtooth')}if(duct()||lab()){b.intro=lab()?LAST.len:AGAIN.len;b.y=-300;foes=[];shots=[]}if(hood()){b.intro=SMASH.len;b.x=END-106;b.y=FLOOR-96;b.sx=b.x;foes=[];shots=[];birds=[]}else if(grave()){b.intro=FOUND.len;b.x=END-150;b.y=FLOOR+4;foes=[];shots=[];birds=[]}else if(station()){b.intro=CUT;b.x=OFFICER()-24;b.y=FLOOR-BT();b.face=1;b.mad=0;b.vx=-1;b.w=0;foes=[];shots=[];birds=[]}}
@@ -3203,7 +3207,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -3220,7 +3224,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  haz=o.hz||[];hazCam=o.c;
  items=o.it.map(a=>({x:a[0],y:a[1],k:a[2],x2:!!a[3],age:a[4]|0}));
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
- boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16]}:boss;
+ boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16],vx:o.b[17]}:boss;
  lamps=o.l||lamps;layout();op=o.op|0;
  [chips,chipBy]=o.ck||[0,0];first2=o.ck?.[2]??null;falls=(o.fl2||[]).map(([id,x,y,r,hp,flash])=>({id,x,y,r,hp,flash,vy:0}));[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;sw=o.ld|0;sniffAt=o.sn??null;modAt=o.md??null;blk=o.bk??null;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
  {const [n,m]=o.cr||[0,0];scan=n;if(!station()&&!city())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
