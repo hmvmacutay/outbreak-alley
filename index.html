@@ -1368,6 +1368,16 @@ function drawWorm(b,cm){
  for(let i=6;i>0;i--){const y=b.y+20+i*13,sway=Math.sin(t/14+i*.8)*4;blit('ring'+(i&1),84,84,s=>{s.k=1.3;paintRing(s,i&1)},x+jx+sway,y+21,false,fl)}
  const hx=x+jx,hy=b.y+24,pose=(t>>3)&3;blit('maw'+pose,112,112,s=>paintMaw(s,pose),hx,hy+27,face<0,fl);
  g.restore()}
+// mid-somersault: the gun arm stays out toward the aim while the rest of him tumbles
+function airGun(x,y,ax,ay,C,hand,k){g.save();g.translate(Math.round(x),Math.round(y));g.rotate(Math.atan2(ay,ax));if(ax<-.01)g.scale(1,-1);
+ const o='#0a0810',steel='#6c7080',len=hand?5:11,j=k>2?-1:0;
+ R(1,-3,9,6,o);R(2,-2,8,4,C.t);                                  // sleeve
+ R(10+j,-2,4,5,o);R(11+j,-1,3,3,C.skin);                 // hand
+ R(11+j,1,4,5,o);R(12+j,2,2,3,'#383c48');                           // grip
+ R(10+j,-5,len+4,5,o);R(11+j,-4,len+2,3,'#383c48');R(11+j,-4,len+2,1,steel);
+ if(!hand){R(5+j,-4,6,4,o);R(6+j,-3,5,2,'#8c5424')}                  // stock
+ if(k>3){const m=14+len+j;R(m,-6,5,7,'#e06018');R(m+1,-5,5,5,'#ffe060');R(m+1,-4,3,3,'#fff');R(m+6,-3,3,1,'#ffe060')}
+ g.restore()}
 function hero(x,y){
  const PAL=cur?HP2:HP;
  const f=p.dir>0,[ax,ay]=aimVec();
@@ -1381,7 +1391,7 @@ function hero(x,y){
   blit('seat'+who,40,40,s=>{s.cap(12,8,6,28,16,5,PAL.pants);s.cap(28,16,4.5,24,32,3.5,PAL.pants);s.cap(23,33,3,30,34,2.5,PAL.boot)},x+12,y+34,false);body(8,p.prone?0:dir,x+9,y+34+low);tip(16,y+(p.prone?21:15)+bump);return}
  if(p.prone){blit('prone'+who+bump,104,40,s=>paintProne(s,PAL,bump,hand),x+9,y+34,!f);flare(x+9+p.dir*9,y+28+bump,p.dir,0);return}
  if(!p.on){g.save();g.translate(Math.round(x+9),Math.round(y+19));g.rotate(p.dir*((t>>2)&3)*Math.PI/2);blit('tuck'+who,40,40,s=>paintTuck(s,PAL),0,10,!f);g.restore();
-  if(K.b)gun(x+9+ax*8,y+19+ay*8,ax,ay);return}
+  if(K.b||p.kick)airGun(x+9,y+19,ax,ay,PAL,hand,k);return}
  body(p.vx?1+((t>>2)%6):0,dir,x+9,y+34);tip(hand?11:16,y+15+bump)}
 const SKINLESS={skin:'#b0484c',shirt:'#7c2830',pants:'#601c28',hair:'#3c1018',kind:3};
 // survivors, and in the lab the test subjects: people with something growing out of them
