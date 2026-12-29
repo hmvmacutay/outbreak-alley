@@ -104,10 +104,8 @@ const SINK=[];
 const YARD=[[[340,18,20],[620,32,18],[1000,18,28],[1440,26,22],[1960,32,24],[2320,18,20],[2900,32,22],[3300,18,28]],
  SINK, // nothing has given way yet: the tremors open them as you go
  [[260,160,64],[460,150,80],[720,160,48],[1080,155,96],[1200,118,56],[1618,164,48],[1850,150,70],[2420,150,56],[2670,164,48],[2740,162,32],[2780,122,56],[3180,150,64]]];
-// the neighborhood: parked cars, bins, torn-up road and porch roofs
-const HOOD=[[[340,44,20],[700,18,18],[1000,44,20],[1440,18,18],[1960,44,20],[2320,18,18],[2900,44,20],[3300,18,18]],
- [], // the first stage has no holes at all
- [[260,160,64],[460,150,80],[720,160,48],[1080,155,96],[1200,118,56],[1850,150,70],[2420,150,56],[2670,164,48],[3180,150,64]]];
+// the neighborhood: a flat, open street. no obstacles, holes or ledges until they are designed
+const HOOD=[[],[],[]];
 // the stretch of highway where the Warden catches up
 const HWAY=[[[210,44,20]],[],[[96,150,56],[400,150,64]]];
 // city: wrecked cars, manholes and collapsed road
@@ -1161,29 +1159,81 @@ function yardBack(cm){
   R(0,FLOOR,n,40,'#18381c');R(0,FLOOR,n,5,'#2c7030');for(let x=0;x<n;x+=8){R(x,FLOOR-3,2,4,'#2c7030');R(x+4,FLOOR-1,2,2,'#489048')}},0,d)});
  ruin(cm);
  for(const [x,y,w] of plats){R(x-cm,y,w,8,'#585c70');R(x-cm,y,w,2,'#9ca0b4');for(let k=8;k<w;k+=16)R(x-cm+k,y+2,2,6,'#30323c');R(x-cm,y-1,8,2,'#38983c')}}
-// a suburban street the night it all went wrong
-function house(x,i){const w=92,c=['#3c3448','#44303c','#2c3c4c','#443c30'][i%4],roof=['#241420','#181c2c','#2c1c14'][i%3],h=56+i%3*8,y=FLOOR-h;
- R(x,y,w,h,c);for(let j=4;j<h;j+=6)R(x,y+j,w,1,'#201828');
- for(let k=0;k<20;k++)R(x-6+k*2.6,y-k,w+12-k*5.2,2,roof);R(x-8,y,w+16,4,roof);R(x+w-24,y-24,9,16,'#2c1c24');
- window_(x+8,y+14,i%3===0);window_(x+w-34,y+14,i%4===1);
- R(x+38,FLOOR-34,17,34,'#120c14');R(x+40,FLOOR-32,13,32,i%2?'#06040a':'#5c3c30');
- if(i%2){R(x+35,FLOOR-26,23,3,'#8c6c48');R(x+36,FLOOR-15,21,3,'#7c5c3c')}
- }
+// a suburban street the night it all went wrong: low bungalows, gardens, cars left in the drives
+function tri(x,y,w,h,col){for(let k=0;k<h;k++){const i=Math.round(k*w/2/h);R(x+i,y-k-1,w-i*2,1,col)}}
+function pane(x,y,w,h,kind){R(x-2,y-2,w+4,h+4,'#0a080c');R(x-1,y-1,w+2,h+2,'#8c8494');
+ R(x,y,w,h,kind===0?'#d89038':'#141422');
+ if(kind===0){R(x,y,4,h,'#a84828');R(x+w-4,y,4,h,'#a84828')}
+ R(x+w/2-1,y,1,h,'#8c8494');R(x,y+h/2-1,w,1,'#8c8494');
+ if(kind===2){for(const [j,o] of [[3,0],[9,2]]){R(x-2,y+j+o,w+4,4,'#6c4c30');R(x-2,y+j+o,w+4,1,'#9c7448')}}
+ if(kind===3){crack(x+5,y+1,h-2,'#9cc0d8');R(x+w-8,y+3,6,7,'#040408')}
+ R(x-3,y+h+2,w+6,2,'#a8a0b0')}
+function bungalow(x,i){const w=104+rnd(i,3)*8,h=40+rnd(i+1,3)*2,y=FLOOR-h,style=i%3,
+  wall=['#4c4460','#5c4444','#38485c','#584c38','#3c5048'][i%5],roof=['#2c1820','#1c2030','#34201c','#202c28'][rnd(i+2,4)],trim='#a89cac';
+ // chimney, then the long low roof: hipped, or with a gable to one side
+ if(rnd(i+3,2)){R(x+w-30,y-30,10,26,'#4c2830');R(x+w-32,y-32,14,3,'#6c4450')}
+ for(let k=0;k<18;k++){const in_=style===1?0:k*1.5;R(x-9+in_,y-k,w+18-in_*2,1,roof);if(k%4===0)R(x-9+in_,y-k,w+18-in_*2,1,'#0c0a10')}
+ R(x-10,y,w+20,3,'#0c0a10');R(x-9,y,w+18,1,trim);
+ if(style){const gx=style===1?x+6:x+w-52;tri(gx-4,y,54,27,'#0c0a10');tri(gx,y,46,22,wall);disc(gx+23,y-9,4,'#0a080c');disc(gx+23,y-9,3,rnd(i,2)?'#d89038':'#20202c')}
+ R(x,y+3,w,h-3,wall);for(let j=8;j<h;j+=5)R(x,y+j,w,1,'#241c2c');R(x,FLOOR-5,w,5,'#2c2430');R(x,y+3,3,h-3,trim);R(x+w-3,y+3,3,h-3,trim);
+ // front door under a little porch roof
+ const dx=x+Math.round(w/2)-8,open_=rnd(i+5,3)===0;
+ R(dx-2,FLOOR-32,20,32,'#0a080c');R(dx,FLOOR-30,16,30,open_?'#040308':['#8c3c34','#3c5c7c','#6c5c38'][i%3]);
+ if(!open_){R(dx+3,FLOOR-26,10,9,'#141422');R(dx+12,FLOOR-15,2,3,'#f0c030')}else R(dx+12,FLOOR-30,4,30,'#4c2c24');
+ tri(dx-10,FLOOR-32,36,9,roof);R(dx-10,FLOOR-33,36,2,trim);for(const px of [dx-8,dx+22])R(px,FLOOR-31,2,31,trim);R(dx-10,FLOOR-3,36,3,'#8c8494');
+ pane(x+11,y+11,22,18,rnd(i,4));pane(x+w-33,y+11,22,18,rnd(i+7,4));
+ if(rnd(i+9,3)===0){R(x+w-22,y+31,3,7,'#7c0814');R(x+w-24,y+33,7,2,'#7c0814');R(x+w-21,y+38,1,4,'#7c0814')}
+ return w}
+// ---- the gardens
+function leaves(x,y,r,c){disc(x,y,r+1,'#0c140c');disc(x,y,r,c[0]);disc(x-r*.25,y-r*.25,r*.65,c[1]);for(let k=0;k<r;k++)R(x-r*.7+rnd(k+x|0,r*1.4|0),y-r*.7+rnd(k*3+x|0,r*1.3|0),2,2,c[2])}
+const GREENS=[['#1c3424','#2c4c30','#4c7440'],['#24341c','#38502c','#647c3c'],['#382c1c','#5c4024','#8c5c2c']];
+function tree(x,kind,i){const c=GREENS[rnd(i,3)],bark='#342420';
+ if(kind===0){R(x-3,FLOOR-34,6,34,bark);R(x-10,FLOOR-36,8,3,bark);for(const [a,b,r] of [[-12,-44,12],[11,-46,13],[0,-58,16]])leaves(x+a,FLOOR+b,r,c)}
+ else if(kind===1){R(x-2,FLOOR-14,5,14,bark);for(let k=0;k<4;k++){const w=34-k*7;tri(x-w/2-1,FLOOR-12-k*13,w+2,21,'#0c140c');tri(x-w/2,FLOOR-13-k*13,w,19,k&1?'#1c3828':'#244430')}}
+ else if(kind===2){for(let k=0;k<48;k+=2)R(x-2+Math.round(Math.sin(k/30)*5),FLOOR-k-2,4,2,k%8?'#5c4430':'#3c2c20');const tx=x+5,ty=FLOOR-50;
+  for(const [dx,dy] of [[-20,6],[-17,-7],[-4,-13],[11,-11],[20,0],[15,10]])for(let k=1;k<=10;k++){const px=tx+dx*k/10,py=ty+dy*k/10-Math.sin(k/10*3.14)*6;R(px-2,py,5,3,'#24442c');R(px,py,2,1,'#4c7440')}disc(tx,ty,3,'#5c4430')}
+ else{R(x-3,FLOOR-40,5,40,bark);for(const [a,b,w,h] of [[-14,-44,12,3],[-14,-54,3,11],[2,-32,14,3],[13,-46,3,15],[-2,-56,3,18],[1,-58,10,3]])R(x+a,FLOOR+b,w,h,bark)}}
+function shrub(x,kind,i){const c=GREENS[rnd(i,2)];
+ if(kind===0){leaves(x,FLOOR-8,8,c);leaves(x+10,FLOOR-6,6,c)}
+ else if(kind===1){R(x-1,FLOOR-13,28,13,'#0c140c');R(x,FLOOR-12,26,12,c[0]);R(x,FLOOR-12,26,3,c[1]);for(let k=0;k<22;k+=5)R(x+2+k,FLOOR-9+rnd(k+i,5),2,2,c[2])}
+ else if(kind===2){leaves(x,FLOOR-7,7,c);for(let k=0;k<7;k++)R(x-6+rnd(k+i,12),FLOOR-13+rnd(k*5+i,10),2,2,['#d86080','#f0c040','#e8e0f0'][i%3])}
+ else{for(let k=-6;k<=6;k+=2){const h=5+rnd(k+i,8);R(x+k,FLOOR-h,1,h,c[1]);R(x+k+(k<0?-1:1),FLOOR-h-1,1,2,c[2])}}}
+// ---- cars in the drives, seen end on. rear: nosed in toward the house. otherwise facing the street
+function parked(x,rear,i){const c=['#8c3438','#345474','#8c7434','#4c5c48','#6c6c7c','#604470'][rnd(i,6)],o='#0a080c',y=FLOOR-30,hi='#c8c0d0';
+ R(x+1,FLOOR-9,7,9,o);R(x+32,FLOOR-9,7,9,o);
+ // cabin, then the body below it
+ for(let k=0;k<11;k++){const in_=Math.round((10-k)*.45);R(x+5+in_,y+k,30-in_*2,1,o);if(k)R(x+6+in_,y+k,28-in_*2,1,c)}
+ for(let k=2;k<10;k++){const in_=Math.round((10-k)*.45);R(x+8+in_,y+k,24-in_*2,1,rear?'#304458':'#6c98b4')}
+ if(!rear){R(x+19,y+2,1,8,o);crack(x+25,y+2,7,'#e0f0f8')}else R(x+13,y+4,14,1,'#8cb0c8');
+ R(x-1,y+9,4,4,o);R(x+37,y+9,4,4,o);R(x,y+10,2,2,c);R(x+38,y+10,2,2,c);
+ R(x+1,y+10,38,15,o);R(x+2,y+11,36,13,c);R(x+2,y+11,36,1,hi);
+ if(rear){for(const k of [3,30]){R(x+k,y+13,7,5,o);R(x+k+1,y+14,5,3,'#e83030')}R(x+14,y+15,12,6,'#d8d8c0');R(x+16,y+17,8,2,'#30344c');R(x+2,y+12+rnd(i,3),36,1,o);R(x+28,y+25,4,2,'#585c68')}
+ else{for(const k of [3,30]){R(x+k,y+13,7,5,o);R(x+k+1,y+14,5,3,k>3&&rnd(i+1,2)?'#20202c':'#ffe890')}R(x+12,y+14,16,6,o);for(let k=0;k<3;k++)R(x+13,y+15+k*2,14,1,'#8c8c98');R(x+17,y+21,6,3,'#d8d8c0')}
+ R(x+2,y+22,36,3,'#585c68');R(x+2,y+22,36,1,hi);R(x+1,y+25,38,1,o)}
+function carport(x,i){R(x-2,FLOOR-44,48,6,'#0c0a10');R(x-1,FLOOR-43,46,4,['#3c2830','#28344c'][i%2]);R(x-1,FLOOR-43,46,1,'#a89cac');for(const px of [x,x+42])R(px,FLOOR-38,2,38,'#8c8494')}
 function hoodBack(cm){
  skies(['#0c0a1c','#14102a','#241434','#3c1830','#5c2428','#843c2c']);
  layer('n1',.2,cm,n=>towers(n,'#181028','#e88030',30,42));
 
- street(d=>{layer('n2',.55,cm,n=>{for(let x=0,i=0;x<n;x+=104,i++){const h=40+(i*23)%20;R(x,FLOOR-h,70,h,'#1c1428');for(let k=0;k<16;k++)R(x-4+k*2.4,FLOOR-h-k,78-k*4.8,2,'#1c1428');R(x+12,FLOOR-h+10,9,9,i%3?'#08060c':'#c87830')}},0,d);
+ street(d=>{layer('n2',.55,cm,n=>{for(let x=0,i=0;x<n;x+=92,i++){const h=24+rnd(i,3)*4;R(x,FLOOR-h,62,h,'#1c1428');tri(x-6,FLOOR-h,74,15,'#1c1428');R(x+12,FLOOR-h+8,9,9,i%3?'#08060c':'#c87830');R(x+40,FLOOR-h+8,9,9,i%4?'#08060c':'#c87830');
+   if(i%2){disc(x+74,FLOOR-30,13,'#181024');disc(x+84,FLOOR-22,10,'#181024')}else tri(x+66,FLOOR-8,22,44,'#181024')}},0,d);
  layer('n3',1,cm,n=>{
-  for(let i=0,x=30;x<n;i++,x+=150){house(x,i);
-   // utility pole, line down
-   R(x+116,FLOOR-96,5,96,'#2c201c');R(x+105,FLOOR-90,27,3,'#2c201c');for(let k=0;k<34;k+=2)R(x+105-k,FLOOR-90+k*k*.035,2,1,'#0c0a10')}
-  // picket fence with gaps, and a mailbox here and there
-  for(let x=0;x<n;x+=9){if(x%225<72)continue;R(x,FLOOR-14,4,14,'#a8a0a8');R(x+1,FLOOR-16,2,2,'#a8a0a8');R(x,FLOOR-9,9,2,'#787080')}
-  for(let x=140;x<n;x+=450){R(x,FLOOR-17,2,17,'#181420');R(x-5,FLOOR-23,13,8,'#284878');R(x+7,FLOOR-27,2,8,'#c02828')}
-  R(0,FLOOR,n,40,'#24222c');R(0,FLOOR,n,5,'#8c8494');R(0,FLOOR+5,n,2,'#48424c');for(let x=0;x<n;x+=56)R(x,FLOOR+22,24,3,'#c8a020');},0,d)});
- ruin(cm);
- for(const [x,y,w] of plats){R(x-cm,y,w,8,'#5c3440');R(x-cm,y,w,2,'#b86c6c');for(let k=0;k<w;k+=8)R(x-cm+k,y+4,4,3,'#38202c')}}
+  R(0,FLOOR,n,40,'#24222c');R(0,FLOOR,n,5,'#8c8494');R(0,FLOOR+5,n,2,'#48424c');for(let x=0;x<n;x+=56)R(x,FLOOR+22,24,3,'#c8a020');
+  for(let i=0,x=18;x<n;i++){
+   const w=bungalow(x,i);
+   // planting under the front windows, clear of the door
+   shrub(x+8,rnd(i,3),i);shrub(x+w-32,rnd(i+2,3),i+1);
+   if(i%4===3){for(let k=-8;k<w+8;k+=7){if(k>w/2-16&&k<w/2+12)continue;R(x+k,FLOOR-11,3,11,'#a8a0a8');R(x+k,FLOOR-8,7,2,'#787080')}}
+   // the drive beside the house, with or without a roof over it
+   const dx=x+w+14;R(dx-3,FLOOR,46,5,'#6c6874');
+   if(i%3===1)carport(dx-2,i);
+   if(rnd(i+4,6))parked(dx,rnd(i+6,2)===0,i*7+1);
+   // then a garden with a tree or two, and now and then a pole or mailbox
+   const gx=dx+66;tree(gx,(i*3+1)%4,i);shrub(gx+14,(i+2)%4,i+3);if(i%3===0)shrub(gx-22,3,i);
+   if(i%3===2){R(gx+30,FLOOR-96,4,96,'#2c201c');R(gx+20,FLOOR-90,24,3,'#2c201c');for(let k=0;k<30;k+=2)R(gx+20-k,FLOOR-90+k*k*.035,2,1,'#0c0a10')}
+   else if(i%3===0){R(gx+30,FLOOR-15,2,15,'#181420');R(gx+25,FLOOR-21,13,8,'#284878');R(gx+37,FLOOR-25,2,8,'#c02828')}
+   x=gx+46;}},0,d)});
+ ruin(cm);}
 const rnd=(i,m)=>((i*7919+104729)>>>0)%m;
 function crack(x,y,len,col='#08060a'){for(let i=0,cx=x;i<len;i+=3){cx+=rnd(i+x|0,5)-2;R(cx,y+i,2,3,col);if(rnd(i*5+x|0,7)===0)R(cx+2,y+i+1,4,1,col)}}
 function rubble(x,y,w,cols){for(let i=0;i<w;i+=3){const h=3+Math.sin(i/w*3.14)*7+rnd(i+x|0,4);R(x+i,y-h,4,h,cols[rnd(i*3+x|0,cols.length)]);R(x+i,y-h,3,1,'#b0a8a0')}R(x+w*.3,y-14,2,10,'#685850');R(x+w*.6,y-12,9,2,'#685850')}
