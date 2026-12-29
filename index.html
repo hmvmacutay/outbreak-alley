@@ -800,7 +800,8 @@ function spitting(f){if(!f.spit)return false;const live=[];each(()=>live.push(p)
  if(q&&f.x>cam+4&&f.x<cam+W-22&&Math.abs(q.x-f.x)>45&&Math.abs(q.x-f.x)<180&&Math.abs(q.y+33-f.y-33)<90){f.charge=42;f.vx=Math.abs(f.vx)*(q.x<f.x?-1:1);return true}
  return false}
 // Stage 4 (police station) and Stage 5 (bike chase) — all original art
-const RS=3.8,RIDE_END=12560,GUNMEN=[...long([640,1120,1650,2150,2540,3150]),SPLIT+480,SPLIT+960],BARS=[900,1650,2350,3100,3800,4500,5150,5850,6500,7200,7900,8600,9300,10000,10650,11350,12000];
+// HARD is the meaner Stage 5, kept for a harder setting: road barriers and the old hound
+const HARD=false,RS=3.8,RIDE_END=12560,GUNMEN=[...long([640,1120,1650,2150,2540,3150]),SPLIT+480,SPLIT+960],BARS=HARD?[900,1650,2350,3100,3800,4500,5150,5850,6500,7200,7900,8600,9300,10000,10650,11350,12000]:[];
 const shielded=f=>(f.gunner&&!f.charge&&!ride())||(f.win&&!f.charge);
 // windows along the upper floor: [x, sniper or bomber]. shut until something leans out
 const WINDOWS=[...[4900,5130,5360].map(x=>[x,'s']),...[5540,5650,5760,5870,5980,6090,6200,6310,6420].map(x=>[x,'b'])],WIN_Y=FLOOR-122;
@@ -1041,9 +1042,9 @@ function dropIn(b){const hold=lab()?LAST.hold:AGAIN.hold,n=--b.intro-hold,x=b.x+
 // the hound. it tears across the road from one side or the other, or springs over and slams down where you
 // were. every attack is called first: a marker at the edge it is coming from. f.rel is its middle on screen
 // charge: 0 running, 1 crouched, 2 in the air, 4 about to run in, 5 about to leap in
-// HARD is the meaner fight, kept for a harder setting: mixed sides, faster, shorter warnings, and it speeds up when hurt.
+// the HARD fight: mixed sides, faster, shorter warnings, and it speeds up when hurt.
 // the normal one comes back from the side it left by, goes charge, charge, leap, and shows itself before it moves
-const HOUND=[[1,0],[-1,1],[-1,0],[1,1]],HARD=false; // HOUND: [direction, leaps], hard only
+const HOUND=[[1,0],[-1,1],[-1,0],[1,1]]; // [direction, leaps], hard only
 function hounding(f){const fast=HARD&&boss.hp<boss.max/2,was=f.rel;f.tick=(f.tick||0)+1;f.st=f.st|0;
  const [dir,leaps]=HARD?HOUND[(f.go|0)%4]:[f.side||1,(f.go|0)%3===2?1:0],next=d=>{f.st=0;f.tick=0;f.go=(f.go|0)+1;f.side=-d};let y=FLOOR-44;
  if(f.st===4){f.charge=0;f.crawl=true;f.rel-=4.5;if(f.rel<-80)next(-1),f.go=0}
