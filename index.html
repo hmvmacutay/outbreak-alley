@@ -3602,10 +3602,12 @@ const ENDING={sail:430,the:870,out:1010},PORT={hatch:64,pier:520,edge:636,boat:7
 // a pine: trunk and three skirts
 function pine(x,y,h,c,trunk){R(x-2,y-h*.2,4,h*.2,trunk);for(let i=0;i<3;i++){const top=y-h+i*h*.22,w=h*(.14+i*.06);poly([[x,top],[x+w,top+h*.38],[x-w,top+h*.38]],c)}}
 // out of a hatch in the woods, down to the old port, and over the side into the boat
-function breakout(n){const two=S.length>1?2:1,GY=190,J=34,OUT=30,leave=i=>34+i*26,run=i=>n-leave(i)-OUT-8,
+function breakout(n){const two=S.length>1?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=i=>34+i*26,run=i=>n-leave(i)-OUT-8,
   at=i=>Math.min(PORT.edge,PORT.hatch+44+Math.max(0,run(i))*2.35),lands=i=>leave(i)+OUT+8+Math.ceil((PORT.edge-PORT.hatch-44)/2.35)+J;
  const cam=Math.max(0,Math.min(PORT.boat-W*.6,at(two-1)-W*.38)),sx=(v,k=1)=>Math.round(v-cam*k);
  // far off: the facility they came from, small against the dawn, already burning
+ // a far ridge for it to stand on, so it is not hanging in the sky over the water
+ for(let i=0;i<W+4;i+=4){const v=i+cam*.12,h=Math.round(Math.sin(v/38)*4+Math.sin(v/13)*2);R(i,142-h,4,WY-142+h,'#5c3450')}
  const fx=sx(150,.12);R(fx-30,118,60,24,'#2c2040');R(fx-18,104,14,16,'#2c2040');R(fx+10,96,6,24,'#2c2040');
  for(let i=0;i<8;i++)if(((t>>4)+i)&1)R(fx-26+i*7,124+(i&1)*7,3,3,'#f04830');
  for(let i=0;i<8;i++){const k=(n+i*19)%80;g.globalAlpha=.55*(1-k/80);disc(fx+13+k*.4+(i%3)*3,94-k*.45,3+k/9,'#584858');g.globalAlpha=1}
@@ -3613,20 +3615,17 @@ function breakout(n){const two=S.length>1?2:1,GY=190,J=34,OUT=30,leave=i=>34+i*2
  // the same graveyard country as the way in, only now the sun is on its way up
  const sun=132-Math.min(36,n*.1),warm=Math.min(1,n/ENDING.sail);
  g.globalAlpha=.2+.3*warm;R(0,96,W,54,'#ffa040');g.globalAlpha=.2;disc(232,sun,38,'#ffc850');g.globalAlpha=.45;disc(232,sun,27,'#ffd860');g.globalAlpha=1;disc(232,sun,18,'#fff0a0');
- for(let i=0;i<W+8;i+=4){const v=i+cam*.3,h=30+Math.sin(v/45)*14-((v|0)%4);R(i-((cam*.3)%4),150-h,5,h+40,'#2c2038')}
- for(let i=0;i<26;i++){const v=i*31,x=sx(v,.3),y=150-32-Math.sin(v/45)*14;R(x+2,y,2,10,'#181428');R(x,y+2,6,2,'#181428')}
- R(0,142,W,200,'#241c30');
- g.save();g.translate(0,-22);for(let i=0;i<18;i++){const v=14+i*46+rnd(i+1,17);if(v<PORT.pier+60)tallTree(sx(v,.6),i+1)}g.restore();
- // the sea beyond the last of the trees, and the ground up to it
- const shore=sx(PORT.pier+24);if(shore<W){R(shore,150,W-shore,180,'#1c3454');for(let i=0;i<30;i++){const x=shore+((i*47+n*(1+i%3*.4))%(W-shore+20));R(x,156+(i*17)%66,9,1,i&1?'#f09c40':'#4c6890')}}
- R(0,GY-4,Math.max(0,shore),140,'#18241c');R(0,GY-4,Math.max(0,shore),5,'#2c6030');
- // headstones, a leaning cross or two, a family vault and the old iron fence
- g.save();g.translate(0,GY-FLOOR-3);
- for(const v of [190,392]){const x=sx(v);if(x>-70&&x<W)crypt(x,FLOOR-34,56,v>200?1:0)}
- for(let i=0;i<22;i++){const v=104+i*21+rnd(i,9),x=sx(v),h=12+rnd(i+3,10);if(v>PORT.pier-30||x<-14||x>W||Math.abs(v-218)<40||Math.abs(v-420)<40)continue;
-  if(i%4===3){R(x+4,FLOOR-h-4,3,h+4,'#3c4058');R(x,FLOOR-h,11,3,'#3c4058')}else{R(x,FLOOR-h,11,h,'#4a4c60');disc(x+5.5,FLOOR-h,5.5,'#4a4c60');R(x+4,FLOOR-h+1,3,8,'#2a2c3c');R(x+2,FLOOR-h+3,7,2,'#2a2c3c')}}
- for(let v=130;v<PORT.pier-20;v+=12){if(v%240<60)continue;const x=sx(v);if(x<-12||x>W)continue;R(x,FLOOR-12,2,12,'#101018');R(x-1,FLOOR-14,4,3,'#101018');R(x,FLOOR-8,12,2,'#101018')}
- g.restore();
+ const shore=sx(PORT.pier+24);
+ for(const [par,gap,off,alpha,drop] of [[.35,29,5,.5,-34],[.65,43,14,1,-26]]){const end=Math.round((PORT.pier+24)-cam)-6;if(end<=0)continue;
+  g.save();g.beginPath();g.rect(0,0,end,GY);g.clip();g.globalAlpha=alpha;g.translate(0,drop);
+  for(let i=0;i<30;i++){const x=sx(off+i*gap+rnd(i+off,17),par);if(x>-40&&x<W+40)tallTree(x,i+off)}
+  g.restore()}
+ R(0,GY-12,Math.max(0,shore),12,'#14141c');
+ // the land ends in a low bank, and the water lies below it
+ if(shore<W){const from=Math.max(0,shore);R(from,WY,W-from,140,'#1c3454');R(from,WY,W-from,2,'#f0a850');
+  for(let i=0;i<26;i++){const x=from+((i*47+n*(1+i%3*.4))%(W-from+20));R(x,WY+5+(i*13)%34,9,1,i&1?'#f09c40':'#4c6890')}
+  for(let i=0;i<7;i++){const w=34-i*3;R(232-w/2+Math.sin(n/9+i)*4,WY+4+i*4,w,1,i&1?'#ffd860':'#f09c40')}}
+ if(shore>0){R(0,GY-4,shore,140,'#18241c');R(0,GY-4,shore,5,'#2c6030');R(shore-4,GY+1,4,120,'#3c2c20');for(let y=GY+5;y<250;y+=9)R(shore-6-(y%3),y,6,3,'#2c2018')}
  for(let i=0;i<80;i++){const x=sx(i*8+(i*29)%7);if(x<shore-4){R(x,GY-7-(i%3),2,4+(i%3),'#2c7030');if(i%3===0)R(x+3,GY-5,2,3,'#489048')}}
  // the pier
  const px=sx(PORT.pier);R(px,GY-3,PORT.edge-PORT.pier+10,6,'#8c6440');R(px,GY+3,PORT.edge-PORT.pier+10,3,'#4c3424');
@@ -3637,13 +3636,13 @@ function breakout(n){const two=S.length>1?2:1,GY=190,J=34,OUT=30,leave=i=>34+i*2
  R(hx-17,GY-5,34,6,'#585c68');R(hx-14,GY-5,28,4,'#08060c');R(hx-17,GY+1,34,2,'#30343c');
  if(open<1)R(hx-15,GY-8,30,4,'#8890a0');if(open>0)poly([[hx-16,GY-5],[hx-16-22*(1-open)-5,GY-5-28*open],[hx-16-22*(1-open),GY-7-28*open],[hx-12,GY-5]],'#8890a0');
  // the boat waits at the end of it
- const aboard=(n>=lands(0))+(two>1&&n>=lands(1)),bx=sx(PORT.boat),by=GY+10+Math.round(Math.sin(n/14)*2);
+ const aboard=(n>=lands(0))+(two>1&&n>=lands(1)),bx=sx(PORT.boat),by=WY+8+Math.round(Math.sin(n/14)*2);
  g.save();g.translate(bx,by);g.scale(1.2,1.2);launch(aboard);g.restore();
  for(let i=two-1;i>=0;i--){const up=n-leave(i),leap=n-(lands(i)-J),x=at(i);
   if(up<0||n>=lands(i))continue;
   if(up<OUT){const u=up/OUT;g.save();g.beginPath();g.rect(0,0,W,GY-2);g.clip();survivor(i,sx(PORT.hatch+44*u),GY-2+26*(1-u)-58*Math.sin(Math.PI*u),u<.88?-1:0);g.restore();continue}
   if(up<OUT+8){const k=up-OUT;for(const d of [-1,1])R(sx(PORT.hatch+44)+d*(5+k*1.6)-1,GY-5-k*.4,3,2,'#8c8490')}
-  if(leap>=0){const u=leap/J,tx=PORT.boat+SEAT[i]*1.2,ty=GY+10-3*1.2;survivor(i,sx(PORT.edge+(tx-PORT.edge)*u),GY-2+(ty-GY+2)*u-46*Math.sin(Math.PI*u),-1);continue}
+  if(leap>=0){const u=leap/J,tx=PORT.boat+SEAT[i]*1.2,ty=WY+8-3*1.2;survivor(i,sx(PORT.edge+(tx-PORT.edge)*u),GY-2+(ty-GY+2)*u-46*Math.sin(Math.PI*u),-1);continue}
   survivor(i,sx(x),GY-2,run(i)>0?1+((n>>2)%6):0)}
  if(n===20)beep(140,.4,60,'square');if(n===leave(0)||two>1&&n===leave(1))beep(200,.12,500);if(n===lands(0)-J||two>1&&n===lands(1)-J)beep(200,.12,500);if(n===lands(two-1)+10)beep(70,.9,160,'sawtooth');
  if(n>40&&n<200)txt('A service hatch, far from the facility.',54,10,'#e8e0d0');
