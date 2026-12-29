@@ -406,7 +406,9 @@ function precinct(cm){const x=Math.round(END-166-cm),top=FLOOR-140;if(x>W)return
  const on=(t>>4)&1;for(const [i,c] of [[20,on?'#4880ff':'#203058'],[136,on?'#582030':'#ff4050']]){R(x+i,top-9,9,9,'#0c0a10');R(x+i+1,top-8,7,7,c)}
  R(x+46,FLOOR-3,72,3,'#8890a0')}
 // the wounded officer gets his last words out, then the strain takes him. CUT frames, counting down
-const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0;
+const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||mourning();
+// the gravekeeper does not blow apart. he was somebody. frames count up from the last shot
+const mourning=()=>hood()&&!!boss&&boss.on&&boss.dying>0,MOURN={fall:60,drop:96,walk:110,tag:330,pick:900,end:1300,done:1460};
 function breakOut(b){const n=--b.intro,x=OFFICER();b.y=FLOOR-96;b.w=0;
  if(n===TURN){beep(90,.5,40,'sawtooth')}
  if(n<TURN&&n>BURST&&n%30===0){flash=2;beep(60+(TURN-n),.25,40,'square');splat(x+(n%60?8:-8),FLOOR-24-(TURN-n)/5,8)}
@@ -596,7 +598,8 @@ function step(){
  const press=K.a&&!prevA;prevA=K.a;
  const r=cur&&S[cur].pos;
  if(caving()||cutscene()){const k=K;K=NOKEYS;
-  if(cutscene()){const d=cam+150-cur*30-p.x;if(hood()&&p.x>cam+48+cur*28||(duct()||lab())&&p.x>cam+130-cur*30&&!holeAt(p.x))K={...NOKEYS,l:1};if(grave()&&boss.intro<=FOUND.walk&&boss.intro>FOUND.burst&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)}}
+  if(mourning()){const d=boss.x-86-cur*26-p.x;if(boss.dying>MOURN.walk&&boss.dying<MOURN.done&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1}
+  else if(cutscene()){const d=cam+150-cur*30-p.x;if(hood()&&p.x>cam+48+cur*28||(duct()||lab())&&p.x>cam+130-cur*30&&!holeAt(p.x))K={...NOKEYS,l:1};if(grave()&&boss.intro<=FOUND.walk&&boss.intro>FOUND.burst&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)}}
   move(false);K=k;p.inv=0;p.safe=40}
  else if(r&&r[0]===p.gen){p.x=Math.max(cam,Math.min(cam+W-18,ride()?cam+r[1]:r[1]));p.y=r[2];p.vx=r[3];p.dir=r[4];p.on=!!r[5];p.prone=!!r[6]}else move(press);
  if(p.inv)p.inv--;if(p.safe)p.safe--;if(p.cool)p.cool--;if(p.kick)p.kick--;
@@ -715,6 +718,7 @@ function step(){
   let down=0;each(()=>{if(p.dead)down++},true);
   if(b.dying>=(lab()?320:road()?200:260)&&!down){state='exit';shots=[];each(()=>p.inv=0,true)}
   return}
+ if(hood()&&boss.on&&boss.hp<=0){mourn(boss);return}
  if(boss.on&&boss.hp<=0&&!boss.gone){const b=boss;if(grave())b.y=FLOOR-96;if(b.flash)b.flash--;
   if(grave()&&b.dying===130){beep(140,.7,60,'sawtooth');beep(90,.9,45,'square')}
   if(!b.dying++){each(n=>award(n,Math.max(0,lives)*1000),true);each(n=>award(n,4000),true);foes=[];birds=[];shots=[]}
@@ -724,6 +728,58 @@ function step(){
  let dying=0;each(()=>{if(p.dead)dying++},true);
  if(boss.gone&&!dying&&!blasts.length&&!items.some(i=>i.k==='C')){state='exit';shots=[];each(()=>p.inv=0,true)}
 }
+function mourn(b){b.y=FLOOR-96;b.w=0;birds=[];if(b.flash)b.flash--;
+ if(!b.dying){each(n=>award(n,Math.max(0,lives)*1000),true);each(n=>award(n,4000),true);foes=[];shots=[];beep(80,1,30,'sawtooth')}
+ let down=0;each(()=>{if(p.dead)down++},true);if(down&&b.dying>=MOURN.walk)return; // wait for everyone to be on their feet
+ const n=++b.dying;
+ // he ends up well inside the screen, with room beside him to stand
+ b.x+=Math.max(-2,Math.min(2,Math.max(cam+170,Math.min(cam+W-95,b.x))-b.x));
+ if(n<MOURN.fall&&n%12===1){flash=2;splat(b.x+10+Math.random()*40,b.y+30+Math.random()*40,14);beep(70,.2,40,'square')}
+ if(n===MOURN.fall){flash=6;beep(50,.8,25,'sawtooth');splat(b.x+30,FLOOR-14,36);for(let i=0;i<4;i++)boom(b.x+i*18,FLOOR-3)}
+ if(n===MOURN.drop){beep(1200,.12,500,'triangle')}
+ if(n===MOURN.tag)beep(330,1.4,165,'triangle');
+ if(n===MOURN.pick){for(let i=0;i<S.length;i++){const q=i===cur?p:S[i].p;q.gun='N'}chime();powerUp()}
+ if(n>=MOURN.done){state='exit';shots=[];each(()=>p.inv=0,true)}}
+// what is left of him, on his back: the growth slumping off, the face his own again
+function paintJones(S){S.soft=true;const gy=96,fl='#8c4450',dk='#5c2434',pale='#d0a894',coat='#4c4030',bone='#d8ccb4';
+ // legs, then the arm flung out behind
+ S.cap(130,gy-16,12,166,gy-28,9,dk);S.cap(166,gy-28,9,196,gy-8,6,dk);S.cap(122,gy-10,11,158,gy-9,8,fl);S.cap(158,gy-9,8,192,gy-5,6,fl);for(let i=0;i<3;i++)S.cap(190+i*6,gy-6,3,198+i*6,gy-2,1,bone);
+ S.cap(96,gy-30,11,128,gy-50,8,dk);S.cap(128,gy-50,8,150,gy-40,6,dk);for(let i=0;i<3;i++)S.cap(148+i*5,gy-40,2.6,158+i*5,gy-32+i*3,.8,bone);
+ // the swollen back, deflating
+ S.ell(104,gy-22,38,20,fl);S.ell(92,gy-28,24,14,'#a05460');for(const [x,y,r] of [[118,gy-34,7],[132,gy-24,5],[100,gy-40,5]]){S.ell(x,y,r,r*.8,'#b45c68');S.ell(x-1,y-1,r*.4,r*.35,'#d8c480')}
+ for(let i=0;i<4;i++)S.poly([[92+i*12,gy-36],[96+i*12+4,gy-50+i*2],[100+i*12,gy-36]],bone);
+ // what remains of the work coat
+ S.poly([[62,gy-28],[92,gy-36],[112,gy-22],[104,gy-8],[86,gy-4],[64,gy-6]],coat);S.line(70,gy-22,100,gy-14,'#201810',2);bleed(S,84,gy-18,13,7);bleed(S,104,gy-26,10,5);
+ for(let i=0;i<3;i++)S.cap(72+i*9,gy-30,2.2,80+i*9,gy-16,1,bone);
+ // a man's head and shoulder, eyes shut
+ S.cap(48,gy-16,9,68,gy-18,11,coat);S.ell(34,gy-16,13,12,pale);S.ell(31,gy-25,13,6,'#3c2418');S.cap(22,gy-22,5,24,gy-9,4,'#3c2418');
+ S.line(30,gy-18,35,gy-18,'#3c1c18',1.6);S.line(40,gy-18,44,gy-17,'#3c1c18',1.6);S.line(35,gy-9,42,gy-10,'#7c3038',1.6);S.line(27,gy-12,30,gy-7,'#8c1424',1.4);S.dot(43,gy-12,'#8c1424',2,6);
+ // his own arm, a human hand at the end of it
+ S.cap(62,gy-10,6,46,gy-4,4.5,coat);S.ell(42,gy-4,4.5,3.4,pale);bleed(S,50,gy-4,8,3)}
+function deathScene(cm){const b=boss,n=b.dying,x=Math.round(b.x-cm+30);
+ const k=Math.min(1,n/90);for(const [dx,w,h] of [[-6,92,7],[14,70,11],[-30,50,4]]){g.globalAlpha=.8*(n<MOURN.fall?0:1);R(x+dx-w*k/2,FLOOR+1,w*k,h*k,'#4c0610')}g.globalAlpha=1;
+ if(n<MOURN.fall){// still on his feet, sinking
+  const u=n/MOURN.fall,j=(t%3-1)*2;g.save();g.translate(x+j,FLOOR);g.scale(1+u*u*.12,1-u*u*.45);g.translate(-x-j,-FLOOR);blit('mutant0',152,168,s=>paintMutant(s,0),x+j,b.y+97,false,n%12<3);g.restore();return}
+ blit('jones',212,100,paintJones,x,FLOOR+3,false,false);
+ if(n>=MOURN.drop){const fall=Math.min(1,(n-MOURN.drop)/14),y=FLOOR-30+28*fall*fall;
+  if(n<MOURN.pick){const gx=x-84;g.save();g.translate(gx,y-7);g.rotate((1-fall)*2);carbine(-7,-2);g.restore()}
+  const tx=x-62;R(tx-9,y+1,8,1,'#b8b8c4');R(tx-4,y-1,1,2,'#b8b8c4');R(tx,y-3,9,6,'#20202c');R(tx+1,y-2,7,4,'#c8ccd8');R(tx+2,y-1,5,1,'#606878');if(!(t&24))R(tx+7,y-4,2,2,'#fff')}}
+// the tag, held up close
+function idTag(){const x=W/2,y=28;g.globalAlpha=.9;R(x-64,y-4,128,56,'#0c0a14');g.globalAlpha=1;
+ for(let i=0;i<9;i++){R(x-52+i*4,y+2+Math.sin(i/3)*6+i,3,2,'#c8ccd8')}
+ R(x-22,y+7,70,34,'#20202c');R(x-20,y+9,66,30,'#a8aebc');R(x-20,y+9,66,2,'#e8ecf4');R(x-20,y+37,66,2,'#686e7c');disc(x-14,y+24,3,'#20202c');
+ words(x+15,y+27,'JONES','#20202c',14);R(x-6,y+31,42,1,'#606878');R(x-2,y+34,30,1,'#606878');R(x+39,y+31,7,8,'#8c1424');R(x+36,y+36,4,3,'#8c1424')}
+// what he says over the body, and what the other one asks
+function eulogy(me,two,who){const n=boss.dying,say=(i,l)=>says(who(i),96,l,i?'#d83c48':'#3c6cd8'),M=MOURN;
+ if(n>=M.end){g.globalAlpha=Math.min(.82,(n-M.end)/30);R(0,0,W,330,'#000');g.globalAlpha=1;if(n>M.end+30)txt(two?'...OR SO THEY THOUGHT.':'...OR SO HE THOUGHT.',96,15,'#f03838');return}
+ if(n>=M.tag&&n<M.tag+270)idTag();
+ if(n>200&&n<M.tag)say(me,['"WAIT... HE\'S WEARING','AN ID TAG."']);
+ else if(n>M.tag+30&&n<M.tag+150)say(me,['"NO... NO, NO, NO.','JONES?!"']);
+ else if(n>=M.tag+150&&n<M.tag+290)say(me,['"THAT WAS YOU? I JUST...','OH GOD. I KILLED YOU."']);
+ else if(two&&n>=M.tag+300&&n<M.tag+390)say(1,['"YOU KNEW HIM?"']);
+ else if(n>=M.tag+(two?395:310)&&n<M.pick-20)say(me,['"HE WAS MY BUDDY."']);
+ else if(n>=M.pick+40&&n<M.pick+200)say(me,['"YOU CAME OUT HERE TO STOP','THEM, DIDN\'T YOU?"']);
+ else if(n>=M.pick+210&&n<M.end)say(me,['"I\'LL FINISH IT, JONES.','I PROMISE."'])}
 function R(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
 // ---- sprite studio: every model is painted once at double resolution, with light from the upper left ----
 const PAINT=new Map(),TONE=new Map(),EDGE='#0b080e';
@@ -1284,7 +1340,7 @@ let seenWall=null,shrugged=null;
 const WINDUP=26;
 function hoodTalk(cam){if(!hood()||state!=='play'){if(state!=='pause')seenWall=shrugged=null;return}
  const two=S.length>1&&!S[1].out&&!S[0].out,who=i=>((i===cur?p:S[i].p)||p).x-cam+9,say=(i,lines)=>says(who(i),96,lines,i?'#d83c48':'#3c6cd8'),me=two||!S[0].out?0:1;
- if(boss.on){const n=boss.intro;if(boss.dying)return;
+ if(boss.on){const n=boss.intro;if(boss.dying){if(state==='play')eulogy(me,two,who);return}
   if(!n){if(boss.hp>boss.max*.55)shrugged=null;else{if(shrugged===null)shrugged=t;
     if(t-shrugged<190)says(who(me),66,['"WHAT IS IT WITH THIS THING?!','THAT WAS A CLEAN HIT!"'],me?'#d83c48':'#3c6cd8')}return}
   if(n>SMASH.smash){if(n<SMASH.len-12)say(me,['"...WAIT. SOMETHING\'S','BEHIND THAT GATE."'])}
@@ -1605,6 +1661,7 @@ function draw(){
    else if(bay()){}
    else if(station()||road()||duct()||lab()){if(!(station()&&b.intro>BURST))drawWarden(b,cm);if(!b.rise&&!b.dying&&!b.intro)bar()}
    else if(grave()){if(!(b.intro>FOUND.burst)){drawWorm(b,cm);eruption(b,cm)}if(!b.intro)bar()}
+   else if(mourning())deathScene(cm);
    else if(!(b.intro>SMASH.smash)){const fl=!!(b.flash||(b.dying&&(t>>2)&1)),jx=b.dying?(t%3-1)*2:0,pose=(t>>4)&1;
     const mx=b.x-cm+30+jx+(b.intro>SMASH.leap&&b.intro<SMASH.leap+34?(t>>2&1)*4-2:0),my=b.y+97,calm=!b.intro&&!b.dying,
      wind=calm&&b.w>0&&b.w<=WINDUP?1-b.w/WINDUP:0,fired=calm&&b.w>(b.hp<b.max/2?56:84)-10,walking=calm&&!wind&&!fired,step=(Math.floor(-b.x/5)%4+4)%4;
