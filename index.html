@@ -622,9 +622,7 @@ function respawn(){if(lives<1){S[cur].out=true;S[cur].was=true;if(S.every(q=>q.o
   const [x,y]=spots.sort((a,b)=>Math.abs(a[1]+l-190)-Math.abs(b[1]+l-190))[0]||[CAVE+30,FLOOR-l];p=newP(x+20);p.y=y-33;p.on=true;
   foes=foes.filter(f=>Math.abs(f.y+tall(f)-y)>2);return}
  if(ride()){p=newP(cam+60);p.y=FLOOR-33;p.on=true;return}
- let x=cam+30;while(holes.some(([hx,w])=>x+9>hx-6&&x+9<hx+w+6))x+=6;p=newP(x)
- // do not let him stand waiting on the spot you come back to
- if(city()&&boss.on&&!boss.reach){boss.x=cam-60;boss.vx=1;boss.stag=60}}
+ let x=cam+30;while(holes.some(([hx,w])=>x+9>hx-6&&x+9<hx+w+6))x+=6;p=newP(x)}
 // a player who is out can take one of their partner's spare lives and come back. the partner's last one is safe
 const spare=n=>S.findIndex((o,i)=>i!==n&&!o.out&&(i===cur?lives:o.lives)>1);
 function steal(){for(let i=0;i<S.length;i++){use(i);const q=S[i];if(!q.out||lives>0)continue;
@@ -904,7 +902,9 @@ function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;if(Math.abs(b.vx)!==1)b.vx=1
  // he hunts whoever is nearest, turning round (with a moment's pause) if they get behind him.
  // he gathers speed the longer he is after you, until he is faster than you are
  const q=nearest(b.x+15),gap=q?q.x-(b.x+15):0;
- if(b.stag)b.stag--;else{if(gap*b.vx<-24){b.vx=-b.vx;b.stag=18;beep(80,.4,45,'sawtooth')}
+ // someone only just back on their feet is given room: he steps off to the far side of them, in plain sight
+ if(q&&q.inv>60&&Math.abs(gap)<90&&!b.stag){const to=q.x+90-15;b.x+=Math.max(-2,Math.min(2,to-b.x));b.vx=q.x<b.x+15?-1:1}
+ else if(b.stag)b.stag--;else{if(gap*b.vx<-24){b.vx=-b.vx;b.stag=18;beep(80,.4,45,'sawtooth')}
   else if(Math.abs(gap)>6)b.x+=b.vx*(b.x<cam-30?2.4:Math.min(1.55,1.05+b.w/900))}
  if(b.w%90===1){beep(55,.5,30,'sawtooth')}
  each(()=>{if(touch(b.x+10,FLOOR-78,28,78))hurt()})}
