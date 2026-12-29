@@ -677,7 +677,7 @@ function strain(b){b.y=FLOOR-BT();const q=nearest(b.x+24);if(!q)return;const gap
  if(!b.w){b.marks=0;const far=Math.abs(gap);if(far>130)b.x+=d*(fast?1:.7);else if(far<70)b.x-=d*.5;b.x=Math.max(cam+20,Math.min(b.mad?cam+W-112:END-56,b.x));
   if(b.cool)b.cool--;else{b.w=1;b.volley=(b.volley||0)+1;b.marks=+(fast&&b.volley%3===0);beep(90,.5,50,'sawtooth')}}
  else{const n=++b.w-STRAIN.aim,k=b.volley%3,x=b.x+24+d*24,y=FLOOR-26;
-  // one: a flat stream. two: walked down onto wherever you are. three: sprayed every which way
+  // one: a flat stream. two: walked down onto wherever you are. three: the gun waved down, up and down again. always one round at a time
   if(b.marks){// into the ceiling, and some of the ceiling comes down
    if(n>=0&&n<=48&&n%6===0){shots.push({x:b.x+24+d*8,y:FLOOR-66,vx:d*(.4+Math.random()),vy:-6,bad:true});beep(700,.06,110,'square')}
    if((n===6||n===30)&&cover.filter(c=>c.k==='c').length<3){
@@ -688,7 +688,7 @@ function strain(b){b.y=FLOOR-BT();const q=nearest(b.x+24);if(!q)return;const gap
   else if(n>=0&&n<=48){const fire=vy=>shots.push({x,y,vx:d*3,vy,bad:true});
    if(k===1){if(n%6===0){fire(0);beep(700,.06,110,'square')}}
    else if(k===2){if(n%7===0){fire(Math.max(0,Math.min(1.6,(q.y+(q.prone?27:16)-y)*3/Math.max(30,Math.abs(q.x+9-x)))));beep(650,.06,100,'square')}}
-   else if(n%12===0){for(const vy of [-.55,0,.6])fire(vy);beep(500,.09,90,'square')}}
+   else if(n%5===0){fire(.55*Math.cos(n/48*6.283));beep(650,.06,100,'square')}}
   if(b.w>=STRAIN.end){b.w=0;b.cool=fast?26:48}}
  each(()=>{if(touch(b.x+8,FLOOR-54,32,54))hurt()})}
 // the Warden: a slow giant in broken riot plate who swings one chained arm. On the highway he has mutated and can leap
