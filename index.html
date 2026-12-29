@@ -1282,8 +1282,26 @@ function studio(W,H){const a=new Array(W*H).fill(0),S={W,H,a,k:1,ox:0,oy:0};
  S.dot=(x,y,col,w=1,h=1)=>{x=Math.round(X(x));y=Math.round(Y(y));const W2=Math.max(1,Math.round(w*S.k)),H2=Math.max(1,Math.round(h*S.k));for(let j=0;j<H2;j++)for(let i=0;i<W2;i++)set(x+i,y+j,col)};
  S.line=(x1,y1,x2,y2,col,w=1)=>{const n=Math.ceil(Math.hypot(x2-x1,y2-y1))||1;for(let i=0;i<=n;i++)S.dot(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n,col,w,w)};
  return S}
+const SHAPES=new Map();
+// painting a pose takes a phone longer than a frame, so a stage's cast is painted while its title card is up
+let toPaint=[],readied=0;
+function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false])=>{for(const f of flips)for(const h of flash)list.push([key,W,H,paint,f,h])};
+ for(const i of [0,1,2,3]){const C=FOLK[i];for(let n=0;n<4;n++)if(!under())add('z'+C.kind+n,64,80,s=>paintGhoul(s,C,n),[true],[false,true])}
+ if(station()){for(const C of [COP,ARMED])for(let n=0;n<6;n++)add('g'+C.kind+n,64,80,s=>paintGhoul(s,C,n),[true,false],[false,true]);
+  for(let n=0;n<4;n++){for(const on of [true,false])add('swat'+n+(on?'a':'b'),64,80,s=>paintSwat(s,n,on),[true]);add('dog'+n,72,48,s=>paintDog(s,n,1,'#6c5040'),[true])}
+  for(let n=0;n<5;n++)for(const mad of [false,true])add('strain'+n+(mad?'m':''),160,140,s=>paintStrain(s,n,mad),[true,false],[false,true]);
+  add('straindown',180,70,paintStrainDown);add('officer',48,64,paintOfficer,[false])}
+ if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
+ if(duct()||lab()||road()){const form=road()?1:duct()?2:3;for(let n=0;n<6;n++)add('w'+form+n,280,240,s=>{paintWarden(s,n,true);if(form>1)paintGrown(s,form,n)},[true]);
+  add('fallen'+form,300,116,s=>paintFallen(s,form),[true,false])}
+ return list}
+// a few each frame: all that is waiting on the card, only now and then once play has begun
+function getReady(){if(state==='intro'&&readied!==stage){readied=stage;toPaint=cast()}
+ if(!toPaint.length||!(state==='intro'||state==='play'&&t%6===0))return;
+ const from=performance.now();do{art(...toPaint.shift())}while(state==='intro'&&toPaint.length&&performance.now()-from<12)}
 function art(key,W,H,paint,flip,flash){const k=key+(flip?'<':'>')+(flash?'!':'');let c=PAINT.get(k);
- if(!c){const S=studio(W,H);paint(S);c=document.createElement('canvas');c.width=W;c.height=H;const keep=g;g=c.getContext('2d');
+ if(!c){let S=SHAPES.get(key);if(!S){S=studio(W,H);paint(S);SHAPES.set(key,S)} // mirrored and hit-flash copies reuse the painting
+  c=document.createElement('canvas');c.width=W;c.height=H;const keep=g;g=c.getContext('2d');
   for(let j=0;j<H;j++)for(let i=0;i<W;){const q=S.a[j*W+i];let n=1;while(i+n<W&&S.a[j*W+i+n]===q)n++;if(q)R(flip?W-i-n:i,j,n,1,flash&&q!==EDGE?'#fff':q);i+=n}
   g=keep;PAINT.set(k,c)}
  return c}
@@ -1621,9 +1639,17 @@ function goo(s,x,y){g.save();g.translate(x,y);g.rotate(Math.atan2(s.vy,s.vx));co
 function disc(x,y,r,col){for(let j=-r;j<r;j+=2){const w=Math.sqrt(Math.max(0,r*r-(j+1)*(j+1)));R(x-w,y+j,w*2,2,col)}}
 // scenery is painted once per stage and then only slid across the screen
 const LAY={};
-function layer(key,par,cm,paint,dx=0,dy=0){let c=LAY[key];
- if(!c){c=LAY[key]=document.createElement('canvas');c.width=W+Math.ceil((END-W)*par)+8;c.height=240;const keep=g;g=c.getContext('2d');paint(c.width);g=keep}
- const sx=Math.max(0,Math.round(cm*par)),sw=Math.min(W+4,c.width-sx);g.drawImage(c,sx,0,sw,240,dx,dy,sw,240)}
+// scenery is painted ahead of time, in pieces. one picture as wide as a whole stage is more than a
+// phone can keep on its graphics chip, and it stutters. only the pieces around the screen are kept.
+const PIECE=512;
+function piece(key,i,w,paint){const id=key+'#'+i;let c=LAY[id];
+ if(!c){c=LAY[id]=document.createElement('canvas');c.width=Math.min(PIECE,w-i*PIECE);c.height=240;const keep=g;g=c.getContext('2d');g.translate(-i*PIECE,0);paint(w);g=keep}
+ return c}
+function layer(key,par,cm,paint,dx=0,dy=0){const w=W+Math.ceil((END-W)*par)+8,sx=Math.max(0,Math.round(cm*par)),end=Math.min(w,sx+W+4),first=sx/PIECE|0,last=(end-1)/PIECE|0;
+ for(let i=first;i<=last;i++){const c=piece(key,i,w,paint),a=Math.max(sx,i*PIECE),n=Math.min(end,i*PIECE+c.width)-a;if(n>0)g.drawImage(c,a-i*PIECE,0,n,240,dx+a-sx,dy,n,240)}
+ // the next one is made before it is needed, on a frame that did not have to make another
+ if((last+1)*PIECE<w&&!LAY[key+'#'+(last+1)]&&sx+W>(last+1)*PIECE-160)piece(key,last+1,w,paint);
+ for(const id in LAY){const [k,i]=id.split('#');if(k===key&&(+i<first-1||+i>last+1)){LAY[id].width=0;delete LAY[id]}}}
 // a shambling corpse seen from far off
 function lurker(x,y,c,eyes){R(x+1,y,6,6,c);R(x,y+6,8,11,c);R(x-6,y+8+(x&1),7,2,c);R(x+1,y+17,2,10,c);R(x+5,y+17,2,10,c);if(eyes){R(x+2,y+2,1,1,'#ff3020');R(x+5,y+2,1,1,'#ff3020')}}
 function skies(cols){cols.forEach((c,i)=>R(0,i?50+i*24:0,W,i?26:76,c));disc(W-52,vy+36,13,'#c8503c');disc(W-56,vy+32,3,'#a83c30')}
@@ -2354,6 +2380,7 @@ function txt(s,y,size,col){g.font='bold '+size+'px monospace';g.textAlign='cente
 let letter=0;const LETTER=18;
 const cine=()=>state==='exit'||state==='clear'||state==='play'&&!!(cutscene()||caving()||(duct()||lab())&&boss&&boss.on&&boss.dying>0);
 function draw(){
+ getReady();
  bubbles=[];captions=[];
  if(state==='intro'||state==='title'||state==='over'||state==='ending')letter=0;else if(state!=='pause')letter=Math.max(0,Math.min(LETTER,letter+(cine()?1.5:-1.5)));
  const cm=Math.round(cam||0);
