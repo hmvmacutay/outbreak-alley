@@ -678,7 +678,7 @@ function gooBurst(x,y){fx.push([++fxId,5,x|0,y|0]);for(let i=0;i<70;i++)gore.pus
 // a test subject goes off like a bag of bile and takes whatever is near with it
 const GOO=85;
 function lardBurst(f,who){const x=f.x+13;gooBurst(x,f.y+22);for(const o of foes)if(o!==f&&o.hp>0&&!o.hound&&Math.abs(o.x+wide(o)/2-x)<GOO&&Math.abs(o.y-f.y)<70)hitFoe(o,99,who)}
-// anything that soaks up more than four shots answers with a short 8-bit tink, the way armour did on the NES:
+// anything that takes four shots or more answers with a short 8-bit tink, the way armour did on the NES:
 // one square wave flicking between two high notes and dropping away in steps
 let clangAt=0;
 function ring(to){const c=to||ac;if(!c)return;const n=c.currentTime,o=c.createOscillator(),a=c.createGain();o.type='square';
@@ -686,7 +686,7 @@ function ring(to){const c=to||ac;if(!c)return;const n=c.currentTime,o=c.createOs
  o.connect(a).connect(c.destination);o.start(n);o.stop(n+.068)}
 // for the host: heard here and passed on. a spread of pellets landing at once rings only once
 function clang(){if(t>=clangAt&&t-clangAt<4)return;clangAt=t;ring();fx.push([++fxId,7])}
-function hitFoe(f,dmg,who){if(dmg<90&&f.hp>0){if(f.full===undefined)f.full=f.hp+(f.shield||0);if(f.full>4)clang()}if(f.lard){if(dmg<90)dmg=1;if(f.hp<1)return}if(f.shield>0){if(dmg<90){f.flash=5;f.shield--;
+function hitFoe(f,dmg,who){if(dmg<90&&f.hp>0){if(f.full===undefined)f.full=f.hp+(f.shield||0);if(f.full>=4)clang()}if(f.lard){if(dmg<90)dmg=1;if(f.hp<1)return}if(f.shield>0){if(dmg<90){f.flash=5;f.shield--;
   if(f.shield){splat(f.x+9+(f.vx<0?-9:9),f.y+14,4,['#c8d0e0','#8c9cbc','#ffe060'])}else{splat(f.x+9+(f.vx<0?-9:9),f.y+14,18,['#8c9cbc','#5c6884','#242a38','#c8d0e0']);beep(240,.3,60,'square')}return}f.shield=0}const had=f.hp;f.hp-=dmg;f.flash=5;if(f.rider&&f.hp<1&&had>0){bikeDown(f.x+15,f.y+20);fx.push([++fxId,3,f.x+15|0,f.y+20|0])}if(f.swat&&had>2){if(f.hp>2)beep(1100,.05,700);else if(f.hp>0){splat(f.x+9,f.y+12,14,['#48546c','#5c6884','#8c9cbc','#242a38']);beep(300,.2,80,'square')}}if(f.hp<1&&f.lard){award(who,worth(f));lardBurst(f,who)}else if(f.hp<1){splat(f.x+(wide(f)/2),f.y+(f.crawl?8:14),f.big?44:22,city()&&f.crawl?['#60d830','#2c8c20','#a0f060','#185810']:undefined);award(who,worth(f));beep(120,.15,40,'sawtooth');if(f.big&&under())for(const a of [-2.7,-2.1,-1,-.45])shots.push({x:f.x+13,y:f.y+20,vx:Math.cos(a)*1.7,vy:Math.sin(a)*1.7,bad:true})}}
 // the bike goes straight through a gunman and sends him cartwheeling
 function thrown(x,y){wrecks.push({x,y,at:t,man:1});beep(75,.3,45,'square')}
