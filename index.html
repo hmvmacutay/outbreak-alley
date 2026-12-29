@@ -367,10 +367,10 @@ function armPts(a,rise){const c=a.n%ARM_CYCLE,mix=(u,v,k)=>u+(v-u)*k;
  const bend=c<150?.35+.12*Math.sin(c/17):c<184?mix(.35,-.9,(c-150)/34):c<196?mix(-.9,2.7,(c-184)/12):c<222?2.7:mix(2.7,.35,(c-222)/18);
  const pts=[];let x=a.x,y=FLOOR+3;for(let i=1;i<=11;i++){const ang=a.dir*bend*i/11+(c<150?.3:.1)*Math.sin(i*.7-a.n/13);x+=Math.sin(ang)*8*rise;y-=Math.cos(ang)*8*rise;pts.push([x,y,7-i*.42])}return pts}
 function tentacles(b){if(!b.arms)b.arms=[END-W+58,END-W+216].map((x,i)=>({x,hp:ARM_HP,n:i*-40,dir:i?-1:1,flash:0}));
- for(const a of b.arms){if(a.flash)a.flash--;a.n++;if(a.hp<=0||a.n<0)continue;const c=a.n%ARM_CYCLE,q=nearest(a.x);
+ const busy=!!lunge(b);for(const a of b.arms){if(a.flash)a.flash--;if(!(busy&&a.n>=60&&a.n%ARM_CYCLE>=140&&a.n%ARM_CYCLE<150))a.n++;if(a.hp<=0||a.n<0)continue;const c=a.n%ARM_CYCLE,q=nearest(a.x);
   if(q&&c<150)a.dir=q.x+9<a.x?-1:1;
   if(c===150)beep(220,.4,90,'sawtooth');if(c===196){beep(70,.35,30,'square');splat(a.x+a.dir*60,FLOOR-3,8,['#8c6c54','#57505c','#c8b0a0','#38303c'])}
-  if(a.n<60)continue;
+  if(a.n<60||c<188||c>=218)continue;
   const pts=armPts(a,1).filter((e,i)=>i>2&&i%2===0);each(()=>{for(const [x,y,r] of pts)if(touch(x-r,y-r,r*2,r*2)){hurt();break}})}}
 function biting(at){const l=lunge(boss);return!!l&&at(boss.x+30+l.dx-17,boss.y+24+l.dy-16,34,34)}
 function hitArm(i,dmg){const a=boss.arms&&boss.arms[i];if(!a||a.hp<=0||a.n<30)return;const d=Math.min(dmg,a.hp);a.hp-=d;a.flash=5;boss.hp=Math.max(0,boss.hp-d);boss.flash=3;beep(140,.06,60);
@@ -393,7 +393,7 @@ function mound(x,rx){const row=(y,half,col)=>R(x-half,y,half*2,1,col),oval=(cy,a
  oval(FLOOR+4,rx+5,9,'#3c2418');oval(FLOOR+3,rx+3,7,'#7c5434');oval(FLOOR+4,rx-3,5,'#4c3018');oval(FLOOR+4,rx-9,3,'#140804');
  for(let k=0;k<7;k++){const dx=rnd(k*13+rx,rx*2+8)-rx-4;R(x+dx,FLOOR-2+rnd(k*7+rx,10),3+k%2,2,k&1?'#a88060':'#5c4028')}}
 // the strike, worked out from the worm's own clock so both devices agree. dx,dy is where the head has got to
-const BITE={back:26,hit:36,hold:48,len:60},strikes=b=>b.hp<b.max/2?[98,160]:[120];
+const BITE={back:44,hit:56,hold:66,len:80},strikes=()=>[112];
 function lunge(b){const n=strikes(b).find(n=>b.w>=n&&b.w<n+BITE.len);if(n===undefined||!b.face||b.dying)return null;
  const k=b.w-n,mix=(u,v,m)=>u+(v-u)*m,f=b.face,back=[-f*16,-12],end=[f*b.reach,FLOOR-20-(b.y+24)];let at;
  if(k<BITE.back){const m=k/BITE.back;at=[back[0]*m,back[1]*m]}
