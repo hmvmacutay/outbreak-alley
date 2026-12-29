@@ -964,17 +964,80 @@ function exitGate(cm){const x=Math.round(END-120-cm),top=FLOOR-96;if(x>W+8||x<-1
  if(jam>=95){g.save();g.translate(x+40,FLOOR-44);g.rotate(-.5);R(-19,-7,38,14,'#0c0c10');R(-18,-6,36,12,'#14301c');g.fillStyle='#587860';g.font='bold 9px monospace';g.textAlign='center';g.fillText('EXIT',0,3);g.restore()}}
 // what the fight does to the level: cracks spreading over the floor and pillars, and holes opening overhead
 function damage(cm){const lvl=Math.min(7,boss.on&&boss.dying?Math.max(6,shaken+2):shaken);if(!lvl)return;
- const L=END-W-cm,crack=(x,y,dx,dy,n,seed)=>{for(let k=0;k<n;k++){const nx=x+dx+(rnd(seed+k,9)-4)*(dy?1.5:0),ny=y+dy+(rnd(seed+k*3,7)-3)*(dy?0:1.3),m=Math.ceil(Math.hypot(nx-x,ny-y));
-   for(let j=0;j<=m;j++){R(x+(nx-x)*j/m,y+(ny-y)*j/m,k<n/2?2:1.2,k<n/2?2:1.2,'#08080c')}x=nx;y=ny}};
- for(let i=0;i<lvl*3;i++){const x=L+8+(i*97+rnd(i,40))%(W-20);
-  if(i%3===0){crack(x,FLOOR+2,1,4,5+lvl/2|0,i*11);crack(x,FLOOR+3,7,1,3,i*7+2);R(x-8,FLOOR-2,4+rnd(i,4),3,'#6c6c74')}
-  else if(i%3===1)crack(x,62+rnd(i,50),2,7,4+lvl/2|0,i*13);
-  else{crack(x,60,6,3,4,i*5);R(x+4+rnd(i,9),FLOOR-3-rnd(i*2,3),5,3,'#57505c')}}
- for(let i=0;i<lvl;i++){const x=L+24+(i*131+40)%(W-60),w=22+rnd(i,18);
-  poly([[x,56],[x+w,56],[x+w-4,66+rnd(i,5)],[x+w*.6,63],[x+w*.45,72+rnd(i*3,6)],[x+w*.2,64]],'#07070a');
-  R(x+w*.3,64,1.5,12+rnd(i*7,9),'#8c5424');R(x+w*.7,64,1.5,8+rnd(i*5,9),'#8c5424')}}
+ const id='dmg#'+lvl;let c=LAY[id];if(!c){c=LAY[id]=document.createElement('canvas');c.width=W;c.height=240;const keep=g;g=c.getContext('2d');paintDamage(lvl);g=keep}
+ g.drawImage(c,Math.round(END-W-cm),0)}
+// each step keeps everything the one before had and adds to it
+function paintDamage(lvl){
+ for(let i=0;i<lvl;i++){const x=20+(i*131+30)%(W-70),y=80+rnd(i*7,70),w=18+rnd(i,12)+Math.min(3,lvl-i)*3,h=14+rnd(i*3,9)+Math.min(3,lvl-i)*2;
+  // the plaster drops off the wall, and the breaks run out from the hole. every other burst, so the fight stays readable
+  if(!(i&1))spall(x,y,w,h,i*29+7);
+  fissure(x+w*.42,y,-.25+(i&1)*.6,14+(lvl-i)*5,2.2,i*19+1);fissure(x-w*.4,y+h*.2,2.7,10+(lvl-i)*4,1.8,i*37+4);if(!(i&1))fissure(x,y-h*.42,-1.7,12+(lvl-i)*3,1.8,i*53+2);
+  // one down to the floor and on across it, with the slab heaved up beside it
+  const fx=24+(i*89+50)%(W-60);fissure(fx,FLOOR+2,1.25+(i&1)*.6,26+(lvl-i)*4,2.6,i*61+8);fissure(fx,FLOOR+3,(i&1)?.12:3.0,18+(lvl-i)*5,1.8,i*43+6);
+  poly([[fx-11,FLOOR],[fx-4,FLOOR-5-rnd(i,3)],[fx+3,FLOOR-1],[fx+1,FLOOR+2]],'#5c5e66');R(fx-5,FLOOR-5-rnd(i,3),6,2,'#9ca0a8');
+  for(let k=0;k<6;k++){const a=fx-22+rnd(i*11+k*5,46),z=2+rnd(k+i,4);R(a,FLOOR-z+1,z+2,z,k%3?'#66666e':'#7c3c2c');R(a,FLOOR-z+1,z+2,1,'#a0a0a8')}
+  // and overhead, the hole the rest came out of
+  const hx=14+(i*101+70)%(W-50),hw=22+rnd(i*5,18);
+  poly([[hx,56],[hx+hw,56],[hx+hw-3,63+rnd(i,6)],[hx+hw*.66,61],[hx+hw*.5,71+rnd(i*3,7)],[hx+hw*.3,62],[hx+3,66+rnd(i*7,5)]],'#050506');
+  g.strokeStyle='#8c5424';g.lineWidth=1.4;for(const k of [.3,.7]){g.beginPath();g.moveTo(hx+hw*k,62);g.quadraticCurveTo(hx+hw*k+4,72,hx+hw*k+rnd(i+k*10|0,11)-5,78+rnd(i*9,10));g.stroke()}
+  fissure(hx+hw,57,.9,12+(lvl-i)*4,1.8,i*71+3)}}
 function deskOrCabinet(x,y,w,h){R(x,y,w,h,'#10141c');if(w>30){R(x+1,y+1,w-2,5,'#c09060');R(x+2,y+6,w-4,h-7,'#8c6440');R(x+5,y+9,12,6,'#54381c');R(x+w-17,y+9,12,6,'#54381c');R(x+8,y-5,10,6,'#384454');R(x+9,y-4,8,3,'#60f0a0')}
  else{R(x+1,y+1,w-2,h-2,'#8898a8');R(x+1,y+1,w-2,2,'#c0d0d8');for(let k=6;k<h-4;k+=9){R(x+3,y+k,w-6,7,'#687888');R(x+7,y+k+2,4,2,'#202830')}}}
+// bare brick showing where the plaster has come away, with a ragged lip around the hole
+function spall(x,y,w,h,seed){const q=[];for(let i=0;i<12;i++){const a=i*.5236,r=.72+rnd(seed+i*5,9)/24;q.push([x+Math.cos(a)*w/2*r,y+Math.sin(a)*h/2*r])}
+ poly(q.map(([a,b])=>[a-1,b-2]),'#16161a');poly(q.map(([a,b])=>[a+1,b+2]),'#8c8a90');
+ g.save();g.beginPath();q.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.clip();R(x-w,y-h,w*2,h*2,'#2a2022');
+ for(let r=0,b=y-h/2-3;b<y+h/2+3;b+=6,r++)for(let a=x-w/2-12+(r&1)*6;a<x+w/2+6;a+=12){const k=rnd(seed+r*17+(a|0),7);if(k===0)continue;
+  R(a,b,11,5,['#7c3c2c','#6c3428','#8c4834','#5c2c24'][k%4]);R(a,b,11,1,'#a8644c')}
+ g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x-w,y-h/2-4,w*2,6);g.restore()}
+// a fracture: it wanders, thins toward the end, forks, and catches the light along one edge
+function fissure(x,y,a,len,wide,seed,fork=2){const q=[[x,y]];let dir=a;
+ for(let d=0,k=0;d<len;k++){const step=3+rnd(seed+k*7,5);dir=a+(dir-a)*.4+(rnd(seed*3+k*11,11)-5)*.19;x+=Math.cos(dir)*step;y+=Math.sin(dir)*step;d+=step;q.push([x,y]);
+  if(fork&&k>1&&rnd(seed+k*13,5)===0)fissure(x,y,dir+(k&1?.9:-.9),(len-d)*.6,wide*.5,seed+k*31,fork-1)}
+ for(const [col,dy,thin] of [['rgba(215,215,225,.4)',1.4,.5],['#060608',0,1]])for(let k=1;k<q.length;k++){g.strokeStyle=col;g.lineWidth=Math.max(.6,wide*thin*(1-(k-1)/q.length));
+  g.beginPath();g.moveTo(q[k-1][0],q[k-1][1]+dy);g.lineTo(q[k][0],q[k][1]+dy);g.stroke()}}
+// cars left in their bays along the back wall, dimmer and smaller than the ones you can shoot
+function sleeper(x,i){const [c,hi]=[['#4c2c34','#6c4450'],['#2c3c50','#44566c'],['#46442c','#625e40'],['#3c3c44','#585862'],['#2c4038','#446054']][i%5],y=FLOOR-6;
+ g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x-3,y-3,66,6);
+ poly([[x,y-4],[x,y-15],[x+8,y-17],[x+17,y-28],[x+40,y-28],[x+49,y-18],[x+59,y-15],[x+60,y-4]],c);
+ poly([[x+12,y-18],[x+19,y-26],[x+28,y-26],[x+28,y-18]],'#141c26');poly([[x+31,y-26],[x+39,y-26],[x+45,y-18],[x+31,y-18]],'#141c26');
+ R(x+17,y-28,23,2,hi);R(x+1,y-15,57,2,hi);R(x+29,y-16,1,11,'#141418');R(x+23,y-13,4,1,hi);R(x+56,y-12,4,3,'#a89c6c');R(x,y-12,3,3,'#7c2028');
+ for(const k of [13,47]){disc(x+k,y-4,7,'#08080a');disc(x+k,y-4,3,'#48484e')}
+ if(i%3===1){poly([[x+31,y-26],[x+39,y-26],[x+34,y-19]],'#90a8b8');R(x+33,y-25,1,7,'#e0e8f0')}} // a window put through
+// an armoured truck: slab sides, slit windows behind mesh, a ram on the nose
+function armoured(x,name){const y=FLOOR-4;g.fillStyle='rgba(0,0,0,.5)';g.fillRect(x-5,y-4,128,8);
+ poly([[x,y-12],[x,y-62],[x+6,y-68],[x+76,y-68],[x+82,y-60],[x+96,y-58],[x+108,y-40],[x+114,y-36],[x+114,y-12]],'#2c3444');
+ R(x+6,y-68,70,3,'#56627a');R(x+2,y-60,2,48,'#465068');R(x,y-30,114,3,'#1a1e2a');R(x,y-27,114,1,'#56627a');
+ for(const k of [10,30,50]){R(x+k,y-58,13,9,'#0c1018');for(let m=2;m<12;m+=4)R(x+k+m,y-58,1,9,'#56627a');R(x+k-1,y-59,15,1,'#56627a')}
+ poly([[x+84,y-55],[x+95,y-54],[x+103,y-41],[x+84,y-41]],'#141c28');R(x+86,y-52,1,10,'#56627a');R(x+92,y-52,1,10,'#56627a');R(x+79,y-58,2,46,'#1a1e2a');R(x+73,y-36,4,2,'#8890a0');
+ g.fillStyle='#c8ccd8';g.font='bold 10px monospace';g.textAlign='center';g.fillText(name,x+40,y-36);
+ R(x+114,y-28,6,20,'#585c68');R(x+116,y-28,2,20,'#8c909c');R(x+108,y-34,6,4,'#c8b870');R(x,y-22,3,6,'#8c2430');R(x+20,y-72,22,4,'#14181c');R(x+22,y-74,8,3,'#4c2830');R(x+32,y-74,8,3,'#283450');
+ for(const k of [18,44,94]){disc(x+k,y-7,13,'#08080a');disc(x+k,y-7,10,'#1c1c20');disc(x+k,y-7,5,'#585c66');for(let m=0;m<6;m++)R(x+k+Math.cos(m)*3-.5,y-7+Math.sin(m)*3-.5,1.5,1.5,'#1c1c20')}
+ for(const k of [6,56])R(x+k,y-14,22,3,'#3c4456')}
+function garage(G,n){
+ // back wall: poured concrete in panels, broken through to the brick in places, with damp running down
+ R(G,0,n-G,240,'#2a2b30');for(let x=G;x<n;x+=64){R(x,58,2,FLOOR-58,'#1c1d22');R(x+2,58,1,FLOOR-58,'#3a3b42')}
+ for(let y=84;y<FLOOR-20;y+=34){R(G,y,n-G,1,'#1c1d22');R(G,y+1,n-G,1,'#36373e')}
+ for(let x=G+30,i=0;x<n;x+=38,i++){g.fillStyle='rgba(0,0,0,.18)';g.fillRect(x+rnd(i,23),60,2+rnd(i*3,6),24+rnd(i*7,60));R(x+rnd(i*5,37),66+rnd(i*11,90),2,2,'#46474e')}
+ for(let x=G+54,i=0;x<n;x+=143,i++){const y=86+rnd(i*7,44),w=34+rnd(i*3,30),h=26+rnd(i*5,24);spall(x,y,w,h,i*41+3);
+  fissure(x+w*.4,y-h*.2,-.8,26+rnd(i,20),2,i*17+5);fissure(x-w*.35,y+h*.3,2.4,24+rnd(i*3,22),1.6,i*23+9);
+  for(let k=0;k<9;k++){const a=x-w/2+rnd(i*13+k,w),b=FLOOR-3-rnd(i+k*3,4);R(a,b,6,3,['#7c3c2c','#6c6c74','#5c2c24'][k%3])}}
+ // the ceiling: beams, pipes and strip lights, some hanging loose
+ R(G,0,n-G,50,'#121316');R(G,50,n-G,9,'#44464c');R(G,57,n-G,2,'#2a2b30');
+ for(let x=G+20;x<n;x+=92){R(x,26,14,33,'#34363c');R(x,26,3,33,'#4a4c54')}
+ for(const [y,c] of [[42,'#5c3c2c'],[34,'#384c5c']]){R(G,y,n-G,4,c);for(let x=G+60;x<n;x+=110)R(x,y-1,4,6,'#7c7e86')}
+ for(let x=G+40,i=0;x<n;x+=92,i++){if(i%4===2){poly([[x-12,59],[x+14,72],[x+13,76],[x-13,63]],'#6c6e60');R(x+10,59,1,13,'#08080a')}else{R(x-13,59,28,6,'#1c1d20');R(x-11,60,24,3,i%3?'#e8ecc0':'#8c9070');
+   g.fillStyle='rgba(232,236,192,.07)';g.beginPath();g.moveTo(x-11,63);g.lineTo(x+13,63);g.lineTo(x+34,FLOOR);g.lineTo(x-32,FLOOR);g.fill()}}
+ // pillars against the wall, scuffed and striped
+ for(let x=G+8;x<n-190;x+=236){R(x-1,58,22,FLOOR-58,'#14151a');R(x,58,20,FLOOR-58,'#54565c');R(x,58,4,FLOOR-58,'#74767c');R(x+16,58,4,FLOOR-58,'#404248');
+  for(let k=0;k<24;k+=8)poly([[x+k*.8,FLOOR-30],[x+k*.8+5,FLOOR-30],[x+k*.8+1,FLOOR-12],[x+k*.8-4<x?x:x+k*.8-4,FLOOR-12]],'#c8a020');
+  g.fillStyle='#e8e8d8';g.font='bold 9px monospace';g.textAlign='center';g.fillText('B1',x+10,FLOOR-40);spall(x+10,82+rnd(x,30),14,18,x);fissure(x+10,94,1.7,34,1.6,x+1)}
+ // what was left down here
+ for(let x=G+26,i=0;x<n-200;i++){if(i%4===2){armoured(x,i&4?'POLICE':'SWAT');x+=152}else{g.save();g.translate(x,FLOOR-6);g.scale(.85,.85);g.translate(-x,6-FLOOR);sleeper(x,i);g.restore();x+=80}}
+ armoured(END-308,'SWAT');
+ // floor: stained asphalt, bay lines, oil
+ R(G,FLOOR,n-G,40,'#323438');R(G,FLOOR,n-G,3,'#8c8e90');for(let x=G,i=0;x<n;x+=58,i++){R(x,FLOOR+10,3,26,'#b8b8a0');g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(x+30,FLOOR+16+rnd(i,12),8+rnd(i*3,9),3,0,0,6.3);g.fill()}
+ for(let x=G,i=0;x<n;x+=11,i++)R(x+rnd(i,9),FLOOR+5+rnd(i*7,30),1,1,'#54565c')}
 // the whole station is one long painting: offices, then the stairs down to level B1
 function stationBack(cm){
  layer('p1',1,cm,n=>{const G=SPLIT;
@@ -1003,10 +1066,7 @@ function stationBack(cm){
    if(i&1)for(let k=-22;k<24;k+=3)R(x+k,FLOOR+2+rnd(i+k+30,3),4,1.5,'#08080c');
    for(let k=0;k<5;k++)R(x-14+rnd(i*5+k,30),FLOOR-2,2+rnd(k,3),2,'#585c68')}
   // the parking level
-  R(G,0,n-G,240,'#202224');R(G,0,n-G,50,'#141516');R(G,50,n-G,8,'#484a4c');for(let x=G+40;x<n;x+=90){R(x-12,58,26,5,'#e8e8b0');R(x-24,34,50,8,'#303234')}
-  for(let x=G+8;x<n;x+=118){R(x,58,20,FLOOR-58,'#54565a');R(x,58,4,FLOOR-58,'#70747a');for(let k=0;k<24;k+=8)R(x+k*.8,FLOOR-28,5,16,'#c8a020')}
-  for(let x=G+42,i=0;x<n;x+=118,i++){const c=['#4c2c34','#2c3c50','#4c482c'][i%3];R(x+10,FLOOR-30,34,12,c);R(x,FLOOR-20,58,14,c);R(x+14,FLOOR-27,12,8,'#141a20');R(x+30,FLOOR-27,11,8,'#141a20');R(x+7,FLOOR-10,10,10,'#0a0a0c');R(x+41,FLOOR-10,10,10,'#0a0a0c')}
-  R(G,FLOOR,n-G,40,'#34363a');R(G,FLOOR,n-G,3,'#8c8e90');for(let x=G;x<n;x+=58)R(x,FLOOR+10,3,26,'#c8c8b0');});
+  garage(G,n)});
  ruin(cm);
  for(const [x,y,w] of plats){R(x-cm,y,w,8,'#687888');R(x-cm,y,w,2,'#c0d0d8');for(let k=4;k<w;k+=10)R(x-cm+k,y+3,4,4,'#202830')}}
 // scenery for the chase repeats, so it is painted one screen wide and tiled
