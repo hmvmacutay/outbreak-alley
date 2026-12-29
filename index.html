@@ -346,7 +346,7 @@ function briefScene(cm){if(!briefing()||state!=='play')return;const n=scan,two=S
 let op=0,met=false;
 const opening=()=>op>0&&hood(),duet=()=>S.length>1,
  // when each comes out, where the neighbour walks in from, when the shot lands, and when it is over
- SCENE=()=>duet()?{cam:40,out:[24,62],from:[62,304],to:[126,222],z:[240,344,.4],shot:346,chop:725,end:900}:{cam:0,out:[24],from:[62],to:[96],z:[90,226,.33],shot:388,chop:590,end:760},
+ SCENE=()=>duet()?{cam:40,out:[24,62],from:[62,304],to:[126,222],z:[240,344,.4],shot:346,chop:725,end:965}:{cam:0,out:[24],from:[62],to:[96],z:[90,226,.33],shot:388,chop:590,end:830},
  indoors=()=>opening()&&op<SCENE().out[cur];
 function curtain(){op=hood()&&!met?1:0;if(!op)return;const c=SCENE();cam=c.cam;each(n=>{p.x=c.from[n];p.dir=n?-1:1},true)}
 // where the neighbour is, worked out from the clock so both devices agree
@@ -361,7 +361,7 @@ function curtainStep(){if(!opening())return;const c=SCENE(),n=++op;
  if(n===c.shot-6){use(0);p.kick=6;beep(700,.12,100)}
  if(n===c.shot){splat(cruz().x+9,FLOOR-22,30);beep(120,.3,40,'sawtooth');flash=2}
  if(n>=c.chop&&n%9===0)beep(60,.06,45,'square');
- if(n>=c.end){op=-1;met=true}}
+ if(n>=c.end){op=-1;met=true;each(()=>{p.dir=1;p.gen=++gen;S[cur].pos=null},true)}} // everyone sets off facing the way ahead
 function curtainDraw(cm){if(!hood()||!op||state!=='play'&&state!=='intro'&&state!=='pause')return;const c=SCENE(),n=op;
  // the doors they came through, thrown open
  if(n>0)c.out.forEach((at,i)=>{if(n<at)return;const x=[70,312][i]-cm;R(x,FLOOR-30,16,30,'#e8b860');R(x+2,FLOOR-28,12,28,'#f8dc98');R(x+(i?12:0),FLOOR-30,4,30,'#6c2c24');g.globalAlpha=.18;R(x-6,FLOOR,28,6,'#ffe8a0');g.globalAlpha=1});
@@ -379,7 +379,7 @@ function curtainTalk(cm){if(!opening()||state!=='play')return;const c=SCENE(),n=
  else{if(between(130,245))say(0,['"MR. CRUZ...?"']);
   else if(between(265,382))say(0,['"STAY BACK!','PLEASE... STOP!"']);
   else if(between(450,565))say(0,['"...I\'M SORRY."'])}
- if(n>=c.chop){const k=(n-c.chop)/(c.end-c.chop),cx=W+30-k*(W*.75);g.globalAlpha=.14;for(let i=0;i<14;i++)R(cx-i*3-4,52+i*10,8+i*6,10,'#fff8c0');g.globalAlpha=1;chopper(46,(W+40-cx)/.68);
+ if(n>=c.chop){const k=(n-c.chop)/(c.end-c.chop),cx=W+40-k*(W+90);g.globalAlpha=.14;for(let i=0;i<14;i++)R(cx-i*3-4,52+i*10,8+i*6,10,'#fff8c0');g.globalAlpha=1;chopper(46,(W+40-cx)/.68);
   if(n>c.chop+20)says(W/2,66,['CHOPPER: "THIS IS AN EVACUATION.','PROCEED TO THE POLICE STATION!"'],'#f0c030')}}
 // ---- who judges what. online, player two's own device says when they are hit and what their shots hit ----
 let haz=[],hazSeen=new Set(),nid=0;
@@ -798,7 +798,7 @@ function step(){
  if(state==='exit'){let left=0;each(()=>{p.on=true;p.prone=false;p.dir=1;p.vx=ride()?3:1.4;p.x+=p.vx;p.y=Math.min(FLOOR-33,p.y+3);if(p.x<=cam+W+14)left++},true);if(!left)go('clear');return}
  if(state==='clear'){if(ph>60){if(road()&&!riding)startRide();else if(stage>=8){go('ending');if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}else nextStage()}return}
  if(state==='ending'){if(press&&ph>560)toTitle();return}
- if(state==='intro'){if(ph>280||press&&ph>30)go('play');return}
+ if(state==='intro'){if(ph>(opening()?90:280)||press&&ph>30)go('play');return}
  if(state==='over'&&tries<=0){if(ph>210||press&&ph>50)toTitle();return}
  if(state==='over'){const up=K.u&&!pu,dn=K.d&&!pd;pu=K.u;pd=K.d;if((up||dn)&&tries>0)sel=sel?0:1;if(press&&ph>50)choose(sel);return}
  if(state==='title'){menuStep(press);return}
@@ -2151,7 +2151,8 @@ function draw(){
   choices().forEach((s,i)=>{const y=TY(i),on=tsel===i;R(80,y-15,160,22,on?'#d83c48':'#2b2840');txt((on?'▶ ':'')+s,y,12,'#fff')})}
  if(climb&&!caving()&&climb.n<CINE+180&&state==='play'){const y=96+((climb.n>>3)&1)*4;txt('GO UP',84,20,'#f0c030');
   for(const [c,o] of [['#000',1],['#f0c030',0]]){for(let i=0;i<9;i++)R(W/2-1-i*2+o,y+i*2+o,i*4+2,2,c);R(W/2-6+o,y+18+o,12,14,c)}}
- if(state==='intro'){
+ if(state==='intro'&&opening()&&ph<30){g.globalAlpha=1-ph/30;R(0,0,W,300,'#000');g.globalAlpha=1}
+ if(state==='intro'&&!opening()){
   // the stage itself, dimmed, darkest at the edges
   const v=g.createRadialGradient(W/2,126,30,W/2,126,200);v.addColorStop(0,'rgba(0,0,0,.55)');v.addColorStop(1,'rgba(0,0,0,.94)');R(0,0,W,300,v);
   txt('STAGE '+stage,64,24);txt(ride()?'THE CHASE':NAMES[theme()],86,14,'#f0c030');
@@ -2160,7 +2161,6 @@ function draw(){
    if(q.out){g.textAlign='center';g.fillStyle=col;g.fillText('GAME OVER',W/2,y+12);return}herb(x,y-1,i?'#d83c48':'#3c6cd8',15);g.textAlign='left';g.font='bold 14px monospace';g.fillStyle='#fff';g.fillText('× '+n,x+20,y+12)});
   if(ph<30){g.globalAlpha=1-ph/30;R(0,0,W,300,'#000');g.globalAlpha=1}}
  if(state==='play'&&items.some(i=>i.k==='C'))txt('PICK UP THE CARBINE',96,13,'#f0c030');
- if(state==='play'&&stage===1&&cam<430&&!opening())says(W/2,34,['CHOPPER: "THIS IS AN EVACUATION.','PROCEED TO THE POLICE STATION."'],'#f0c030');
  if(state==='play'&&wormDying()&&boss.dying>DEATH.flat+10){const two=!!S[1],x=(S[0].p&&cur?S[0].p.x:p.x)-cam;
   says(x,96,two&&boss.dying>DEATH.flat+80?['"IT\'S NOT MOVING.','GET INSIDE!"']:two?['"TELL ME THAT THING','IS DEAD."']:['"IT\'S FINALLY STILL...','GET INSIDE."'],two&&boss.dying>DEATH.flat+80?'#d83c48':'#3c6cd8')}
  if(state==='play'&&grave()&&cutscene()&&!trip&&!wormDying()){const n=boss.intro,x=S[0].p&&cur?S[0].p.x-cam:p.x-cam;
