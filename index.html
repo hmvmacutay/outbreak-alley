@@ -1465,7 +1465,7 @@ function step(){
  foes=foes.filter(f=>f.hp>0&&(f.hound||f.x>cam-40)&&f.x<cam+W+44);birds=birds.filter(v=>!v.done&&v.x>cam-30&&v.x<cam+W+34);
  items=items.filter(i=>{if(i.k!=='C'&&(i.x<cam-16||i.y>FLOOR+40))return false;
   // power-ups don't wait around; the carbine does, since the stage needs it
-  if(i.k!=='C'&&i.vy===undefined&&(i.age=(i.age||0)+1)>=ITEM_LIFE)return false;let who=-1;each(n=>{if(who<0&&hit(p.x,p.y,18,33,i.x,i.y,PICK,PICK))who=n});if(who<0)return true;use(who);if(i.k!=='1'&&i.k!=='C'&&station()&&chips<NOSTALGIA){chips=Math.max(chips,++grabbed[who]);if(chips===NOSTALGIA)chipBy=who}if(i.k==='1'){lives++;}else if(i.k==='C'){for(let n=0;n<S.length;n++){const q=n===cur?p:S[n].p;q.gun='N'}}else if(i.k==='X')nuke();else{if(i.k==='M')p.rapid=true;else{if(i.k!==p.gun)p.rapid=false;p.lvl=i.x2||p.gun===i.k?2:1;p.gun=i.k}}award(who,400);powerUp();use(0);return false});
+  if(i.k!=='C'&&i.vy===undefined&&(i.age=(i.age||0)+1)>=ITEM_LIFE)return false;let who=-1;each(n=>{if(who<0&&hit(p.x,p.y,18,33,i.x,i.y,PICK,PICK))who=n});if(who<0)return true;use(who);if(i.k!=='1'&&i.k!=='C'&&station()&&chips<NOSTALGIA){chips=Math.max(chips,++grabbed[who]);if(chips===NOSTALGIA)chipBy=who}if(i.k==='1'){lives++;}else if(i.k==='C'){for(let n=0;n<S.length;n++){const q=n===cur?p:S[n].p;q.gun='N'}}else if(i.k==='X')nuke();else{if(i.k==='M')p.rapid=true;else{if(i.k!==p.gun)p.rapid=false;p.lvl=i.x2||p.gun===i.k?2:1;p.gun=i.k;if(p.lvl>1&&first2===null)first2=who}}award(who,400);powerUp();use(0);return false});
  // the bonus life goes straight onto everyone still in the game: nothing to pick up
  each(n=>{const q=S[n];if(q.score>=q.bonus){q.bonus+=40000;lives++}},true);
  if(boss.on&&city())chase(boss);
@@ -2342,9 +2342,10 @@ function armedTalk(cam){if(state==='title')spotted=null;
  else if(n>145&&n<280)say(two?1:me,two?['"THEY CAN USE GUNS?','THEY\'RE THINKING!"']:['"THEY CAN USE GUNS...','THEY\'RE THINKING."'])}
 // the first weapon to reach level 2, once a game. it waits for the hologram, and for any other talk, to finish
 let second=null,finder=0;
-function upgradeTalk(cam){if(state==='title')second=null;
+let first2=null;
+function upgradeTalk(cam){if(state==='title')second=first2=null;
  if(state!=='play'||cutscene()||caving())return;
- if(second===null){if(talking())return;S.forEach((q,i)=>{const h=i===cur?p:q.p;if(second===null&&!q.out&&h&&h.lvl>1){second=t;finder=i}});return}
+ if(second===null){if(first2!==null&&!talking()){second=t;finder=S[first2]&&!S[first2].out?first2:1-first2}return}
  const n=t-second;if(n<0||n>=280){second=-1e9;return}
  const say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
  if(n>80&&n<260)say(finder,['"LEVEL 2 UPGRADE? NICE.','WONDER IF THERE\'S MORE."'])}
@@ -3158,7 +3159,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy],dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -3177,7 +3178,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
  boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16]}:boss;
  lamps=o.l||lamps;layout();op=o.op|0;
- [chips,chipBy]=o.ck||[0,0];[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;sw=o.ld|0;sniffAt=o.sn??null;modAt=o.md??null;blk=o.bk??null;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
+ [chips,chipBy]=o.ck||[0,0];first2=o.ck?.[2]??null;[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;sw=o.ld|0;sniffAt=o.sn??null;modAt=o.md??null;blk=o.bk??null;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
  {const [n,m]=o.cr||[0,0];scan=n;if(!station()&&!city())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
  for(const e of o.fx)if(e[0]>lastFx){lastFx=e[0];if(e[1]===2)chime();else if(e[1])splat(e[2],e[3],e[4],e[5]===2?['#8c6c54','#57505c','#c8b0a0','#38303c']:e[5]?['#60d830','#2c8c20','#a0f060','#185810']:undefined);else boom(e[2],e[3])}}
 // between host updates, keep things moving the way they were going
