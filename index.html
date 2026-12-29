@@ -1864,11 +1864,13 @@ function yardTalk(cam){if(state==='title'){armed=praised=null;briefed=met=false}
  if(n<0||n>=380){praised=-1e9;return}
  if(n<190)say(me,['"WHOA... JONES KEPT THIS','THING IN PERFECT SHAPE."']);
  else if(two&&n>205&&n<380)say(1,['"YOUR BUDDY KNEW HIS GUNS.','MAKE EVERY SHOT COUNT."'])}
+// one remark at a time: a new one waits until whoever is talking has finished
+const talking=()=>[[praised,380],[spotted,420],[second,420],[recalled,520],[lobbed,480],[sniped,140],[bombed,140]].some(([v,len])=>v>0&&t>=v&&t-v<len);
 // the first one that shoots at you gets noticed. said once a game, on the move
 let spotted=null;
 function armedTalk(cam){if(state==='title')spotted=null;
  if(!station()||state!=='play'||cutscene()||boss.on)return;
- if(spotted===null){if(foes.some(f=>f.gunner&&f.charge&&f.charge<44&&f.x>cam&&f.x<cam+W))spotted=t;else return}
+ if(spotted===null){if(!talking()&&foes.some(f=>f.gunner&&f.charge&&f.charge<44&&f.x>cam&&f.x<cam+W))spotted=t;else return}
  const n=t-spotted;if(n<0||n>=420){spotted=-1e9;return}
  const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
  if(n<130)say(me,['"DID THAT THING JUST...','SHOOT AT ME?!"']);
@@ -1878,7 +1880,7 @@ function armedTalk(cam){if(state==='title')spotted=null;
 let second=null,finder=0;
 function upgradeTalk(cam){if(state==='title')second=null;
  if(state!=='play'||cutscene()||caving())return;
- if(second===null){if(spotted>0&&t-spotted>=0&&t-spotted<420)return;S.forEach((q,i)=>{const h=i===cur?p:q.p;if(second===null&&!q.out&&h&&h.lvl>1){second=t;finder=i}});return}
+ if(second===null){if(talking())return;S.forEach((q,i)=>{const h=i===cur?p:q.p;if(second===null&&!q.out&&h&&h.lvl>1){second=t;finder=i}});return}
  const n=t-second;if(n<0||n>=420){second=-1e9;return}
  const two=S.length>1&&!S[0].out&&!S[1].out,other=two?1-finder:finder,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
  if(n>80&&n<220)say(finder,['"LEVEL 2 UPGRADE?','NICE."']);
@@ -1888,9 +1890,7 @@ const NOSTALGIA=5,retro=()=>[523,523,1047,784,0,698,784,1047].forEach((f,i)=>f&&
 let chips=0,chipBy=0,recalled=null;
 function retroTalk(cam){if(state==='title'){chips=chipBy=0;recalled=null}
  if(state!=='play'||cutscene()||caving()||digging()||chips<NOSTALGIA)return;
- // never over the top of another remark
- const busy=a=>a>0&&t-a>=0&&t-a<420;
- if(recalled===null){if(!busy(spotted)&&!busy(second)&&!busy(lobbed)){recalled=t;retro()}return}
+ if(recalled===null){if(!talking()){recalled=t;retro()}return}
  const n=t-recalled;if(n<0||n>=520){recalled=-1e9;return}
  const two=S.length>1&&!S[0].out&&!S[1].out,me=two?chipBy:S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
  if(n<170)say(me,['"THIS REMINDS ME OF THAT','CLASSIC GAME I PLAYED','AS A KID..."']);
@@ -1907,7 +1907,7 @@ function nadeTalk(cam){if(state==='title')lobbed=null;
   else if(n>LAND+6&&n<SAG-2)say(me,two?['"THE PARKING LEVEL...','STAY CLOSE."']:['"THE PARKING LEVEL...','KEEP MOVING."']);
   return}
  if(sunk)return;
- if(lobbed===null){if(shots.some(q=>q.k==='n'))lobbed=t;else return}
+ if(lobbed===null){if(!talking()&&shots.some(q=>q.k==='n'))lobbed=t;else return}
  const n=t-lobbed;if(n<0||n>=480){lobbed=-1e9;return}
  if(n<110)say(me,['"GRENADE! MOVE!"']);
  else if(n>130&&n<300)say(other,two?['"THE SWAT GUYS ARE','THROWING GRENADES','AT US!"']:['"SINCE WHEN CAN THEY','THROW GRENADES?!"']);
@@ -2283,7 +2283,7 @@ function highTalk(cam){if(state==='title')sniped=bombed=null;
  if(!station()||state!=='play'||cutscene())return;
  const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l,y=62)=>says(((i===cur?p:S[i].p)||p).x-cam+9,y,l,i?'#d83c48':'#3c6cd8');
  const once=(v,len)=>{const n=t-v;return n>=0&&n<len?n:-1};
- if(!sunk){if(sniped===null&&shots.some(q=>q.bad&&!q.k&&q.y<FLOOR-70))sniped=t;if(bombed===null&&shots.some(q=>q.k==='b'))bombed=t;
+ if(!sunk){if(sniped===null&&!talking()&&shots.some(q=>q.bad&&!q.k&&q.y<FLOOR-70))sniped=t;if(bombed===null&&!talking()&&shots.some(q=>q.k==='b'))bombed=t;
   if(sniped!==null&&once(sniped,140)>=0)say(two?1:me,['"SNIPER! UP IN','THE WINDOWS!"'],48);
   else if(bombed!==null&&once(bombed,140)>=0)say(me,['"BOMBS! THEY\'RE DROPPING','THEM FROM ABOVE!"'],48)}
  if(b.on&&!b.intro&&!b.dying&&b.hp<=b.max/2){if(berserk===null)berserk=t;const n=t-berserk;
@@ -2296,8 +2296,21 @@ function wardenTalk(cam){const b=boss;if(state!=='play'||!(duct()||lab())||!b||!
  else if(duct()){if(b.dying>80)says(x,96,['"GOOD RIDDANCE."'],'#3c6cd8')}
  else if(b.dying>60)says(x,96,['"NOW STAY DEAD','THIS TIME!"'],'#3c6cd8')}
 // speech in a box, centred on (x,y)
-function says(x,y,lines,col){g.font='bold 8px monospace';g.textAlign='center';const w=Math.max(...lines.map(l=>g.measureText(l).width))+10,h=lines.length*10+5;
- x=Math.max(w/2+3,Math.min(W-w/2-3,x));R(x-w/2-1,y-1,w+2,h+2,col);R(x-w/2,y,w,h,'#100c18');g.fillStyle='#f4f0e0';lines.forEach((l,i)=>g.fillText(l,x,y+10+i*10))}
+// speech bubbles are collected while the frame is drawn and laid out together, so that none
+// covers another, or a caption. a bubble that had to move stays where it went for as long as it is up.
+let bubbles=[],captions=[],held=new Map();
+function says(x,y,lines,col){g.font='bold 8px monospace';const w=Math.max(...lines.map(l=>g.measureText(l).width))+10,h=lines.length*10+5;
+ bubbles.push({x:Math.max(w/2+3,Math.min(W-w/2-3,x)),y,w,h,lines,col,key:lines.join('|')})}
+function speak(){const taken=captions.slice(),now=new Map(),top=32+letter;
+ // the ones already on screen keep their places first
+ for(const b of bubbles.sort((a,c)=>held.has(c.key)-held.has(a.key))){
+  const hits=y=>taken.filter(q=>Math.abs(q.x-b.x)<(q.w+b.w)/2+3&&y<q.y+q.h+3&&q.y<y+b.h+3);
+  let y=held.has(b.key)?held.get(b.key):b.y;
+  if(hits(y).length){const free=[b.y,...taken.flatMap(q=>[q.y-b.h-4,q.y+q.h+4])].filter(v=>v>=top&&v+b.h<=222-letter&&!hits(v).length);
+   if(free.length)y=free.sort((a,c)=>Math.abs(a-b.y)-Math.abs(c-b.y))[0]}
+  now.set(b.key,y);taken.push({x:b.x,y,w:b.w,h:b.h});
+  const {x,w,h}=b;g.font='bold 8px monospace';g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,b.col);R(x-w/2,y,w,h,'#100c18');g.fillStyle='#f4f0e0';b.lines.forEach((l,i)=>g.fillText(l,x,y+10+i*10))}
+ held=now;bubbles=[]}
 // a wounded officer slumped against the wall of his own station
 function paintOfficer(S){const gy=58;leg(S,24,gy-6,1.5,.1,'#1c2440','#181418',5,13);leg(S,22,gy-5,1.75,.5,'#283050','#201c20',5,13);
  S.cap(16,gy-30,8,22,gy-8,7,'#2c4488');S.ell(20,gy-26,2,2.4,'#f0c030');heroHead(S,17,gy-40,{skin:'#d8a080',hair:'#605448'});
@@ -2328,11 +2341,12 @@ function scores(y,size,withBest){
  if(S.length<2){txt('SCORE '+(S[0].score||0)+(withBest?'   BEST '+best:''),y,size);return}
  g.font='bold '+size+'px monospace';g.textAlign='center';S.forEach((q,i)=>{const s='P'+(i+1)+'  '+(q.score||0),x=W/2+(i?58:-58);g.fillStyle='#000';g.fillText(s,x+1,y+1);g.fillStyle=i?'#f04854':'#5c8cf8';g.fillText(s,x,y)});
  if(withBest)txt('BEST '+best,y+13,9,'#9a95b8')}
-function txt(s,y,size,col){g.font='bold '+size+'px monospace';g.textAlign='center';g.fillStyle='#000';g.fillText(s,W/2+1,y+1);g.fillStyle=col||'#fff';g.fillText(s,W/2,y)}
+function txt(s,y,size,col){g.font='bold '+size+'px monospace';g.textAlign='center';g.fillStyle='#000';g.fillText(s,W/2+1,y+1);g.fillStyle=col||'#fff';g.fillText(s,W/2,y);const w=g.measureText(s).width;captions.push({x:W/2,y:y-size,w,h:size+3})}
 // cinema bars for the story moments: they slide in, and slide away when control comes back
 let letter=0;const LETTER=18;
 const cine=()=>state==='exit'||state==='clear'||state==='play'&&!!(cutscene()||caving()||(duct()||lab())&&boss&&boss.on&&boss.dying>0);
 function draw(){
+ bubbles=[];captions=[];
  if(state==='intro'||state==='title'||state==='over'||state==='ending')letter=0;else if(state!=='pause')letter=Math.max(0,Math.min(LETTER,letter+(cine()?1.5:-1.5)));
  const cm=Math.round(cam||0);
  // follow the player up when they climb
@@ -2506,6 +2520,7 @@ function draw(){
   if(rest)txt('CATCH YOUR BREATH',96,12,'#70e0a0');
   else if(u<200){if(!n){txt('! ALERT !',84,24,(t>>3)&1?'#fff':'#f03838');txt('THE SURVIVORS HAVE TURNED',104,12,'#fff')}else txt('THE STRONGER ONES ARE COMING',96,13,'#fff')}}
  if(bay()&&boss&&boss.on&&boss.dying>=150&&state==='play'){const x=Math.min(W-22,MH()-Math.round(cam)),y=146+((t>>3)&1)*4;txt('A PASSAGE UNDER THE HANGAR',106,11,'#f0c030');R(x-4,y,8,14,'#000');R(x-3,y+1,6,12,'#f0c030');for(let i=0;i<8;i++){R(x-9+i-1,y+13+i,19-i*2,2,'#000')}for(let i=0;i<7;i++)R(x-8+i,y+13+i,16-i*2,1,'#f0c030')}
+ speak();
  if(state==='clear'){g.globalAlpha=Math.min(1,ph/45);R(0,0,W,300,'#000');g.globalAlpha=1}
  if(state==='ending')ending(ph);
  if(state==='pause'){R(0,0,W,300,'rgba(0,0,0,.65)');txt('PAUSED',112,26);txt(role==='guest'?'Player 1 paused the game':'Tap ▶ or press A to resume',140,11,'#f0c030')}
