@@ -257,7 +257,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){armedAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){jam=0;armedAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -778,7 +778,7 @@ const mourning=()=>hood()&&!!boss&&boss.on&&boss.dying>0,// with two of you it r
 function breakOut(b){const n=--b.intro,x=OFFICER();b.y=FLOOR-BT();b.w=0;
  if(n===TURN){beep(90,.5,40,'sawtooth')}
  if(n<TURN&&n>BURST&&n%30===0){flash=2;beep(60+(TURN-n),.25,40,'square');splat(x+(n%60?8:-8),FLOOR-24-(TURN-n)/5,8)}
- if(n===BURST){flash=10;beep(60,1,25,'sawtooth');beep(100,.8,30,'square');splat(x,FLOOR-40,40);boom(MH(),FLOOR-6)}
+ if(n===BURST){flash=10;beep(60,1,25,'sawtooth');beep(100,.8,30,'square');splat(x,FLOOR-40,40)}
  if(!n){b.cool=40}}
 // slumped while he talks, then swelling and jerking until what was inside stands up
 function drawOfficer(cm){const b=boss,x=OFFICER()-cm,n=b.on?b.intro:CUT,k=Math.max(0,Math.min(1,(TURN-n)/(TURN-BURST)));
@@ -924,11 +924,30 @@ function gate(cm){const x=Math.round(END-132-cm),top=FLOOR-84;if(x>W)return;
  for(const y of [top+16,FLOOR-16]){R(x+14+sh,y,98,4,'#0c0a10');R(x+14+sh,y+1,98,1,'#6c6878')}
  R(x+30+sh,top-20,68,13,'#0c0a10');R(x+31+sh,top-19,66,11,'#3c3444');g.fillStyle='#e8e0d0';g.font='bold 9px monospace';g.textAlign='center';g.fillText('CEMETERY',x+64+sh,top-10);
  R(x+55+sh,top+22,1,12,'#7c0814');}
-// the manhole by the stairs. it blows open as he turns
-function cell(cm){const broke=boss.on&&!(boss.intro>BURST),m=Math.round(MH()-cm);
- if(m<=-30||m>=W+30)return;
- if(broke){R(m-17,FLOOR-1,34,9,'#8c8e90');R(m-14,FLOOR,28,7,'#000');R(m-12,FLOOR+2,24,1,'#3c3c44');R(m+21,FLOOR+9,24,6,'#14141c');R(m+22,FLOOR+9,22,4,'#787880');for(let k=0;k<20;k+=5)R(m+23+k,FLOOR+10,2,2,'#3c3c44')}
- else{R(m-17,FLOOR-1,34,8,'#14141c');R(m-15,FLOOR,30,6,'#787880');for(let k=0;k<28;k+=6)R(m-13+k,FLOOR+1,3,4,'#3c3c44');R(m-15,FLOOR,30,1,'#b8b8c0')}}
+// the manhole in the parking level. it stays shut until there is nowhere else to go, and then they drag the lid off
+function cell(cm){if(station()&&sunk)exitGate(cm);const k=boss.on&&boss.dying?Math.max(0,Math.min(1,(boss.dying-(AFTER.end-70))/45)):0,m=Math.round(MH()-cm);
+ if(m<=-60||m>=W+60)return;
+ if(k){R(m-17,FLOOR-1,34,9,'#8c8e90');R(m-14,FLOOR,28,7,'#000');R(m-12,FLOOR+2,24,1,'#3c3c44')}
+ const x=m+Math.round(k*36),y=FLOOR+Math.round(k*7);
+ R(x-17,y-1,34,8,'#14141c');R(x-15,y,30,6,'#787880');for(let i=0;i<28;i+=6)R(x-13+i,y+1,3,4,'#3c3c44');R(x-15,y,30,1,'#b8b8c0')}
+// the way out: a shutter gate under an EXIT sign, until the ceiling comes down across it
+let jam=0; // frames since the ceiling started to fall on it
+const JAMMED=70,FALLING=[[2,0,34,20,0],[30,6,36,18,7],[10,18,30,22,14],[38,24,30,20,20],[0,36,40,18,26],[26,42,42,16,32],[14,56,34,16,38],[40,60,26,14,42]];
+function jamStep(){const b=boss;if(!station()||!sunk||!b||!b.on)return;
+ if(!jam){if(!(b.mad&&b.marks||b.dying))return;jam=1;beep(45,1.4,22,'sawtooth')}
+ else if(jam<JAMMED){jam++;if(jam%7===0){splat(END-70+Math.random()*56,FLOOR-8-jam*.6,9,['#8c8490','#57505c','#c8b0a0','#38303c']);beep(60+Math.random()*30,.2,35,'square')}}}
+function exitGate(cm){const x=Math.round(END-76-cm),top=FLOOR-74;if(x>W+8||x<-90)return;
+ // frame, the night outside, and the shutter stuck a third of the way down
+ R(x-4,top-4,74,78,'#0c0c10');R(x-2,top-2,70,76,'#8c8e90');R(x,top,66,74,'#182438');R(x,FLOOR-20,66,20,'#24344c');
+ for(const [a,h] of [[6,22],[20,34],[46,28]]){R(x+a,FLOOR-h,12,h,'#101828');R(x+a+3,FLOOR-h+5,3,3,'#e8c060')}
+ R(x,top,66,26,'#6c707c');for(let j=2;j<26;j+=5){R(x,top+j,66,2,'#484c58');R(x,top+j+2,66,1,'#9ca0ac')}R(x,top+26,66,3,'#c8a020');
+ // the sign: lit green, then hanging by one end and stuttering
+ const hit=jam>10,sx=x+15,sy=top-18;
+ g.save();if(hit){g.translate(sx,sy);g.rotate(.22);g.translate(-sx,-sy)}
+ R(sx-1,sy-1,38,14,'#0c0c10');R(sx,sy,36,12,hit&&(t>>3)%5<2?'#14301c':'#1c8c40');g.fillStyle=hit&&(t>>3)%5<2?'#587860':'#f4fff4';g.font='bold 9px monospace';g.textAlign='center';g.fillText('EXIT',sx+18,sy+9);g.restore();
+ // slabs off the ceiling, one on another, until there is no gap left
+ for(const [a,up,w,h,at] of FALLING){const n=jam-at;if(n<=0)continue;const rest=FLOOR-up-h,y=Math.min(rest,30+n*n*.9);
+  R(x+a-1,y-1,w+2,h+2,'#14141c');R(x+a,y,w,h,'#6c6c74');R(x+a,y,w,3,'#a0a0a8');R(x+a+w*.3,y+5,2,h-8,'#383840');R(x+a+w*.3,y+h-5,w*.3,2,'#383840');if(a&1)R(x+a+w-2,y+3,7,2,'#8c5424')}}
 function deskOrCabinet(x,y,w,h){R(x,y,w,h,'#10141c');if(w>30){R(x+1,y+1,w-2,5,'#c09060');R(x+2,y+6,w-4,h-7,'#8c6440');R(x+5,y+9,12,6,'#54381c');R(x+w-17,y+9,12,6,'#54381c');R(x+8,y-5,10,6,'#384454');R(x+9,y-4,8,3,'#60f0a0')}
  else{R(x+1,y+1,w-2,h-2,'#8898a8');R(x+1,y+1,w-2,2,'#c0d0d8');for(let k=6;k<h-4;k+=9){R(x+3,y+k,w-6,7,'#687888');R(x+7,y+k+2,4,2,'#202830')}}}
 // the whole station is one long painting: offices, then the stairs down to level B1
@@ -1108,7 +1127,7 @@ function step(){
   birds.push({x:left?cam-14:cam+W+4,y,base:y,vx:(left?1:-1)*(city()?.8:1.1),age:0});bt=(city()?300:380)+Math.random()*140;const l=lift();birds[birds.length-1].y-=l;birds[birds.length-1].base-=l;beep(900,.08,500,'sawtooth')}
  for(const v of birds){v.age++;v.x+=v.vx;v.y=v.base+Math.max(0,Math.sin(v.age/(city()?44:32)))*((city()?162:172)-lift()-v.base);
   each(()=>{if(!v.done&&touch(v.x,v.y,21,12,2)){v.done=1;hurt()}})}
- brief();curtainStep();traps();giveWay();coverStep();
+ brief();curtainStep();traps();giveWay();coverStep();jamStep();
  for(const b of bangs){b.n--;each(()=>{if(touch(b.x-20,FLOOR-34,40,34))hurt()})}bangs=bangs.filter(b=>b.n>0);
  if(state!=='play')return;
  if(!hood()&&!grave()&&!station()&&dt<DROPS.length&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
@@ -2312,8 +2331,8 @@ let pleaded=null;
 function pleadTalk(cam){const b=boss;if(!station()||!b||!b.on||state!=='play'||b.intro){if(state!=='pause')pleaded=null;return}
  const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
  if(b.dying){const n=b.dying-AFTER.talk,i=Math.floor(n/AFTER.beat);
-  const lines=two?[[0,['"HE\'S OUT COLD."']],[1,['"HE WAS ONLY TRYING','TO DO HIS JOB..."']],[0,['"WE CAN\'T STAY HERE.','WHERE DO WE GO NOW?"']],[1,['"THAT MANHOLE. IT MIGHT','BE OUR ONLY WAY OUT."']],[0,['"THEN DOWN WE GO."']]]
-   :[[me,['"HE\'S OUT COLD..."']],[me,['"HE WAS ONLY TRYING','TO DO HIS JOB."']],[me,['"WHERE DO I GO NOW...?"']],[me,['"THAT MANHOLE.','IT\'S THE ONLY WAY OUT."']]];
+  const lines=two?[[0,['"HE\'S OUT COLD."']],[1,['"HE WAS ONLY TRYING','TO DO HIS JOB..."']],[0,['"THE EXIT\'S BURIED.','WHERE DO WE GO NOW?"']],[1,['"THAT MANHOLE. IT MIGHT','BE OUR ONLY WAY OUT."']],[0,['"THEN HELP ME OPEN IT."']]]
+   :[[me,['"HE\'S OUT COLD..."']],[me,['"HE WAS ONLY TRYING','TO DO HIS JOB."']],[me,['"THE EXIT\'S BURIED.','WHERE DO I GO NOW...?"']],[me,['"THAT MANHOLE.','IT\'S THE ONLY WAY OUT."']]];
   if(n>=0&&n%AFTER.beat<AFTER.beat-12&&lines[i])say(...lines[i]);return}
  if(b.w>0&&b.w<70&&!(berserk!==null&&t-berserk<200))says(b.x-cam+24,88,['"MUST KILL...','BAD GUYS..."'],'#a82030');
  if(pleaded===null)pleaded=t;const n=berserk!==null?-1:t-pleaded;
@@ -2334,7 +2353,8 @@ function highTalk(cam){if(state==='title')sniped=bombed=null;
  if(b.on&&!b.intro&&!b.dying&&b.hp<=b.max/2){if(berserk===null)berserk=t;const n=t-berserk;
   if(n>=0&&n<90)says(b.x-cam+24,88,['"KILL... KILL','YOU ALL!!!"'],'#a82030');
   else if(n>=90&&n<200)say(me,['"HE\'S LOSING IT!"']);
-  else if(n>=210&&n<340)say(two?1:me,['"THE CEILING!','WATCH OUT!"'])}}
+  else if(n>=210&&n<340)say(two?1:me,['"THE CEILING!','WATCH OUT!"']);
+  else if(n>=360&&n<490&&jam)say(me,['"THE EXIT!','IT\'S BURIED!"'])}}
 function wardenTalk(cam){const b=boss;if(state!=='play'||!(duct()||lab())||!b||!b.on)return;
  const x=(cur?S[0].p:p).x-cam,two=S.length>1;
  if(!b.dying){if(b.intro&&b.intro<=(lab()?LAST.hold+30:AGAIN.hold+20))says(x,96,lab()?['"HOW MANY TIMES DO '+(two?'WE':'I'),'HAVE TO KILL YOU UNTIL','YOU STAY DEAD?!"']:['"YOU\'RE STILL NOT DEAD?!"'],'#3c6cd8')}
@@ -2662,7 +2682,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy],dn:[sag,+sunk],wk:wrecked,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy],dn:[sag,+sunk,jam],wk:wrecked,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -2681,7 +2701,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
  boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16]}:boss;
  lamps=o.l||lamps;layout();op=o.op|0;
- [chips,chipBy]=o.ck||[0,0];[sag,sunk]=o.dn||[0,0];wrecked=o.wk|0;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
+ [chips,chipBy]=o.ck||[0,0];[sag,sunk,jam=0]=o.dn||[0,0,0];wrecked=o.wk|0;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
  {const [n,m]=o.cr||[0,0];scan=n;if(!station())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
  for(const e of o.fx)if(e[0]>lastFx){lastFx=e[0];if(e[1]===2)chime();else if(e[1])splat(e[2],e[3],e[4],e[5]===2?['#8c6c54','#57505c','#c8b0a0','#38303c']:e[5]?['#60d830','#2c8c20','#a0f060','#185810']:undefined);else boom(e[2],e[3])}}
 // between host updates, keep things moving the way they were going
