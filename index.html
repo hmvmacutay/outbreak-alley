@@ -100,12 +100,13 @@ const W=320,VH=192,NUKE=.02,DROPS=[200,700,1250,1800,2400,3000],FLOOR=200,keys={
 const theme=()=>(stage-1)%8,bay=()=>theme()===5,duct=()=>theme()===6,lab=()=>theme()===7,under=()=>theme()>=5,hood=()=>theme()===0,grave=()=>theme()===1,station=()=>theme()===2,city=()=>theme()===3,road=()=>theme()===4,ride=()=>road()&&riding;
 let riding=false,owed=0;
 const PICK=17,ITEM_LIFE=600,ITEM_WARN=420; // frames after landing: gone at 10s, blinking for the last 3
+const SINK=[];
 const YARD=[[[340,18,20],[620,32,18],[1000,18,28],[1440,26,22],[1960,32,24],[2320,18,20],[2900,32,22],[3300,18,28]],
- [[540,36,0],[820,30,1],[884,30,1],[1180,36,0],[1590,104,1],[1800,30,1],[2100,30,1],[2164,30,1],[2228,30,1],[2480,36,0],[2640,108,1],[3060,32,1],[3126,32,1]],
+ SINK, // nothing has given way yet: the tremors open them as you go
  [[260,160,64],[460,150,80],[720,160,48],[1080,155,96],[1200,118,56],[1618,164,48],[1850,150,70],[2420,150,56],[2670,164,48],[2740,162,32],[2780,122,56],[3180,150,64]]];
 // the neighborhood: parked cars, bins, torn-up road and porch roofs
 const HOOD=[[[340,44,20],[700,18,18],[1000,44,20],[1440,18,18],[1960,44,20],[2320,18,18],[2900,44,20],[3300,18,18]],
- [[540,36,0],[1180,36,0],[1830,30,1],[2480,36,0],[3060,32,1]],
+ [], // the first stage has no holes at all
  [[260,160,64],[460,150,80],[720,160,48],[1080,155,96],[1200,118,56],[1850,150,70],[2420,150,56],[2670,164,48],[3180,150,64]]];
 // the stretch of highway where the Warden catches up
 const HWAY=[[[210,44,20]],[],[[96,150,56],[400,150,64]]];
@@ -187,10 +188,19 @@ function powerUp(){fx.push([++fxId,2,0,0]);chime()}
 // the extra life jingle: a quick rising run that nothing else in the game sounds like
 const oneUp=()=>[660,784,1319,1047,1175,1568].forEach((f,i)=>setTimeout(()=>beep(f,.13,f),i*90));
 // stage 2: now and then the ground shakes under you, long before you see why
-let tremor=0,tremors=0,tremorAt=0;
-function rumble(){if(tremor){tremor--;if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
- else if(!boss.on&&cam>=tremorAt&&cam<END-W-350){tremor=110;tremors++;tremorAt=cam+520+Math.random()*420;beep(40,1.1,28,'sawtooth')}}
-function begin(){tremor=tremors=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+let tremor=0,tremors=0,tremorAt=0,cracks=[];
+const WARN=55; // frames a crack shows before the road drops away under it
+// a clear stretch ahead of everyone for the next cave-in, on screen if there is room
+function fault(w,from){for(let x=from;x<cam+W+260;x+=6){if(x+w>END-W-40)return null;
+ if(!blocks.some(([bx,bw])=>x<bx+bw+34&&x+w>bx-34)&&![...SINK,...cracks].some(([hx,hw])=>x<hx+hw+56&&x+w>hx-56))return x}return null}
+function sinkIn(){let lead=cam+60;each(()=>{lead=Math.max(lead,p.x+9)},true);
+ // one shallow pothole, then one sinkhole with no bottom
+ for(const [w,deep,wait,off] of [[36,0,WARN,40],[30,1,WARN+22,135]]){const x=fault(w,lead+off+Math.random()*40);if(x!==null)cracks.push([Math.round(x),w,deep,wait])}}
+function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom(c[0]+c[1]/2-6,FLOOR-4);beep(70,.45,22,'sawtooth')}
+ cracks=cracks.filter(c=>c[3]>0);
+ if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
+ else if(!boss.on&&cam>=tremorAt&&cam<END-W-350){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
+function begin(){tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
  if(station()){boss.x=END-72;boss.w=0;boss.cool=60;boss.vx=-1}if(ride()){boss.x=-999;boss.w=0}
@@ -1417,6 +1427,10 @@ function draw(){
   for(const [hx,w,deep] of holes){const x=hx-cm;if(x+w<-30||x>W+8)continue;const h=deep?40:20;if(city()){if(hx<CAVE)sludge(x,w);else manhole(x,w);continue}
    if(deep){R(x,FLOOR-3,w,h+3,'#000');lips(x,w,true)}
    else{R(x,FLOOR-3,w,h+3,'#5c3c24');R(x,FLOOR-3,w,6,'#241408');R(x,FLOOR+17,w,3,'#c8a070');lips(x,w,false)}}
+  // the ground splitting before it goes
+  for(const [hx,w,,left] of cracks){const x=Math.round(hx-cm),k=Math.max(0,Math.min(1,1-left/WARN));if(x+w<0||x>W)continue;
+   for(let i=0;i<w;i+=3){if(Math.abs(i-w/2)>w/2*(.3+.7*k))continue;R(x+i,FLOOR-2+(i*7%5),3,2,'#14080c');if(!(i%9))R(x+i,FLOOR+(i*7%5),2,3+k*(4+i%7),'#14080c')}
+   if((t>>2)&1)for(let i=4;i<w;i+=11)R(x+i,FLOOR-6-(t+i)%6,2,2,'#a89084')}
   if(under())for(const [px,y,w] of plats)catwalk(px-cm,y,w);
   if(hood()){if(boss.on&&boss.intro>SMASH.smash)blit('mutant'+((t>>3)&1),152,168,s=>paintMutant(s,(t>>3)&1),boss.x-cm+30+(boss.intro%30>22?(t&2)-1:0),boss.y+97,false,false);gate(cm)}if(grave())precinct(cm);if(station())cell(cm);if(bay())hatch(cm);
   if(ride())for(const x of BARS)if(x-cm>-20&&x-cm<W+4)barrier(x-cm);
@@ -1600,7 +1614,7 @@ const n0=v=>Math.round(v);
 function pack(){if(state==='title')return{g:mate,st:'title'};
  const all=S.map((q,i)=>{const live=[];use(i);live.push(n0(p.x),n0(p.y),+p.vx.toFixed(1),p.dir,+p.on,+p.prone,p.dead,+!!p.pit,p.inv,K.l|K.r<<1|K.u<<2|K.d<<3|K.b<<4,lives,+!!q.out,p.gen,p.gun,p.lvl,+p.rapid,p.kick|0);return live});use(0);
  const b=boss;fx=fx.slice(-10);
- const o={g:mate,st:state,tm:[tremor,tremors],cl:climb?[lift(),climb.n]:0,cd:+climbed,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),fl:flash,sc:S.map(q=>q.score||0),p:all,
+ const o={g:mate,st:state,tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,cd:+climbed,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),fl:flash,sc:S.map(q=>q.score||0),p:all,
   f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.swat?(f.hp>2?5:6):f.tough?7:0,idOf(f)]),hz:haz,
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
@@ -1616,7 +1630,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
   if(!keep)Object.assign(p,{x:a[0],y:a[1],vx:a[2],vy:0,dir:a[3],on:!!a[4],prone:!!a[5]});
   Object.assign(p,{dead:a[6],pit:!!a[7],inv:a[8],gen:a[12],gun:a[13],lvl:a[14],rapid:!!a[15]});if(!mine)p.kick=a[16];
   if(!mine){const m=a[9];Object.assign(K,{l:m&1,r:m>>1&1,u:m>>2&1,d:m>>3&1,b:m>>4&1})}lives=a[10];S[i].out=!!a[11]});use(0);
- state=o.st;[tremor,tremors]=o.tm||[0,0];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
+ state=o.st;[tremor,tremors]=o.tm||[0,0];SINK.length=0;SINK.push(...o.tm&&o.tm[2]||[]);cracks=o.tm&&o.tm[3]||[];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
  foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,swat:a[8]===5||a[8]===6,tough:a[8]===7,id:a[9],hp:a[8]===5?6:2,spit:(city()||lab())&&a[7]>0}));
  birds=o.v.map(a=>({x:a[0],y:a[1],vx:a[2],age:a[3],id:a[4]}));drones=o.q.map(a=>({x:a[0],y:a[1],age:a[2],id:a[3]}));
  haz=o.hz||[];hazCam=o.c;
