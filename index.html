@@ -4218,8 +4218,8 @@ function draw(){
  whiteOut();
  // under the dialogue and captions, over everything else
  if(letter){R(0,30,W,letter,'#000');R(0,30+VH-letter,W,letter,'#000')}
- if(state==='title'){txt('OUTBREAK',78,30,'#d83c48');txt('ALLEY',106,30,'#d83c48');const note=netText();if(note)txt(note,130,11,'#f0c030');
-  if(role!=='guest'){if(t-codeAt<150&&t>=codeAt)txt(thirty?'SECRET CODE: 30 LIVES!':'30 LIVES OFF',TY(choices().length-1)+27,12,(t>>3)&1?'#fff':'#f0c030');else if(thirty)txt('30 LIVES ON',TY(choices().length-1)+27,10,'#f0c030')}
+ if(state==='title'){splashScreen();const note=netText();if(note){g.font='bold 11px monospace';const w=g.measureText(note).width+12;R((W-w)/2,119,w,16,'rgba(8,4,12,.85)');txt(note,130,11,'#f0c030')}
+  if(role!=='guest'){if(t-codeAt<150&&t>=codeAt)txt(thirty?'SECRET CODE: 30 LIVES!':'30 LIVES OFF',Math.min(219,TY(choices().length-1)+27),12,(t>>3)&1?'#fff':'#f0c030');else if(thirty)txt('30 LIVES ON',Math.min(219,TY(choices().length-1)+27),10,'#f0c030')}
   choices().forEach((s,i)=>{const y=TY(i),on=tsel===i;R(80,y-15,160,22,on?'#d83c48':'#2b2840');txt((on?'▶ ':'')+s,y,12,'#fff')})}
  if(climb&&!caving()&&climb.n<CINE+180&&state==='play'){const y=96+((climb.n>>3)&1)*4;txt('GO UP',84,20,'#f0c030');
   for(const [c,o] of [['#000',1],['#f0c030',0]]){for(let i=0;i<9;i++)R(W/2-1-i*2+o,y+i*2+o,i*4+2,2,c);R(W/2-6+o,y+18+o,12,14,c)}}
@@ -4335,6 +4335,75 @@ function lifeCode(u,d,l,r){const k=[u&&'u',d&&'d',l&&'l',r&&'r'].filter(Boolean)
  typed=(typed+(k.length>1?'?':k[0])).slice(-CODE.length);
  if(typed!==CODE)return;typed='';thirty=!thirty;codeAt=t;dbgLives.textContent='30 lives: '+(thirty?'ON':'off');audio();
  if(thirty)oneUp();else beep(300,.25,120)}
+// ---- the start screen: painted once at full screen resolution, then only a few things move on it ----
+let splash=null,splashDrips=[];
+function paintSplash(){const c=document.createElement('canvas');c.width=640;c.height=384;const keep=g;g=c.getContext('2d');splashDrips=[];
+ let seed=7;const rn=n=>(seed=(seed*16807)%2147483647)%n;
+ // night sky, a sick moon, the town behind the alley
+ [['#07060f',0],['#0d0a1c',26],['#171028',52],['#2a1430',78],['#42182e',100]].forEach(([col,y])=>R(0,y,640,384-y,col));
+ g.globalAlpha=.18;disc(566,46,44,'#e86850');g.globalAlpha=.4;disc(566,46,30,'#e86850');g.globalAlpha=1;disc(566,46,22,'#f09070');disc(559,40,5,'#d06c58');disc(573,54,7,'#d06c58');
+ for(let x=0;x<640;){const w=26+rn(34),h=36+rn(58);R(x,128-h,w,h+40,'#100b1c');for(let j=128-h+6;j<116;j+=10)for(let i=x+5;i<x+w-5;i+=9)if(!rn(9))R(i,j,3,4,'#d8782c');x+=w+2}
+ // the brick wall the name is daubed on
+ const top=14;
+ for(let row=0,y=top;y<300;row++,y+=11)for(let x=92-(row&1)*14;x<548;x+=28){const a=Math.max(92,x),b=Math.min(548,x+26);if(b<=a||row<2&&!rn(4))continue;
+  const col=['#4a2830','#553038','#422430','#5c3438','#3c222c'][rn(5)];R(a,y,b-a,9,col);R(a,y,b-a,1,'#6c4044');R(a,y+8,b-a,1,'#2a1620');
+  for(let k=0;k<3;k++)R(a+rn(Math.max(1,b-a-2)),y+2+rn(5),2,2,'#341c26')}
+ for(let y=top;y<300;y+=2){g.globalAlpha=Math.min(.55,Math.max(0,(y-190)/160));R(92,y,456,2,'#0a0610')}g.globalAlpha=1;
+ // the buildings closing in on either side
+ for(const side of [0,1]){const X=(x,w=0)=>side?640-x-w:x,box=(x,y,w,h,col)=>R(X(x,w),y,w,h,col);
+  box(0,0,94,330,'#14101e');box(90,0,6,330,'#08060e');
+  for(let y=8;y<320;y+=14)for(let x=(y/14&1)*10;x<86;x+=24)box(x,y,18,2,'#221a2c');
+  for(const y of [34,132]){box(16,y,52,60,'#06040a');box(19,y+3,46,54,y===34&&side?'#c06828':'#1c1c30');box(41,y+3,3,54,'#06040a');box(19,y+28,46,3,'#06040a');
+   if(!(y===34&&side)){for(const [d,tilt] of [[10,6],[30,-5],[46,3]])poly([[X(13),y+d],[X(72),y+d+tilt],[X(72),y+d+tilt+7],[X(13),y+d+7]],'#5c3c24')}
+   else{disc(X(36),y+34,9,'#200c0c');R(X(36)-8,y+42,16,18,'#200c0c')}
+   box(12,y+60,60,5,'#2c2438')}
+  // fire escape
+  box(6,108,84,4,'#383448');for(let x=8;x<90;x+=10)box(x,92,2,16,'#2c2838');box(6,92,84,2,'#484458');
+  for(let i=0;i<10;i++)box(60-i*4,112+i*12,26,2,'#302c40')}
+ // wet ground
+ R(0,300,640,84,'#17141f');R(0,300,640,3,'#3c3448');for(let i=0;i<260;i++)R(rn(640),306+rn(78),2+rn(5),1,rn(3)?'#241f30':'#0c0a12');
+ for(const [x,y,w] of [[190,356,70],[430,368,96],[96,372,44]]){for(let j=-5;j<=5;j+=2)R(x-w/2+j*j,y+j,w-2*j*j,2,'#2a2440');R(x-w/6,y-1,w/3,1,'#b05048')}
+ // dumpster, bins, bags and blown paper
+ R(8,268,100,58,'#1f4a38');R(8,268,100,6,'#336c50');R(4,260,108,9,'#122c22');for(let x=18;x<104;x+=22)R(x,278,4,42,'#153428');R(16,326,10,8,'#08060c');R(90,326,10,8,'#08060c');
+ for(const [x,y] of [[548,276],[588,286]]){R(x,y,30,50,'#585868');R(x-3,y-5,36,7,'#787888');for(let j=y+8;j<y+50;j+=10)R(x,j,30,2,'#383844');R(x+5,y,3,50,'#70707c')}
+ for(const [x,y,r] of [[178,324,13],[196,331,10],[466,328,12]]){disc(x,y,r+2,'#06040a');disc(x,y,r,'#22202c');disc(x-r*.3,y-r*.35,r*.35,'#3c3a4c');R(x-3,y-r-5,6,6,'#22202c')}
+ for(let i=0;i<14;i++){const x=rn(620),y=312+rn(66);poly([[x,y],[x+9,y-3],[x+12,y+4],[x+3,y+6]],rn(2)?'#8c8878':'#64605c')}
+ // the name, smeared on in blood: rough brush strokes over a plain skeleton of each letter
+ const GLYPH={O:[[[1,0],[3,0],[4,1],[4,5],[3,6],[1,6],[0,5],[0,1],[1,0]]],U:[[[0,0],[0,5],[1,6],[3,6],[4,5],[4,0]]],T:[[[0,0],[4,0]],[[2,0],[2,6]]],
+  B:[[[0,0],[0,6]],[[0,0],[3,0],[4,1],[4,2],[3,3],[0,3]],[[3,3],[4,4],[4,5],[3,6],[0,6]]],R:[[[0,6],[0,0],[3,0],[4,1],[4,2],[3,3],[0,3]],[[2,3],[4,6]]],
+  E:[[[4,0],[0,0],[0,6],[4,6]],[[0,3],[3,3]]],A:[[[0,6],[0,2],[2,0],[4,2],[4,6]],[[0,4],[4,4]]],K:[[[0,0],[0,6]],[[4,0],[0,3],[4,6]]],
+  L:[[[0,0],[0,6],[4,6]]],Y:[[[0,0],[2,3],[4,0]],[[2,3],[2,6]]]};
+ const dabs=[],ends=[];
+ const word=(s,y,w,h,gap,r)=>{let x=(640-(s.length*w+(s.length-1)*gap))/2;for(const ch of s){const tilt=rn(7)-3;
+   for(const line of GLYPH[ch])for(let i=1;i<line.length;i++){const P=([u,v])=>[x+u*w/4+rn(3)-1,y+tilt+v*h/6+rn(3)-1],[ax,ay]=P(line[i-1]),[bx,by]=P(line[i]),n=Math.ceil(Math.hypot(bx-ax,by-ay)/2);
+    for(let k=0;k<=n;k++){const f=k/n,q=[ax+(bx-ax)*f,ay+(by-ay)*f,r+Math.sin(f*Math.PI)*1.2+rn(3)-1];dabs.push(q);if(line[i-1][1]===line[i][1]&&line[i][1]>=3&&!(k%5))ends.push(q);if(k===n&&line[i][1]===6)ends.push(q)}}
+   x+=w+gap}};
+ word('OUTBREAK',32,42,60,18,6);word('ALLEY',112,54,62,24,7);
+ g.globalAlpha=.5;for(const [x,y,r] of dabs)disc(x+5,y+6,r+2,'#000');g.globalAlpha=1;
+ for(const [x,y,r] of dabs)disc(x,y,r+3,'#1c0408');
+ const drip=(x,y,len,w)=>{R(x-w/2-2,y,w+4,len,'#1c0408');disc(x,y+len,w/2+4,'#1c0408');R(x-w/2,y,w,len,'#8c0814');disc(x,y+len,w/2+2,'#8c0814');R(x-w/2+1,y,1,len,'#d01c24');R(x-1,y+len-1,2,2,'#f86458')};
+ ends.forEach(([x,y,r],i)=>{if(i%2)return;const len=6+rn(y>100?30:22),w=3+rn(3);drip(x+rn(5)-2,y+r-2,len,w);if(len>20)splashDrips.push([x/2,30+(y+r+len)/2])});
+ // a thick wet body with a few ragged licks at the edge, and streaks where it ran
+ for(const [x,y,r] of dabs){disc(x,y,r-.5,'#98081a');if(!rn(5)){const a=rn(628)/100;disc(x+Math.cos(a)*(r+1),y+Math.sin(a)*(r+1),1.5+rn(2),'#98081a')}}
+ for(const [x,y,r] of dabs)disc(x-.5,y-1,r*.62,'#c01020');
+ dabs.forEach(([x,y,r],i)=>{if(i%13===0)R(x+rn(5)-2,y-r*.3,2,7+rn(9),'#7a0612');if(i%7===0)R(x-r*.55,y-r*.55,3+rn(3),2,'#f04448')});
+ // spatter, and a hand dragged down the wall
+ for(let i=0;i<150;i++){const [x,y]=dabs[rn(dabs.length)],a=rn(628)/100,d=11+rn(24);disc(x+Math.cos(a)*d,y+Math.sin(a)*d,rn(9)?1.5:3.5,rn(2)?'#8c0814':'#b0101a')}
+ const hand=(x,y)=>{g.globalAlpha=.85;disc(x,y,9,'#74060f');[[-11,-6,-14,-18],[-5,-10,-6,-25],[2,-10,3,-26],[8,-7,12,-19]].forEach(([a,b,d,e])=>{for(let k=0;k<=8;k++)disc(x+a+(d-a)*k/8,y+b+(e-b)*k/8,3,'#74060f')});
+  for(const [o,l] of [[-6,38],[-1,52],[4,30]]){g.globalAlpha=.6;R(x+o,y+6,3,l,'#74060f');g.globalAlpha=.3;R(x+o,y+6+l,3,12,'#74060f')}g.globalAlpha=1};
+ hand(114,196);
+ // the street lamp that still works
+ R(590,120,5,190,'#05040a');R(550,118,45,5,'#05040a');R(544,121,18,9,'#05040a');R(547,129,12,3,'#ffe8a0');
+ // the edges fall away into the dark
+ const v=g.createRadialGradient(320,170,150,320,190,420);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.7)');g.fillStyle=v;g.fillRect(0,0,640,384);
+ g=keep;return c}
+function splashScreen(){splash=splash||paintSplash();g.drawImage(splash,0,30,320,192);
+ // the lamp stutters, the blood still runs, something watches from the dark
+ if(t%211>12||t&2){g.globalAlpha=.07;poly([[274,94],[280,94],[308,196],[244,196]],'#ffe8a0');g.globalAlpha=.3;disc(277,96,9,'#ffe8a0');g.globalAlpha=1}
+ splashDrips.forEach(([x,y],i)=>{const k=(t+i*67)%260;if(k<70)R(x-.5,y+k*k/90,1.5,2.5,'#a80c18')});
+ for(const [x,y,o] of [[22,100,0],[296,150,140],[52,152,260]])if((t+o)%420<190){R(x,y,2,1.5,'#f8d030');R(x+5,y,2,1.5,'#f8d030')}
+ // the two of you, waiting
+ survivor(0,62,214,0);blit('hbp0,0,0',64,80,s=>paintHero(s,HP2,0,0,0,true),258,214,true)}
 // ---- the debug menu: jump straight to any stage ----
 const dbg=document.getElementById('dbg'),dbgBtn=document.getElementById('dbgbtn'),maps=document.getElementById('maps');
 const MAPS=['Neighborhood','Cemetery','Police station','Sewers','Highway','Hangar 6','Access route','Laboratory'];
