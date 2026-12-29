@@ -420,7 +420,7 @@ function retry(){const n=stage,m=mark,left=tries;reset();stage=n;tries=left;({ri
 // back on the street there is a weapon crate waiting for each of you
 const roadCrates=()=>(S.length>1?[36,180]:[152]).map(x=>({x,y:FLOOR,k:'S',open:false,road:1}));
 function surface(){const off=cam;topside=true;climbed=false;climb=null;tomb=null;cam=0;mounted=0;crushed=0;scars=[];SURF=[];
- foes=[];birds=[];shots=[];drones=[];blasts=[];gore=[];fx=[];falls=[];lamps=LAMPS.map(()=>0);layout();
+ foes=[];birds=[];shots=[];sparks=[];drones=[];blasts=[];gore=[];fx=[];falls=[];lamps=LAMPS.map(()=>0);layout();
  items=[];crates=roadCrates();const hp=BOSS_HP[4];bangs=[];
  // a quiet stretch of road to walk before he finds you again
  boss={x:-999,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:1,cool:60,flash:0,w:0,rise:0,on:false};lurk=1;
@@ -757,6 +757,17 @@ function nuke(){flash=14;beep(900,1,30,'sawtooth');
 function splat(x,y,n=22,cols=['#d81828','#a00c1c','#f03838','#6c0810']){fx.push([++fxId,1,x|0,y|0,n,cols[0]==='#60d830'?1:cols[0]==='#8c8490'||cols[0]==='#8c6c54'?2:0]);for(let i=0;i<n;i++)gore.push({x,y,vx:(Math.random()-.5)*5,vy:-Math.random()*4-.5,s:2+Math.random()*3|0,n:30+Math.random()*25|0,c:cols[i&3]})}
 function boom(x,y){bang=1;fx.push([++fxId,0,x|0,y|0]);for(let i=0;i<26;i++)gore.push({x,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.65)*6,s:2+Math.random()*4|0,n:20+Math.random()*25|0,c:['#ffe060','#e06018','#f4f0e0','#a06828','#787888'][i%5]});
  blasts.push({x,y,n:0});beep(200,.35,30,'sawtooth')}
+// Contra's blocked-shot ring: the outline of a bullet left hanging where it struck
+let sparks=[];
+function spark(x,y,k){sparks=sparks.filter(q=>t-q.at>=0&&t-q.at<SPARK);sparks.push({x,y,k,at:t})}
+// for the host: show it, and pass it on. whose: 1 if player two has already drawn this one on their own screen
+function struck(e,whose){spark(e.x,e.y,e.k);fx.push([++fxId,6,e.x|0,e.y|0,whose,e.k])}
+const SPARK=12;
+function drawSparks(cm){for(const q of sparks){const a=t-q.at;if(a<0||a>=SPARK)continue;const r=3+a*.55,x=q.x-cm,n=r*5|0;
+  const col=a<3?'#ffffff':q.k==='S'?'#ff6068':q.k==='F'?'#ffa028':q.k==='L'?'#ff5878':'#ffd8b0';
+  g.globalAlpha=a<7?1:1-(a-6)/SPARK*1.6;for(let i=0;i<n;i++){const an=i/n*6.2832;R(x+Math.cos(an)*r-.75,q.y+Math.sin(an)*r-.75,1.5,1.5,col)}
+  if(a<3)disc(x,q.y,2,'#ffffff')}
+ g.globalAlpha=1}
 function hit(ax,ay,aw,ah,bx,by,bw,bh){return ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by}
 // up on a crypt
 function aimVec(){let x=K.r-K.l,y=K.d-K.u;
@@ -1865,7 +1876,7 @@ function step(){
    if(best){s.vx+=(best.x+9-s.x)/bd*.7;s.vy+=(best.y+8-s.y)/bd*.7;const m=Math.hypot(s.vx,s.vy);s.vx*=4/m;s.vy*=4/m}}
   if(s.k==='q'){if(!s.done)rollShot(s);continue}
   fly(s);
-  if(duct()&&!s.done&&gateShot(s))continue;
+  if(duct()&&!s.done&&gateShot(s)){if(s.done&&!s.bad){struck(s,0);s.life=0}continue}
   if(s.bad&&s.k==='g'&&!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;splat(s.x,FLOOR-3,10,['#60d830','#2c8c20','#a0f060','#185810']);continue}
   if(s.k==='G'&&!s.done){each(()=>{if(!s.done&&touch(s.x-7,s.y-7,14,14,2)){s.done=1;hurt()}});
    if(!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;fires.push({x:s.x|0,n:PUDDLE,goo:1});splat(s.x,FLOOR-4,26,['#60d830','#2c8c20','#a0f060','#185810']);beep(120,.25,40,'square')}continue}
@@ -1877,7 +1888,7 @@ function step(){
   if(s.bad){each(()=>{if(!s.done&&touch(s.x-2,s.y-2,4,4,2)){s.done=1;hurt()}});continue}
   if(--s.life<=0){s.done=1;continue}
   const z=s.k==='F'?10:4,at=s.k==='L'?(x,y,w,h)=>along(s,(px,py)=>hit(px-4,py-4,8,8,x,y,w,h)):(x,y,w,h)=>hit(s.x-z/2,s.y-z/2,z,z,x,y,w,h);
-  const strike=e=>{s.seen.push(e);if(!s.pierce)s.done=1};
+  const strike=e=>{s.seen.push(e);if(!s.pierce)s.done=1;else struck(s,theirs?1:0)};
   // over the network the guest decides what their own bullets hit. here they only stop where they appear to land
   const theirs=s.own===1&&s.k!=='H'&&guestLink();
   for(const f of foes)if(!s.done&&f.hp>0&&!shielded(f)&&!s.seen.includes(f)&&at(f.x,f.y,wide(f),tall(f))){if(f.shield>0)s.done=1;strike(f);if(!theirs)hitFoe(f,s.dmg,s.own)}
@@ -1897,6 +1908,8 @@ function step(){
   let top=h?(h[2]?1e9:FLOOR+20):FLOOR;for(const [x,y,w] of SURF)if(i.x+PICK>x&&i.x<x+w&&feet<=y+.5&&i.vy>0)top=Math.min(top,y);
   if(i.y+PICK>=top&&i.vy>0){i.y=top-PICK;delete i.vy}}
  if(state!=='play')return;
+ // spent on something, as opposed to running out of range
+ for(const s of shots)if(s.done&&!s.bad&&s.life>0&&s.k!=='q')struck(s,s.own===1&&s.k!=='H'&&guestLink()?1:0);
  shots=shots.filter(s=>{const q=beamTail(s);return !s.done&&q.x>cam-8&&q.x<cam+W+8&&q.y>-8-lift()&&q.y<FLOOR});
  for(const f of foes)if(f.win&&f.hp<=0)wreck(f);
  foes=foes.filter(f=>f.hp>0&&(f.hound||f.x>cam-40&&f.x<cam+W+44));birds=birds.filter(v=>!v.done&&v.x>cam-30&&v.x<cam+W+34);
@@ -4207,6 +4220,7 @@ function draw(){
    else if(s.k==='r'){R(x-6,y-6,12,12,'#0c080a');R(x-5,y-5,10,10,'#6c6068');R(x-5,y-5,10,3,'#a89ca0');if((t>>2)&1){R(x-1,y+10,2,7,'#ffe040');R(x-1,y+19,2,2,'#ffe040')}}
    else bullet(x,y,s.big?4:2.6,s.bad?(station()||ride()||road()?'#ff7020':'#60e030'):s.k==='S'?'#f02830':'#eaa480')}
   g.globalAlpha=1;
+  drawSparks(cm);
   if(dropping()&&sag>=100&&sag<LAND)slideScene();
   for(const k of gore)R(k.x-cm,k.y-(k.y<FLOOR?0:1),k.y<FLOOR?k.s:k.s+2,k.y<FLOOR?k.s:2,k.c);
   for(const b of blasts){const r=4+b.n*1.6;g.globalAlpha=1-b.n/18;for(const [rr,col] of (b.goo?[[r*2.2,'#2c8c20'],[r*1.5,'#60d830'],[r*.6,'#e0ffa0']]:[[r,'#e06018'],[r*.65,'#ffe060'],[r*.3,'#fff']]))for(let y=-rr|0;y<=rr;y+=2){const w=Math.sqrt(Math.max(0,rr*rr-y*y));R(b.x-cm-w,b.y+y,w*2,2,col)}g.globalAlpha=1}
@@ -4452,7 +4466,7 @@ addEventListener('keydown',e=>{if(e.key==='y'||e.key==='Y')debugMenu();else if(e
 const n0=v=>Math.round(v);
 function pack(){if(state==='title')return{g:mate,st:'title'};
  const all=S.map((q,i)=>{const live=[];use(i);live.push(n0(p.x),n0(p.y),+p.vx.toFixed(1),p.dir,+p.on,+p.prone,p.dead,+!!p.pit,p.inv,K.l|K.r<<1|K.u<<2|K.d<<3|K.b<<4,lives,+!!q.out,p.gen,p.gun,p.lvl,+p.rapid,p.kick|0);return live});use(0);
- const b=boss;fx=fx.slice(-10);
+ const b=boss;fx=fx.slice(-18);
  const o={g:mate,st:state,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,cs:crushed,sc2:scars,rg:rigs.map(r=>[r.id,r.x,r.gone]),mt:mounted,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),fl:flash,sc:S.map(q=>q.score||0),p:all,
   f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.win==='s'?10:f.win==='b'?11:f.nade?9:f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.rider?13:f.leap?14:f.shield>0?16:f.swat?(f.hp>2?5:6):f.lard?17:f.tough?7:f.suit?12:f.op!==undefined?15:0,idOf(f),f.shield?f.shield:f.op|0]),hz:haz,
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
@@ -4479,7 +4493,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  lamps=o.l||lamps;layout();op=o.op|0;
  [chips,chipBy]=o.ck||[0,0];first2=o.ck?.[2]??null;tomb=o.tb?{x:o.tb[0],n:o.tb[1],dir:o.tb[2],down:o.tb[3]}:null;falls=(o.fl2||[]).map(([id,x,y,r,hp,flash])=>({id,x,y,r,hp,flash,vy:0}));[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;sw=o.ld|0;power=o.dk?o.dk[0]:null;opOut=o.dk?o.dk[1]:[null,null,null];felt=o.dk&&o.dk[2]||[];stung=o.dk&&o.dk[3]||[];fled=o.dk&&o.dk[4]||[];grabs=o.dk&&o.dk[5]||[];if(o.dk){lockHits=o.dk[6]||0;gateAt=o.dk[7]??null;gateSeen=o.dk[8]??null;gateDown=o.dk[9]??null;gateClank=o.dk[10]||0;healAt=o.dk[11]??null}sniffAt=o.sn??null;modAt=o.md??null;blk=o.bk??null;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n,goo])=>({x,n,goo}));
  {const [n,m]=o.cr||[0,0];scan=n;if(road()&&!riding){if(!crates[0]?.road)crates=roadCrates();crates.forEach((c,i)=>c.open=!!(m>>i&1))}else if(!station()&&!city())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
- for(const e of o.fx)if(e[0]>lastFx){lastFx=e[0];if(e[1]===2)chime();else if(e[1]===3)wrecks.push({x:e[2],y:e[3],at:t});else if(e[1]===4)thrown(e[2],e[3]);else if(e[1]===5)gooBurst(e[2],e[3]);else if(e[1])splat(e[2],e[3],e[4],e[5]===2?['#8c6c54','#57505c','#c8b0a0','#38303c']:e[5]?['#60d830','#2c8c20','#a0f060','#185810']:undefined);else boom(e[2],e[3])}}
+ for(const e of o.fx)if(e[0]>lastFx){lastFx=e[0];if(e[1]===2)chime();else if(e[1]===3)wrecks.push({x:e[2],y:e[3],at:t});else if(e[1]===4)thrown(e[2],e[3]);else if(e[1]===5)gooBurst(e[2],e[3]);else if(e[1]===6){if(e[4]!==1)spark(e[2],e[3],e[5])}else if(e[1])splat(e[2],e[3],e[4],e[5]===2?['#8c6c54','#57505c','#c8b0a0','#38303c']:e[5]?['#60d830','#2c8c20','#a0f060','#185810']:undefined);else boom(e[2],e[3])}}
 // between host updates, keep things moving the way they were going
 function applySnap(o){const gap=o.t-lastSnap,was=prevSnap,ok=was&&gap>0&&gap<20;unpack(o);use(0);
  // speed comes from the last two updates, not from what was guessed in between
@@ -4501,10 +4515,10 @@ let hazCam=0,seq=0,landed=[],ouch=0,ouchAt=0,seenSeq=-1;
 function selfCheck(){if(p.inv||p.dead||caving())return;const dx=ride()?cam-hazCam:0;
  for(const [x,y,w,h,f] of haz){if(f===1&&low()||f===2&&hidden()||!hit(...box(),x+dx,y,w,h))continue;
   if(!ouch||ouch[1]!==p.gen||sent-ouchAt>30){ouch=[++seq,p.gen];ouchAt=sent}return}}
-function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.life--;if(covered(e.x,e.y)?.k==='c')e.life=0;
+function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.life--;if(e.life>0&&covered(e.x,e.y)?.k==='c'){e.life=0;spark(e.x,e.y,e.k)}
   const z=e.k==='F'?10:4,at=e.k==='L'?(x,y,w,h)=>along(e,(px,py)=>hit(px-4,py-4,8,8,x,y,w,h)):(x,y,w,h)=>hit(e.x-z/2,e.y-z/2,z,z,x,y,w,h);
   const land=(type,id,x,y,w,h)=>{if(e.life<=0||e.seen.includes(type+':'+id)||!at(x,y,w,h))return false;
-   e.seen.push(type+':'+id);landed.push([++seq,type!==4?type:e.k==='L'?atHeart(e)?13:12:atHeart(e)?7:e.k==='F'?8:4,id,e.dmg]);if(landed.length>12)landed.shift();if(!e.pierce)e.life=0;return true};
+   e.seen.push(type+':'+id);landed.push([++seq,type!==4?type:e.k==='L'?atHeart(e)?13:12:atHeart(e)?7:e.k==='F'?8:4,id,e.dmg]);if(landed.length>12)landed.shift();spark(e.x,e.y,e.k);if(!e.pierce)e.life=0;return true};
   for(const f of foes)if(!shielded(f))land(1,f.id,f.x,f.y,wide(f),tall(f));
   for(const v of birds)land(2,v.id,v.x,v.y,21,12);
   for(const q of drones)land(3,q.id,q.x,q.y,29,18);
