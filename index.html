@@ -571,7 +571,7 @@ let told={},news=null;
 function moduleTalk(cm){if(state==='title'){told={};news=null;return}
  const m=MODULES[stage];if(!m||state!=='play'||cutscene()||caving()||stage===5&&!ride()||stage===4&&(modAt===null||t-modAt<250))return;
  if(!news||news.stage!==stage){if(told[stage])return;told[stage]=1;news={stage,wait:0,at:null}}
- if(news.at===null){if(!line&&!waiting.length&&(stage===4||++news.wait>90&&!talking()))news.at=t;return}
+ if(news.at===null){if(!(climb&&climb.n<CINE+180)&&!line&&!waiting.length&&(stage===4||++news.wait>90&&!talking()))news.at=t;return}
  const n=t-news.at;if(n<0||n>=240)return;
  bannerAt=t;holo(W/2,38,128,42);if(m[0]==='X'||m[0]==='F'){g.save();g.translate(W/2-55,53);chip(m[0]);g.restore()}else gunArt(W/2-55,56,m[0]);holoWords(W/2+6,53,'NEW MODULE');holoWords(W/2+6,66,m[1],'#fff06c',11);
  const two=S.length>1&&!S[0].out&&!S[1].out,i=two?(stage===6?1:0):S[0].out?1:0,q=(i===cur?p:S[i].p)||p;
