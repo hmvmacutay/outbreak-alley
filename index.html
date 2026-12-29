@@ -361,13 +361,14 @@ function traps(){if(!city())return;
    for(const f of foes)if(f.hp>0&&hit(px-3,py-3,6,6,f.x,f.y,wide(f),tall(f))){f.hp=0;splat(f.x+9,f.y+12)}}})}
 // the worm: tunnel toward a player, burst up, spit, dive
 // two tentacles come up with it. they are part of it: what they lose, it loses
-const ANGRY=.6,WORM_HOLES=3,ARM_HP=40,ARM_CYCLE=240;
+const WORM_HOLES=3,ARM_SHARE=.45,ARM_CYCLE=240,ARM_AT=[36,196,288]; // the tentacles hold this much of its life between them
 // joints from root to tip, worked out from the frame count so both devices draw the same thing
-function armPts(a,rise){const c=a.n%ARM_CYCLE,mix=(u,v,k)=>u+(v-u)*k;
+function armPts(a,rise){const c=(a.n+a.off)%ARM_CYCLE,mix=(u,v,k)=>u+(v-u)*k;
  const bend=c<150?.35+.12*Math.sin(c/17):c<184?mix(.35,-.9,(c-150)/34):c<196?mix(-.9,2.7,(c-184)/12):c<222?2.7:mix(2.7,.35,(c-222)/18);
  const pts=[];let x=a.x,y=FLOOR+3;for(let i=1;i<=11;i++){const ang=a.dir*bend*i/11+(c<150?.3:.1)*Math.sin(i*.7-a.n/13);x+=Math.sin(ang)*8*rise;y-=Math.cos(ang)*8*rise;pts.push([x,y,7-i*.42])}return pts}
-function tentacles(b){if(!b.arms)b.arms=[END-W+58,END-W+216].map((x,i)=>({x,hp:ARM_HP,n:i*-40,dir:i?-1:1,flash:0}));
- const busy=!!lunge(b);for(const a of b.arms){if(a.flash)a.flash--;if(!(busy&&a.n>=60&&a.n%ARM_CYCLE>=140&&a.n%ARM_CYCLE<150))a.n++;if(a.hp<=0||a.n<0)continue;const c=a.n%ARM_CYCLE,q=nearest(a.x);
+function tentacles(b){if(!b.arms)b.arms=ARM_AT.map((x,i)=>({x:END-W+x,hp:Math.round(b.max*ARM_SHARE/ARM_AT.length),n:i*-12,off:i*80,dir:i?-1:1,flash:0}));
+ for(const a of b.arms){if(a.flash)a.flash--;a.n++;if(a.hp<=0||a.n<0)continue;const c=(a.n+a.off)%ARM_CYCLE,q=nearest(a.x);
+  if(a.n===1){beep(70,.6,30,'square');splat(a.x,FLOOR-4,16,['#8c6c54','#57505c','#c8b0a0','#38303c'])}
   if(q&&c<150)a.dir=q.x+9<a.x?-1:1;
   if(c===150)beep(220,.4,90,'sawtooth');if(c===196){beep(70,.35,30,'square');splat(a.x+a.dir*60,FLOOR-3,8,['#8c6c54','#57505c','#c8b0a0','#38303c'])}
   if(a.n<60)continue;
@@ -376,6 +377,7 @@ function biting(at){const l=lunge(boss);return!!l&&at(boss.x+30+l.dx-17,boss.y+2
 function hitArm(i,dmg){const a=boss.arms&&boss.arms[i];if(!a||a.hp<=0||a.n<30)return;const d=Math.min(dmg,a.hp);a.hp-=d;a.flash=5;boss.hp=Math.max(0,boss.hp-d);boss.flash=3;beep(140,.06,60);
  if(a.hp<=0){for(const [x,y] of armPts(a,1))splat(x,y,6);beep(300,.5,40,'sawtooth')}}
 function drawTentacles(b,cm){if(!b.arms)return;const fade=b.dying?Math.max(0,1-b.dying/70):1;
+ if(b.talk)return; // once the worm itself is up, only its burrows are left
  b.arms.forEach(a=>{if(a.n<0&&!b.dying)return;const x=a.x-cm;mound(x,20);
   if(a.hp<=0){for(let j=0;j<4;j++)disc(x+a.dir*j,FLOOR-j*4,7-j*.6,'#5c1420');disc(x+a.dir*3,FLOOR-14,4,'#d81828');return}
   const pts=armPts(a,Math.min(1,a.n/60)*fade);if(fade<=0)return;
@@ -404,24 +406,23 @@ function lunge(b){const n=strikes(b).find(n=>b.w>=n&&b.w<n+BITE.len);if(n===unde
 function worm(b){
  if(b.w===undefined){b.w=0;b.y=FLOOR+4;b.hp=b.max=S.filter(q=>!q.out).length>1?400:Math.round(b.max*.6)} // two guns get a little more to chew through
  if(b.flash)b.flash--;
+ tentacles(b);
+ // nothing but tentacles until the last one is cut away. then the rest of it comes up where they were
+ if(!b.talk){b.y=FLOOR+4;b.w=0;if(!b.arms.every(a=>a.hp<=0))return;b.talk=1;b.marks=b.arms.map(a=>a.x);b.x=b.marks[1]-30;flash=6;beep(45,1.4,25,'sawtooth')}
+ if(b.talk<999)b.talk++;
  const prev=b.w;b.w+=b.hp<b.max/2?1.2:1;const at=n=>prev<n&&b.w>=n,w=b.w;
  const live=[];each(()=>live.push(p));const q=live[(b.volley||0)%(live.length||1)]||p;
  // it remembers where it has already broken through, and after a few holes it only uses those
  b.marks=b.marks||[];const nearMark=x=>b.marks.slice().sort((m,n)=>Math.abs(m-x)-Math.abs(n-x))[0];
  if(w<45){let goal=Math.max(cam+40,Math.min(END-62,q.x-20))+30;const m=nearMark(goal);if(m!==undefined&&(Math.abs(m-goal)<60||b.marks.length>=WORM_HOLES))goal=m;
   b.x+=Math.max(-3.4,Math.min(3.4,goal-30-b.x));if(Math.floor(prev/11)!==Math.floor(w/11))beep(38+Math.random()*14,.18,28,'square')}
- if(at(45)){const m=nearMark(b.x+30);b.old=m!==undefined&&(Math.abs(m-b.x-30)<60||b.marks.length>=WORM_HOLES);if(b.old)b.x=m-30}
- if(at(70)&&!b.old)b.marks.push(Math.round(b.x+30));
- // second phase: hurt it enough and the tentacles come up, and from then on it comes at you itself
- if(!b.intro&&!b.arms&&b.hp<=b.max*ANGRY){flash=6;beep(45,1,200,'sawtooth');beep(110,.9,25,'sawtooth')}
- if(!b.intro&&(b.arms||b.hp<=b.max*ANGRY))tentacles(b);
+ if(at(45)){const m=nearMark(b.x+30);b.old=!!b.volley&&m!==undefined&&(Math.abs(m-b.x-30)<60||b.marks.length>=WORM_HOLES);if(m!==undefined)b.x=m-30}
+ if(at(70)&&b.marks.length<WORM_HOLES)b.marks.push(Math.round(b.x+30));
  b.y=w<70?FLOOR+4:w<92?FLOOR+4-(w-70)/22*100:w<210?FLOOR-96:FLOOR-96+Math.min(1,(w-210)/30)*100;
  if(at(45))beep(45,.5,70,'triangle');
  if(at(70)){beep(60,.6,200,'sawtooth');beep(110,.9,25,'sawtooth');beep(70,.7,30,'square')}
- // first it keeps its distance and spits
- if(!b.arms)for(const n of [125,185])if(at(n)){const hx=b.x+30,hy=b.y+22,a=Math.atan2(q.y+16-hy,q.x+9-hx);shots.push({x:hx,y:hy,vx:Math.cos(a)*1.8,vy:Math.sin(a)*1.8,k:'g',bad:true});beep(150,.2,300,'sawtooth');beep(420,.18,60,'square')}
- // then it rears back and throws itself at whoever it is after
- if(b.arms)for(const n of strikes(b)){if(at(n)){const d=q.x+9-(b.x+30);b.face=d<0?-1:1;b.reach=Math.round(Math.max(26,Math.min(96,Math.abs(d))));beep(90,.45,200,'sawtooth')}
+ // it rears back and throws itself at whoever it is after
+ for(const n of strikes(b)){if(at(n)){const d=q.x+9-(b.x+30);b.face=d<0?-1:1;b.reach=Math.round(Math.max(26,Math.min(96,Math.abs(d))));beep(90,.45,200,'sawtooth')}
   if(at(n+BITE.back)){beep(200,.25,40,'sawtooth');beep(60,.4,25,'square')}if(at(n+BITE.hit))splat(b.x+30+b.face*b.reach,FLOOR-3,10,['#8c6c54','#57505c','#c8b0a0','#38303c'])}
  if(w>=250){b.w=0;b.volley=(b.volley||0)+1}
  const l=lunge(b),bite=l&&l.live;each(()=>{if(b.y<FLOOR-12&&touch(b.x+12,b.y+8,36,88)||bite&&touch(b.x+30+l.dx-15,b.y+24+l.dy-6,30,22))hurt()})}
@@ -492,7 +493,7 @@ function breakGate(b){const n=--b.intro,x=b.x+30;b.y=FLOOR-96;
 // frames count down: they spot it until walk, make for the door until burst, then the worm comes up
 const FOUND={len:330,walk:220,burst:70};
 function findStation(b){const n=--b.intro;
- if(n===FOUND.burst){worm(b);b.w=44;b.hp=b.max}
+ if(n===FOUND.burst){worm(b);b.hp=b.max}
  else if(n<FOUND.burst)worm(b)}
 // the police station at the far end of the cemetery
 const DOORS=()=>END-84; // middle of the station doorway
@@ -765,7 +766,7 @@ function step(){
  if(!hood()&&!grave()&&dt<DROPS.length&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
  for(const q of drones){q.age++;q.x+=ride()?RS+1.1:1.7;q.y=q.base+Math.sin(q.age/18)*18}
  for(const s of shots){
-  if(s.k==='H'){let best,bd=160;for(const e of [...foes,...birds,...drones,...(boss.on&&boss.hp>0?[{x:boss.x+20,y:boss.y+35}]:[])]){const m=Math.hypot(e.x+9-s.x,e.y+8-s.y);if(m<bd){bd=m;best=e}}
+  if(s.k==='H'){let best,bd=160;for(const e of [...foes,...birds,...drones,...(boss.on&&boss.hp>0?grave()&&!boss.talk?(boss.arms||[]).filter(a=>a.hp>0&&a.n>=30).map(a=>({x:a.x-9,y:FLOOR-48})):[{x:boss.x+20,y:boss.y+35}]:[])]){const m=Math.hypot(e.x+9-s.x,e.y+8-s.y);if(m<bd){bd=m;best=e}}
    if(best){s.vx+=(best.x+9-s.x)/bd*.7;s.vy+=(best.y+8-s.y)/bd*.7;const m=Math.hypot(s.vx,s.vy);s.vx*=4/m;s.vy*=4/m}}
   fly(s);
   if(s.bad&&s.k==='g'&&!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;splat(s.x,FLOOR-3,10,['#60d830','#2c8c20','#a0f060','#185810']);continue}
@@ -1510,6 +1511,11 @@ let seenWall=null,shrugged=null;
 const WINDUP=26;
 // a few kills in, the carbine earns its praise. it is talk on the move, not a cutscene
 let armed=null,praised=null;
+// the reveal: said on the move, while it is coming up
+function wormTalk(cam){if(!grave()||state!=='play'||!boss||!boss.on||!boss.talk||boss.dying)return;
+ const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,n=boss.talk,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
+ if(n>50&&n<230)say(me,['"SO THAT\'S WHAT\'S BEEN','SHAKING THE GROUND!"']);
+ else if(two&&n>245&&n<360)say(1,['"THEN LET\'S PUT IT','BACK UNDER IT!"'])}
 function digTalk(cam){if(!digging()||state!=='play')return;
  const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,96,l,i?'#d83c48':'#3c6cd8');
  if(trip<UP){
@@ -1622,7 +1628,7 @@ function streetlight(x,n){const a=lean(n),sh=n&&n<30?(t&2)-1:0;
  const on=!n||(t>>2)&1&&n<56;R(-15,-LEN+1,9,5,on?'#fff0a0':'#585848');if(!n){g.globalAlpha=.1;R(-20,-LEN+6,19,LEN-6,'#ffe880');g.globalAlpha=1}
  g.restore();R(x-6,FLOOR-3,12,4,'#40404c');
  if(n&&n<30&&(t>>2)&1){R(x-22,FLOOR-LEN-22,10,12,'#ffe040');R(x-18,FLOOR-LEN-20,2,5,'#101018');R(x-18,FLOOR-LEN-13,2,2,'#101018')}}
-function quake(){const b=boss;if(grave()&&b&&b.on&&state==='play'&&!b.intro&&!b.dying&&b.hp>0&&b.w<45)return 2;if(digging()&&trip<UNDER&&state==='play')return 3;if(hood()&&b&&b.on&&state==='play'&&(b.intro>SMASH.smash-16&&b.intro<=SMASH.smash||b.intro>SMASH.land-14&&b.intro<=SMASH.land))return 3;if(b&&b.on&&state==='play'){if((station()||road())&&(b.w>=140&&b.w<158||b.w>=261&&b.w<276))return 3;if(road()&&b.rise>30&&b.rise<95)return 4;if(city()&&b.w<40)return 3}if(grave()&&tremor&&state==='play'&&!(b&&b.on))return 3*Math.min(1,tremor/40);if(caving()&&state==='play')return climb.n>CINE-50?1+3*(CINE-climb.n)/50:climb.n%60<22?5:2.5;if(!grave()||!b||!b.on||b.gone||b.w===undefined||state!=='play')return 0;const w=b.w;
+function quake(){const b=boss;if(grave()&&b&&b.on&&state==='play'&&!b.dying&&b.hp>0&&(b.talk?b.w<45:b.arms&&b.arms.some(a=>a.hp>0&&a.n<60)))return 2.5;if(digging()&&trip<UNDER&&state==='play')return 3;if(hood()&&b&&b.on&&state==='play'&&(b.intro>SMASH.smash-16&&b.intro<=SMASH.smash||b.intro>SMASH.land-14&&b.intro<=SMASH.land))return 3;if(b&&b.on&&state==='play'){if((station()||road())&&(b.w>=140&&b.w<158||b.w>=261&&b.w<276))return 3;if(road()&&b.rise>30&&b.rise<95)return 4;if(city()&&b.w<40)return 3}if(grave()&&tremor&&state==='play'&&!(b&&b.on))return 3*Math.min(1,tremor/40);if(caving()&&state==='play')return climb.n>CINE-50?1+3*(CINE-climb.n)/50:climb.n%60<22?5:2.5;if(!grave()||!b||!b.on||b.gone||b.w===undefined||state!=='play')return 0;const w=b.w;
  if(b.dying)return 2;
  if(w>=70&&w<115)return 1+6*(1-(w-70)/45);
  if(w>=45&&w<70)return 1+(w-45)/25*2;
@@ -1883,7 +1889,7 @@ function draw(){
    if(city())drawWarden(b,cm);
    else if(bay()){}
    else if(station()||road()||duct()||lab()){if(!(station()&&b.intro>BURST))drawWarden(b,cm);if(!b.rise&&!b.dying&&!b.intro)bar()}
-   else if(grave()){drawTentacles(b,cm);if(!(b.intro>FOUND.burst)){drawWorm(b,cm);eruption(b,cm)}if(!b.intro)bar()}
+   else if(grave()){drawTentacles(b,cm);if(b.talk){drawWorm(b,cm);eruption(b,cm)}if(!b.intro)bar()}
    else if(mourning())deathScene(cm);
    else if(!(b.intro>SMASH.smash)){const fl=!!(b.flash||(b.dying&&(t>>2)&1)),jx=b.dying?(t%3-1)*2:0,pose=(t>>4)&1;
     const mx=b.x-cm+30+jx+(b.intro>SMASH.leap&&b.intro<SMASH.leap+34?(t>>2&1)*4-2:0),my=b.y+97,calm=!b.intro&&!b.dying,
@@ -1955,7 +1961,8 @@ function draw(){
  if(state==='play'&&grave()&&cutscene()&&!trip){const n=boss.intro,x=S[0].p&&cur?S[0].p.x-cam:p.x-cam;
   if(n>FOUND.walk)says(x,96,S.length>1?['"LOOK! THE POLICE STATION.','WE FOUND IT!"']:['"THE POLICE STATION.','I FOUND IT!"'],'#3c6cd8');
   else if(n>FOUND.burst&&S.length>1)says(x,96,['"HURRY, GET INSIDE!"'],'#3c6cd8');
-  else if(n<44)says(x,96,['"WHAT IS THAT?!"'],'#d83c48')}
+  else if(n<44)says(x,96,['"WHAT IS THAT?!"'],S.length>1?'#d83c48':'#3c6cd8')}
+ wormTalk(cam);
  if(state==='play'&&grave()&&tremor&&boss&&!boss.on){const k=Math.min(1,tremor/40);for(let i=0;i<22;i++){const h=Math.abs(Math.sin(t/(4+i%3)+i*1.7))*(5+i%4*4)*k,x=(i*47+tremors*31-Math.round(cam))%W;R((x+W)%W,FLOOR-2-h,2+i%3,2+i%2,i&1?'#8c6c54':'#a89084')}}
  if(state==='play'&&grave()&&tremors===1&&tremor&&tremor<85&&!boss.on)says((cur?S[0].p:p).x-cam,96,['"WHAT THE HELL IS THAT?"'],'#3c6cd8');
  digTalk(cam);
@@ -2064,7 +2071,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash]):0,+!!b.old,b.face|0,b.reach|0]:0,l:lamps,fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0]:0,l:lamps,fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -2081,7 +2088,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  haz=o.hz||[];hazCam=o.c;
  items=o.it.map(a=>({x:a[0],y:a[1],k:a[2],x2:!!a[3],age:a[4]|0}));
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
- boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash])=>({x,hp,n,dir,flash})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15]}:boss;
+ boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16]}:boss;
  lamps=o.l||lamps;layout();
  for(const e of o.fx)if(e[0]>lastFx){lastFx=e[0];if(e[1]===2)chime();else if(e[1])splat(e[2],e[3],e[4],e[5]===2?['#8c6c54','#57505c','#c8b0a0','#38303c']:e[5]?['#60d830','#2c8c20','#a0f060','#185810']:undefined);else boom(e[2],e[3])}}
 // between host updates, keep things moving the way they were going
