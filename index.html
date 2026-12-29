@@ -257,7 +257,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){jam=shaken=0;armedAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){smashed=0;jam=shaken=0;armedAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -1021,6 +1021,36 @@ function barricades(G){
  for(const [line,y] of [['USE THE SANDBAGS',92],['STAY DOWN!',109]]){g.save();g.translate(x,y);g.rotate(-.025);g.fillStyle='#3c0408';g.fillText(line,1,1);g.fillStyle='#c01c24';g.fillText(line,0,0);g.restore()}
  for(let k=0;k<22;k++){const a=x-56+k*5.3+rnd(k,4),b=k%2?111:94;R(a,b,1.5,3+rnd(k*7,k%2?17:11),'#a01018')}
  smear(x+72,104,17)}
+// tall windows over the moonlit city. something comes through each one as you get to it, with no warning:
+// [left edge, a dog?]. smashed holds one bit for each that is already broken
+const PANES=[[1770,0],[2340,0],[2910,1],[3480,0],[4050,1],[4620,0]],PANE_Y=72,PANE_W=66,PANE_H=FLOOR-18-PANE_Y;
+let smashed=0,crashed=[];
+function vista(x,i){const Y=PANE_Y,w=PANE_W,h=PANE_H;
+ for(const [c,a,b] of [['#0c1434',0,34],['#132048',34,28],['#1c2c5c',62,48]])R(x,Y+a,w,b,c);
+ disc(x+14+i*7%36,Y+20,10,'#e8ecf8');disc(x+17+i*7%36,Y+18,3,'#c0c8e0');
+ for(let k=0;k<12;k++)R(x+rnd(i*11+k,w-2),Y+2+rnd(i+k*5,50),1,1,'#c8d0f0');
+ // two rows of rooftops, the nearer one darker, with the odd light still on
+ for(const [c,base,seed] of [['#26305c',46,3],['#080c1c',26,8]])for(let a=0,k=0;a<w;k++){const b=9+rnd(i*seed+k,10),z=base+rnd(i+k*seed,34);R(x+a,Y+h-z,Math.min(b,w-a),z,c);
+  if(a+5<w&&rnd(i*3+k*seed,3)===0)R(x+a+3,Y+h-z+5+rnd(k,12),2,3,'#e8b850');a+=b+1}
+ g.globalAlpha=.35;for(let k=0;k<4;k++)disc(x+40-k*4,Y+h-52-k*11,5+k*2,'#38304c');g.globalAlpha=1}
+function pane(x,i){R(x-5,PANE_Y-5,PANE_W+10,PANE_H+10,'#10121c');R(x-3,PANE_Y-3,PANE_W+6,PANE_H+6,'#8890a0');vista(x,i);
+ R(x+PANE_W/2-1,PANE_Y,3,PANE_H,'#687080');R(x,PANE_Y+36,PANE_W,3,'#687080');
+ g.fillStyle='rgba(200,220,255,.12)';g.beginPath();g.moveTo(x+4,PANE_Y+PANE_H);g.lineTo(x+30,PANE_Y);g.lineTo(x+40,PANE_Y);g.lineTo(x+14,PANE_Y+PANE_H);g.fill();
+ R(x-7,PANE_Y+PANE_H+3,PANE_W+14,4,'#9ca0ac')}
+// glass and bars gone, teeth left round the frame, and a shower of it for half a second after it goes
+function panes(cm){PANES.forEach(([x0],i)=>{const x=Math.round(x0-cm);if(!(smashed>>i&1)){crashed[i]=0;return}
+ if(!crashed[i]){crashed[i]=t;beep(2400,.12,500,'square');beep(1600,.3,200,'sawtooth')}
+ if(x<-90||x>W+20)return;
+ vista(x,i);const y=PANE_Y,w=PANE_W,h=PANE_H;
+ for(let k=0;k<9;k++){const a=x+k*w/9,b=y+k*h/9,u=4+rnd(i+k*7,10),v=3+rnd(i*3+k,9);
+  poly([[a,y],[a+7,y],[a+3,y+u]],'#90b8d0');poly([[a,y+h],[a+8,y+h],[a+4,y+h-v]],'#90b8d0');
+  poly([[x,b],[x,b+11],[x+v,b+5]],'#90b8d0');poly([[x+w,b],[x+w,b+11],[x+w-u,b+6]],'#90b8d0')}
+ for(let k=0;k<16;k++)R(x-18+rnd(i*9+k*3,w+30),FLOOR-3-rnd(k+i,3),3+rnd(k,4),2,k&1?'#c8e8f8':'#90b8d0');
+ const n=t-crashed[i];if(n<30)for(let k=0;k<22;k++){const vx=(rnd(k*5+i,13)-6)*.7,vy=-2+rnd(k*3,9)*.3;R(x+w/2+vx*n,y+40+vy*n+.13*n*n+rnd(k,30)-15,2+(k&1),4,k%3?'#c8e8f8':'#fff')}})}
+function breakIn(){PANES.forEach(([x,dog],i)=>{if(smashed>>i&1)return;const c=x+PANE_W/2,q=nearest(c);
+ // as you come up to it. one you somehow got past stays whole
+ if(!q||c-(q.x+9)>92||c<cam+10)return;smashed|=1<<i;
+ const d=q.x+9<c?-1:1;foes.push(dog?{x:c-13,y:118,dog:true,hp:2,vx:d*2.1,hop:-2,flash:0}:{x:c-9,y:110,hp:2,vx:d*1.2,hop:-1.7,flash:0})})}
 // cars left in their bays along the back wall, dimmer and smaller than the ones you can shoot
 function sleeper(x,i){const [c,hi]=[['#4c2c34','#6c4450'],['#2c3c50','#44566c'],['#46442c','#625e40'],['#3c3c44','#585862'],['#2c4038','#446054']][i%5],y=FLOOR-6;
  g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x-3,y-3,66,6);
@@ -1069,7 +1099,7 @@ function stationBack(cm){
   R(0,0,G,240,'#1c2434');R(0,0,G,58,'#141a28');for(let x=0;x<G;x+=64){R(x,58,2,FLOOR-58,'#141a28');R(x+12,62,40,6,(x/64)%3?'#c8d8e8':'#485060')}
   R(0,FLOOR-44,G,44,'#2c3850');R(0,FLOOR-44,G,3,'#8c6440');
   for(let i=0;i*190<G-190;i++){const x=i*190+60;
-   if(i%3===0){if(WINDOWS.some(([w])=>w<x+66&&w+40>x-4))continue;R(x,88,62,44,'#0a0e18');R(x+2,90,58,40,'#4c1014');for(let k=4;k<58;k+=14)R(x+k,90,3,40,'#0a0e18');R(x+2,108,58,3,'#0a0e18')}
+   if(PANES.some(([a])=>a===x))pane(x,PANES.findIndex(([a])=>a===x));else if(i%3===0){if(WINDOWS.some(([w])=>w<x+66&&w+40>x-4))continue;R(x,88,62,44,'#0a0e18');R(x+2,90,58,40,'#4c1014');for(let k=4;k<58;k+=14)R(x+k,90,3,40,'#0a0e18');R(x+2,108,58,3,'#0a0e18')}
    else if(i%3===1){for(let k=0;k<5;k++){R(x+k*15,FLOOR-58,13,58,'#485870');R(x+k*15+2,FLOOR-52,9,2,'#202838');R(x+k*15+9,FLOOR-32,2,6,'#c8c8d8')}}
   }
   R(0,FLOOR,G,40,'#383c48');R(0,FLOOR,G,3,'#8890a0');for(let x=0;x<G;x+=24){R(x,FLOOR+3,1,37,'#202430');if((x/24)&1)R(x,FLOOR+4,24,17,'#2c303c')}
@@ -1093,6 +1123,7 @@ function stationBack(cm){
    for(let k=0;k<5;k++)R(x-14+rnd(i*5+k,30),FLOOR-2,2+rnd(k,3),2,'#585c68')}
   // the parking level
   garage(G,n)});
+ if(!sunk)panes(cm);
  ruin(cm);
  for(const [x,y,w] of plats){R(x-cm,y,w,8,'#687888');R(x-cm,y,w,2,'#c0d0d8');for(let k=4;k<w;k+=10)R(x-cm+k,y+3,4,4,'#202830')}}
 // scenery for the chase repeats, so it is painted one screen wide and tiled
@@ -1226,6 +1257,10 @@ function step(){
   if(f.runner){f.x+=f.vx;if(f.flash)f.flash--;each(()=>{if(touch(f.x+3,f.y+4,12,29))hurt()});continue}
   if(f.ledge!==undefined){const [x,y,w]=LEDGES[f.ledge];if(!caving()&&!spitting(f))f.x+=f.vx;if(f.x<x){f.x=x;f.vx=Math.abs(f.vx)}if(f.x>x+w-wide(f)){f.x=x+w-wide(f);f.vx=-Math.abs(f.vx)}
    f.y=y-tall(f);if(f.flash)f.flash--;each(()=>{if(touch(f.x,f.y,wide(f),tall(f)))hurt()});continue}
+  // out over the sill and down, then on the floor like any other
+  if(f.hop!==undefined){f.hop+=.22;f.y+=f.hop;f.x+=f.vx;if(f.flash)f.flash--;
+   if(f.y>=FLOOR-tall(f)){f.y=FLOOR-tall(f);delete f.hop;f.vx=Math.sign(f.vx)*(f.dog?1.5:.6);splat(f.x+9,FLOOR-2,5,['#8c8490','#57505c','#c8b0a0'])}
+   each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()});continue}
   if(f.up){f.up--;f.y=FLOOR-tall(f)*(1-Math.min(1,f.up/RISING));if(f.flash)f.flash--;if(f.up%9===0&&f.up<RISING)splat(f.x+9,FLOOR-2,5,['#8c6c54','#57505c','#c8b0a0']);
    if(!f.up){let near=null;each(()=>{if(near===null||Math.abs(p.x-f.x)<Math.abs(near-f.x))near=p.x});f.vx=near!==null&&near>f.x?.7:-.7}continue}
   if(f.jv!==undefined){leaping(f);if(f.flash)f.flash--;each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()});continue}
@@ -1238,6 +1273,7 @@ function step(){
   birds.push({x:left?cam-14:cam+W+4,y,base:y,vx:(left?1:-1)*(city()?.8:1.1),age:0});bt=(city()?300:380)+Math.random()*140;const l=lift();birds[birds.length-1].y-=l;birds[birds.length-1].base-=l;beep(900,.08,500,'sawtooth')}
  for(const v of birds){v.age++;v.x+=v.vx;v.y=v.base+Math.max(0,Math.sin(v.age/(city()?44:32)))*((city()?162:172)-lift()-v.base);
   each(()=>{if(!v.done&&touch(v.x,v.y,21,12,2)){v.done=1;hurt()}})}
+ if(!over&&station()&&!sunk&&!cutscene())breakIn();
  brief();curtainStep();traps();giveWay();coverStep();jamStep();
  for(const b of bangs){b.n--;each(()=>{if(touch(b.x-20,FLOOR-34,40,34))hurt()})}bangs=bangs.filter(b=>b.n>0);
  if(state!=='play')return;
@@ -2792,7 +2828,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy],dn:[sag,+sunk,jam,shaken],wk:wrecked,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy],dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -2811,7 +2847,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
  boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16]}:boss;
  lamps=o.l||lamps;layout();op=o.op|0;
- [chips,chipBy]=o.ck||[0,0];[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
+ [chips,chipBy]=o.ck||[0,0];[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
  {const [n,m]=o.cr||[0,0];scan=n;if(!station())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
  for(const e of o.fx)if(e[0]>lastFx){lastFx=e[0];if(e[1]===2)chime();else if(e[1])splat(e[2],e[3],e[4],e[5]===2?['#8c6c54','#57505c','#c8b0a0','#38303c']:e[5]?['#60d830','#2c8c20','#a0f060','#185810']:undefined);else boom(e[2],e[3])}}
 // between host updates, keep things moving the way they were going
