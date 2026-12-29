@@ -996,6 +996,31 @@ function fissure(x,y,a,len,wide,seed,fork=2){const q=[[x,y]];let dir=a;
   if(fork&&k>1&&rnd(seed+k*13,5)===0)fissure(x,y,dir+(k&1?.9:-.9),(len-d)*.6,wide*.5,seed+k*31,fork-1)}
  for(const [col,dy,thin] of [['rgba(215,215,225,.4)',1.4,.5],['#060608',0,1]])for(let k=1;k<q.length;k++){g.strokeStyle=col;g.lineWidth=Math.max(.6,wide*thin*(1-(k-1)/q.length));
   g.beginPath();g.moveTo(q[k-1][0],q[k-1][1]+dy);g.lineTo(q[k][0],q[k][1]+dy);g.stroke()}}
+// whoever held this place tried to shut it: boards over the doors and windows, furniture heaped up,
+// and one of them left a note for whoever came next
+function planks(x,y,w,n,gap,seed){for(let i=0;i<n;i++){const a=y+i*gap,l=rnd(seed+i,9)-4,r=rnd(seed*3+i,9)-4;
+ poly([[x-4,a+l],[x+w+4,a+r],[x+w+4,a+r+7],[x-4,a+l+7]],'#1c100a');poly([[x-3,a+l+1],[x+w+3,a+r+1],[x+w+3,a+r+6],[x-3,a+l+6]],i&1?'#8c6440':'#7c5434');
+ R(x,a+l+2,2,2,'#c8c8d8');R(x+w-2,a+r+2,2,2,'#c8c8d8')}}
+function smear(x,y,seed){g.fillStyle='rgba(120,8,16,.8)';g.beginPath();g.ellipse(x,y,4,5,0,0,6.3);g.fill();for(let k=-2;k<=2;k++)R(x+k*2.2-1,y-10+Math.abs(k),1.6,6,'#70080f');
+ for(let k=0;k<3;k++)R(x-3+k*3,y+4,1.4,6+rnd(seed+k,16),'#70080f')}
+function barricades(G){
+ // the doors: every other one nailed shut
+ for(let i=0,x=158;x<G-190;x+=190,i++)if(i%4!==3&&!(i&1))planks(x-2,FLOOR-60+rnd(i,6),34,3,19,i*7);
+ for(let i=2;i*190<G-190;i+=3){const x=i*190+66;if(WINDOWS.some(([w])=>w<x+62&&w+40>x-6))continue;
+  R(x-3,81,56,50,'#8890a0');R(x,84,50,44,'#10182c');R(x+24,84,2,44,'#8890a0');for(let k=0;k<6;k++)R(x+6+rnd(i+k,38),90+rnd(i*k+3,30),2,2,'#e8c060');planks(x,88+rnd(i,5),50,3,14,i*11)}
+ // desks, chairs and cabinets dragged into a heap against the wall
+ for(let i=0,x=1010;x<G-250;x+=760,i++){const y=FLOOR-2;
+  R(x,y-22,46,20,'#6c4c30');R(x,y-22,46,3,'#a87c50');poly([[x+30,y-22],[x+70,y-40],[x+74,y-34],[x+38,y-14]],'#7c5434');R(x+48,y-26,24,26,'#687888');R(x+50,y-22,20,6,'#8898a8');R(x+50,y-12,20,6,'#8898a8');
+  poly([[x+4,y-22],[x+10,y-38],[x+13,y-37],[x+9,y-22]],'#383844');R(x+9,y-38,14,3,'#383844');poly([[x+18,y-35],[x+26,y-48],[x+29,y-46],[x+22,y-34]],'#383844');R(x-8,y-6,20,6,'#54381c')}
+ // hand prints, bullet holes, and ceiling tiles hanging by a corner
+ for(let i=0,x=250;x<G-150;x+=410,i++){smear(x+rnd(i,60),FLOOR-34-rnd(i*3,16),i*5);
+  for(let k=0;k<7;k++){const a=x+130+rnd(i*9+k,70),b=92+rnd(i+k*7,44);disc(a,b,2.4,'#8890a0');disc(a,b,1.4,'#08080c')}
+  const c=x+240;R(c,58,26,7,'#05060a');poly([[c,62],[c+25,74+rnd(i,8)],[c+22,80+rnd(i,8)],[c-2,68]],'#9ca0ac');R(c+18,60,1,16+rnd(i*5,10),'#14141c')}
+ // the note, daubed up where nobody running through could miss it
+ const x=830;g.textAlign='center';g.font='bold 13px monospace';
+ for(const [line,y] of [['USE THE SANDBAGS',92],['STAY DOWN!',109]]){g.save();g.translate(x,y);g.rotate(-.025);g.fillStyle='#3c0408';g.fillText(line,1,1);g.fillStyle='#c01c24';g.fillText(line,0,0);g.restore()}
+ for(let k=0;k<22;k++){const a=x-56+k*5.3+rnd(k,4),b=k%2?111:94;R(a,b,1.5,3+rnd(k*7,k%2?17:11),'#a01018')}
+ smear(x+72,104,17)}
 // cars left in their bays along the back wall, dimmer and smaller than the ones you can shoot
 function sleeper(x,i){const [c,hi]=[['#4c2c34','#6c4450'],['#2c3c50','#44566c'],['#46442c','#625e40'],['#3c3c44','#585862'],['#2c4038','#446054']][i%5],y=FLOOR-6;
  g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x-3,y-3,66,6);
@@ -1060,6 +1085,7 @@ function stationBack(cm){
    if(i&1){R(x,FLOOR-22,40,4,'#8c6440');R(x,FLOOR-22,40,1,'#c09060');R(x+3,FLOOR-18,3,18,'#54381c');R(x+34,FLOOR-18,3,18,'#54381c')}
    else{R(x,FLOOR-26,7,26,'#8c6440');R(x,FLOOR-26,2,26,'#c09060');R(x+7,FLOOR-23,16,3,'#54381c');R(x+7,FLOOR-6,16,3,'#54381c')}
    for(let k=0;k<7;k++)R(x-18+rnd(k+i*9,76),FLOOR-3-rnd(k*3+i,4)*(k<2?6:1),6,3,'#c8c4b0')}
+  barricades(G);
   // the floor has split: long cracks, lifted tiles and rubble
   for(let i=0,x=60;x<G-130;x+=97,i++){let a=x+rnd(i,30),y=FLOOR+1;
    for(let k=0;k<9;k++){const d=(rnd(i*11+k,9)-4)*1.6,len=3+rnd(i+k*7,3);for(let j=0;j<len;j++){R(a+d*j/len,y+j,2+(k<3),1.5,'#08080c');R(a+d*j/len+2+(k<3),y+j,1,1,'#6c707c')}a+=d;y+=len}
@@ -2014,17 +2040,16 @@ function yardTalk(cam){if(state==='title'){armed=praised=null;briefed=met=false}
  else if(two&&n>205&&n<380)say(1,['"YOUR BUDDY KNEW HIS GUNS.','MAKE EVERY SHOT COUNT."'])}
 // one remark at a time: a new one waits until whoever is talking has finished
 const QUIET=360; // and then six seconds of nothing before the next
-const talking=()=>[[praised,380],[spotted,420],[second,420],[recalled,520],[lobbed,480],[sniped,140],[bombed,140]].some(([v,len])=>v>0&&t>=v&&t-v<len+QUIET);
+const talking=()=>[[praised,380],[spotted,290],[second,420],[recalled,520],[lobbed,480],[sniped,140],[bombed,140]].some(([v,len])=>v>0&&t>=v&&t-v<len+QUIET);
 // the first one that shoots at you gets noticed. said once a game, on the move
 let spotted=null;
 function armedTalk(cam){if(state==='title')spotted=null;
  if(!station()||state!=='play'||cutscene()||boss.on)return;
  if(spotted===null){if(!talking()&&foes.some(f=>f.gunner&&f.charge&&f.charge<44&&f.x>cam&&f.x<cam+W))spotted=t;else return}
- const n=t-spotted;if(n<0||n>=420){spotted=-1e9;return}
+ const n=t-spotted;if(n<0||n>=290){spotted=-1e9;return}
  const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
  if(n<130)say(me,['"DID THAT THING JUST...','SHOOT AT ME?!"']);
- else if(n>145&&n<280)say(two?1:me,two?['"THEY CAN USE GUNS?','THEY\'RE THINKING!"']:['"THEY CAN USE GUNS...','THEY\'RE THINKING."']);
- else if(n>295)say(me,['"GET DOWN BEHIND','THE SANDBAGS!"'])}
+ else if(n>145&&n<280)say(two?1:me,two?['"THEY CAN USE GUNS?','THEY\'RE THINKING!"']:['"THEY CAN USE GUNS...','THEY\'RE THINKING."'])}
 // the first weapon to reach level 2, once a game. it waits for the hologram, and for any other talk, to finish
 let second=null,finder=0;
 function upgradeTalk(cam){if(state==='title')second=null;
