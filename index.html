@@ -618,7 +618,7 @@ function spitting(f){if(!f.spit)return false;const live=[];each(()=>live.push(p)
 const RS=2.2,RIDE_END=5000,GUNMEN=[...long([640,1120,1650,2150,2540,3150]),SPLIT+480,SPLIT+960],BARS=[600,1100,1500,2050,2500,3000,3500,4100,4600];
 const shielded=f=>(f.gunner&&!f.charge&&!ride())||(f.win&&!f.charge);
 // windows along the upper floor: [x, sniper or bomber]. shut until something leans out
-const WINDOWS=[[930,'s'],[1500,'s'],[2175,'s'],[2640,'s'],[3180,'s'],...[3480,3590,3700,3810,3920,4030,4140,4250,4360,4470,4580,4690].map(x=>[x,'b'])],WIN_Y=FLOOR-122;
+const WINDOWS=[...[4900,5130,5360].map(x=>[x,'s']),...[5540,5650,5760,5870,5980,6090,6200,6310,6420].map(x=>[x,'b'])],WIN_Y=FLOOR-122;
 let wi=0,fires=[],cover=[],wrecked=0; // wrecked: one bit for each window blown out
 // whoever was behind it is dead: the window goes too, and a bomber takes the frame with him
 function wreck(f){const i=WINDOWS.findIndex(([x])=>x+4===f.x);if(i<0||wrecked>>i&1)return;wrecked|=1<<i;
