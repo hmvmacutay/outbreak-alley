@@ -100,8 +100,8 @@ const c=document.getElementById('c');let g=c.getContext('2d');g.scale(2,2);
 let END=3800;
 const W=320,VH=192,NUKE=.02,DROPS=[200,700,1250,1800,2400,3000],FLOOR=200,keys={l:0,r:0,u:0,d:0,a:0,b:0};
 // per stage: blocks [x,width,height], holes [x,width,deep], ledges [x,y,width]
-const theme=()=>(stage-1)%8,bay=()=>theme()===5,duct=()=>theme()===6,lab=()=>theme()===7,under=()=>theme()>=5,hood=()=>theme()===0,grave=()=>theme()===1,station=()=>theme()===2,city=()=>theme()===3,road=()=>theme()===4,ride=()=>road()&&riding;
-let riding=false,owed=0;
+const theme=()=>(stage-1)%8,bay=()=>theme()===5,duct=()=>theme()===6,lab=()=>theme()===7,under=()=>theme()>=5,hood=()=>theme()===0,grave=()=>theme()===1,station=()=>theme()===2,city=()=>theme()===3&&!topside,road=()=>theme()===4||theme()===3&&topside,ride=()=>road()&&riding;
+let riding=false,owed=0,topside=false; // topside: stage 4 has come up onto the highway
 const PICK=17,ITEM_LIFE=600,ITEM_WARN=420; // frames after landing: gone at 10s, blinking for the last 3
 const SINK=[];
 const YARD=[[[340,18,20],[620,32,18],[1000,18,28],[1440,26,22],[2700,34,18],[3230,34,18]],
@@ -381,7 +381,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -401,7 +401,14 @@ const tally=()=>S.map(q=>[q.score||0,q.bonus||20000]),restore=a=>a.forEach(([v,b
 const award=(n,pts)=>{const q=S[n]||S[0];q.score=(q.score||0)+pts},leader=()=>Math.max(0,...S.map(q=>q.score||0));
 function retry(){const n=stage,m=mark,left=tries;reset();stage=n;tries=left;({riding,owed}=m);restore(m.tally);begin()}
 // the Warden is dead: same guns and lives, onto the bikes
-function startRide(){riding=true;for(let i=0;i<S.length;i++){use(i);const {gun,lvl,rapid}=p;p=S[i].p=Object.assign(newP(0),{gun,lvl,rapid})}use(0);begin()}
+// the sewer climbs straight out into the fight on the highway: same stage, no card, no fade
+function surface(){const off=cam;topside=true;climbed=false;climb=null;tomb=null;cam=0;flash=8;
+ foes=[];birds=[];shots=[];drones=[];blasts=[];gore=[];fx=[];falls=[];lamps=LAMPS.map(()=>0);layout();
+ items=[{x:150,y:150,k:'S'}];const hp=BOSS_HP[4];
+ // he tears up through the road behind you
+ boss={x:12,y:FLOOR,hp,max:hp,dying:0,gone:false,vx:1,cool:60,flash:0,w:0,rise:110,on:true};
+ each(()=>{p.x=Math.max(70,Math.min(180,p.x-off));p.y=FLOOR-33;p.vy=0;p.on=true;p.prone=false;p.inv=Math.max(p.inv,90);p.gen=++gen;S[cur].pos=null},true);
+ beep(70,1.2,25,'sawtooth')}
 function toTitle(){dropped=[];use(0);S=[{keys,prevA:1}];K=keys;prevA=1;cam=0;stage=1;go('title')}
 function choose(i){if(i===0&&tries>0){tries--;retry()}else toTitle()}
 function nextStage(){use(0);const k={tally:tally(),owed,n:stage+1,left:tries};S[0].p=p;S[0].lives=lives;
@@ -1400,7 +1407,7 @@ function step(){
  // into the station: walk to the open doors from either side
  if(state==='exit'&&grave()){let left=0;each(()=>{if(p.dead)return;p.on=true;p.prone=false;const d=DOORS()-9-p.x;if(Math.abs(d)>1.5){p.dir=Math.sign(d);p.vx=1.4*p.dir;p.x+=p.vx;left++}else{p.vx=0;p.x+=d}p.y=Math.min(FLOOR-33,p.y+3)},true);if(!left&&ph>30)go('clear');return}
  if(state==='exit'){let left=0;each(()=>{p.on=true;p.prone=false;p.dir=1;p.vx=ride()?3:1.4;p.x+=p.vx;p.y=Math.min(FLOOR-33,p.y+3);if(p.x<=cam+W+14)left++},true);if(!left)go('clear');return}
- if(state==='clear'){if(ph>60){if(road()&&!riding)startRide();else if(stage>=8){go('ending');if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}else nextStage()}return}
+ if(state==='clear'){if(ph>60){if(stage>=8){go('ending');if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}else nextStage()}return}
  if(state==='ending'){if(press&&ph>560)toTitle();return}
  if(state==='intro'){if(ph>(opening()?90:280)||press&&ph>30)go('play');return}
  if(state==='over'&&tries<=0){if(ph>210||press&&ph>50)toTitle();return}
@@ -1551,8 +1558,8 @@ function step(){
   b.w=b.cool; // the other device reads this to show the wind-up
   each(()=>{if(touch(b.x+6,b.y+9,48,87))hurt()});
   }
- // the sewer stage ends once you are up on the road
- if(city()&&climbed){let down=0;each(()=>{if(p.dead)down++},true);if(!down&&++topT>70){state='exit';shots=[];each(()=>p.inv=0,true);return}}
+ // once you are up on the road, he follows
+ if(city()&&climbed){let down=0;each(()=>{if(p.dead)down++},true);if(!down&&++topT>40){surface();return}}
  // at the police station he only goes down
  if((station()||bay())&&boss.on&&boss.hp<=0){const b=boss;b.y=FLOOR-BT();b.w=0;if(b.flash)b.flash--;
   if(!b.dying++){each(n=>award(n,Math.max(0,lives)*1000),true);each(n=>award(n,4000),true);foes=[];shots=[];beep(80,1,30,'sawtooth')}
@@ -1693,7 +1700,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
   add('straindown',180,70,paintStrainDown);add('officer',48,64,paintOfficer,[false])}
  if(city()){add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(let n=0;n<2;n++)add('w0'+n,280,240,s=>paintForm(s,0,n,true),[false])}
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
- if(duct()||lab()||road()){const form=road()?1:duct()?2:3;for(let n=0;n<6;n++)add('w'+form+n,280,240,s=>paintForm(s,form,n,true),[true]);
+ if(duct()||lab()||road()||city()){const form=road()||city()?1:duct()?2:3;for(let n=0;n<6;n++)add('w'+form+n,280,240,s=>paintForm(s,form,n,true),[true]);
   add('fallen'+form,300,116,s=>paintFallen(s,form),[true,false])}
  return list}
 // a few each frame: all that is waiting on the card, only now and then once play has begun
@@ -2963,7 +2970,7 @@ function draw(){
  if(amp){R(0,vy-8,W,VH+16,'#000');g.translate(sx,sy)}
  const up=amp>3;if(up&&!quaked)navigator.vibrate?.([60,40,120]);quaked=up;
  g.imageSmoothingEnabled=false;
- const scene=theme()+(ride()?10:0);if(scene!==painted){for(const k in LAY){LAY[k].width=0;delete LAY[k]}painted=scene}
+ const scene=theme()+(ride()?10:0)+(topside?20:0);if(scene!==painted){for(const k in LAY){LAY[k].width=0;delete LAY[k]}painted=scene}
  if(under())deepBack(cm);else if(ride())rideBack(cm);else if(station())stationBack(cm);else if(city()||road())cityBack(cm);else if(grave())yardBack(cm);else hoodBack(cm);
  if(ride()&&boss&&boss.dying&&state!=='title')hangar(boss.dying);
  const up2=lift();g.translate(0,up2);
@@ -3228,7 +3235,7 @@ const n0=v=>Math.round(v);
 function pack(){if(state==='title')return{g:mate,st:'title'};
  const all=S.map((q,i)=>{const live=[];use(i);live.push(n0(p.x),n0(p.y),+p.vx.toFixed(1),p.dir,+p.on,+p.prone,p.dead,+!!p.pit,p.inv,K.l|K.r<<1|K.u<<2|K.d<<3|K.b<<4,lives,+!!q.out,p.gen,p.gun,p.lvl,+p.rapid,p.kick|0);return live});use(0);
  const b=boss;fx=fx.slice(-10);
- const o={g:mate,st:state,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),fl:flash,sc:S.map(q=>q.score||0),p:all,
+ const o={g:mate,st:state,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),fl:flash,sc:S.map(q=>q.score||0),p:all,
   f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.win==='s'?10:f.win==='b'?11:f.nade?9:f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.swat?(f.hp>2?5:6):f.tough?7:0,idOf(f)]),hz:haz,
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
@@ -3244,7 +3251,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
   if(!keep)Object.assign(p,{x:a[0],y:a[1],vx:a[2],vy:0,dir:a[3],on:!!a[4],prone:!!a[5]});
   Object.assign(p,{dead:a[6],pit:!!a[7],inv:a[8],gen:a[12],gun:a[13],lvl:a[14],rapid:!!a[15]});if(!mine)p.kick=a[16];
   if(!mine){const m=a[9];Object.assign(K,{l:m&1,r:m>>1&1,u:m>>2&1,d:m>>3&1,b:m>>4&1})}lives=a[10];S[i].out=!!a[11]});use(0);
- state=o.st;[zone,trip]=o.zn||[0,0];[tremor,tremors]=o.tm||[0,0];SINK.length=0;SINK.push(...o.tm&&o.tm[2]||[]);cracks=o.tm&&o.tm[3]||[];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
+ state=o.st;[zone,trip]=o.zn||[0,0];[tremor,tremors]=o.tm||[0,0];SINK.length=0;SINK.push(...o.tm&&o.tm[2]||[]);cracks=o.tm&&o.tm[3]||[];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;topside=!!o.ts;riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
  foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,nade:a[8]===9,win:a[8]===10?'s':a[8]===11?'b':undefined,swat:a[8]===5||a[8]===6||a[8]===9,tough:a[8]===7,id:a[9],hp:a[8]===5?6:2,spit:(city()||lab())&&a[7]>0}));
  birds=o.v.map(a=>({x:a[0],y:a[1],vx:a[2],age:a[3],id:a[4]}));drones=o.q.map(a=>({x:a[0],y:a[1],age:a[2],id:a[3]}));
  haz=o.hz||[];hazCam=o.c;
