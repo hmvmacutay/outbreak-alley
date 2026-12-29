@@ -361,7 +361,7 @@ function traps(){if(!city())return;
    for(const f of foes)if(f.hp>0&&hit(px-3,py-3,6,6,f.x,f.y,wide(f),tall(f))){f.hp=0;splat(f.x+9,f.y+12)}}})}
 // the worm: tunnel toward a player, burst up, spit, dive
 // two tentacles come up with it. they are part of it: what they lose, it loses
-const WORM_HOLES=3,ARM_HP=40,ARM_CYCLE=240;
+const ANGRY=.6,WORM_HOLES=3,ARM_HP=40,ARM_CYCLE=240;
 // joints from root to tip, worked out from the frame count so both devices draw the same thing
 function armPts(a,rise){const c=a.n%ARM_CYCLE,mix=(u,v,k)=>u+(v-u)*k;
  const bend=c<150?.35+.12*Math.sin(c/17):c<184?mix(.35,-.9,(c-150)/34):c<196?mix(-.9,2.7,(c-184)/12):c<222?2.7:mix(2.7,.35,(c-222)/18);
@@ -370,7 +370,7 @@ function tentacles(b){if(!b.arms)b.arms=[END-W+58,END-W+216].map((x,i)=>({x,hp:A
  const busy=!!lunge(b);for(const a of b.arms){if(a.flash)a.flash--;if(!(busy&&a.n>=60&&a.n%ARM_CYCLE>=140&&a.n%ARM_CYCLE<150))a.n++;if(a.hp<=0||a.n<0)continue;const c=a.n%ARM_CYCLE,q=nearest(a.x);
   if(q&&c<150)a.dir=q.x+9<a.x?-1:1;
   if(c===150)beep(220,.4,90,'sawtooth');if(c===196){beep(70,.35,30,'square');splat(a.x+a.dir*60,FLOOR-3,8,['#8c6c54','#57505c','#c8b0a0','#38303c'])}
-  if(a.n<60||c<188||c>=218)continue;
+  if(a.n<60)continue;
   const pts=armPts(a,1).filter((e,i)=>i>2&&i%2===0);each(()=>{for(const [x,y,r] of pts)if(touch(x-r,y-r,r*2,r*2)){hurt();break}})}}
 function biting(at){const l=lunge(boss);return!!l&&at(boss.x+30+l.dx-17,boss.y+24+l.dy-16,34,34)}
 function hitArm(i,dmg){const a=boss.arms&&boss.arms[i];if(!a||a.hp<=0||a.n<30)return;const d=Math.min(dmg,a.hp);a.hp-=d;a.flash=5;boss.hp=Math.max(0,boss.hp-d);boss.flash=3;beep(140,.06,60);
@@ -412,12 +412,16 @@ function worm(b){
   b.x+=Math.max(-3.4,Math.min(3.4,goal-30-b.x));if(Math.floor(prev/11)!==Math.floor(w/11))beep(38+Math.random()*14,.18,28,'square')}
  if(at(45)){const m=nearMark(b.x+30);b.old=m!==undefined&&(Math.abs(m-b.x-30)<60||b.marks.length>=WORM_HOLES);if(b.old)b.x=m-30}
  if(at(70)&&!b.old)b.marks.push(Math.round(b.x+30));
- if(!b.intro)tentacles(b);
+ // second phase: hurt it enough and the tentacles come up, and from then on it comes at you itself
+ if(!b.intro&&!b.arms&&b.hp<=b.max*ANGRY){flash=6;beep(45,1,200,'sawtooth');beep(110,.9,25,'sawtooth')}
+ if(!b.intro&&(b.arms||b.hp<=b.max*ANGRY))tentacles(b);
  b.y=w<70?FLOOR+4:w<92?FLOOR+4-(w-70)/22*100:w<210?FLOOR-96:FLOOR-96+Math.min(1,(w-210)/30)*100;
  if(at(45))beep(45,.5,70,'triangle');
  if(at(70)){beep(60,.6,200,'sawtooth');beep(110,.9,25,'sawtooth');beep(70,.7,30,'square')}
- // no spitting: it rears back, then throws itself at whoever it is after. twice over once it is hurt
- for(const n of strikes(b)){if(at(n)){const d=q.x+9-(b.x+30);b.face=d<0?-1:1;b.reach=Math.round(Math.max(26,Math.min(96,Math.abs(d))));beep(90,.45,200,'sawtooth')}
+ // first it keeps its distance and spits
+ if(!b.arms)for(const n of [125,185])if(at(n)){const hx=b.x+30,hy=b.y+22,a=Math.atan2(q.y+16-hy,q.x+9-hx);shots.push({x:hx,y:hy,vx:Math.cos(a)*1.8,vy:Math.sin(a)*1.8,k:'g',bad:true});beep(150,.2,300,'sawtooth');beep(420,.18,60,'square')}
+ // then it rears back and throws itself at whoever it is after
+ if(b.arms)for(const n of strikes(b)){if(at(n)){const d=q.x+9-(b.x+30);b.face=d<0?-1:1;b.reach=Math.round(Math.max(26,Math.min(96,Math.abs(d))));beep(90,.45,200,'sawtooth')}
   if(at(n+BITE.back)){beep(200,.25,40,'sawtooth');beep(60,.4,25,'square')}if(at(n+BITE.hit))splat(b.x+30+b.face*b.reach,FLOOR-3,10,['#8c6c54','#57505c','#c8b0a0','#38303c'])}
  if(w>=250){b.w=0;b.volley=(b.volley||0)+1}
  const l=lunge(b),bite=l&&l.live;each(()=>{if(b.y<FLOOR-12&&touch(b.x+12,b.y+8,36,88)||bite&&touch(b.x+30+l.dx-15,b.y+24+l.dy-6,30,22))hurt()})}
