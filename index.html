@@ -3370,16 +3370,18 @@ function breakerTalk(cm){if(!breaking())return;const n=t-power,two=S.length>1&&!
 // he does not come through. his arms do, feeling about for you, and then they go back
 const SPOTS=[{x:640,n:1},{x:930,n:1},{x:1440,n:2},{x:1945,n:2},{x:2440,n:2},{x:2965,n:2}],FEEL={crack:55,out:300,end:330};
 // enough rounds into an arm and he snatches it back
-const REPEL=20;let felt=[],stung=[],fled=[];
+const REPEL=20,SPAN=150;let felt=[],stung=[],fled=[];
+// a pair reaches in at each other, a left and a right. a lone one reaches back toward you
+const inward=(i,j)=>SPOTS[i].n>1&&!j?1:-1;
 // where a hand is, from the clock alone, so both devices agree. null until it is through the wall
 function hand(i,j){if(felt[i]==null)return null;const n=t-felt[i]-j*22;if(n<FEEL.crack||n>=FEEL.end)return null;
- const away=fled[i*2+j],k=Math.min(1,(n-FEEL.crack)/18,(FEEL.end-n)/28,away==null?1:1-(t-away)/14);if(k<=0)return null;const x=SPOTS[i].x+j*96,a=(n-FEEL.crack)/27+j*2.1;
+ const away=fled[i*2+j],k=Math.min(1,(n-FEEL.crack)/18,(FEEL.end-n)/28,away==null?1:1-(t-away)/14);if(k<=0)return null;const x=SPOTS[i].x+j*SPAN,d=inward(i,j),a=(n-FEEL.crack)/27+j*2.1;
  // it gropes: up out of the way, then down along the floor, never quite the same place twice
- const tx=x-30+Math.sin(a*.83+i)*44,ty=FLOOR-31+Math.sin(a*1.37+j*3)*21;return{x:x+(tx-x)*k,y:FLOOR-76+(ty-FLOOR+76)*k,ox:x,k,n}}
+ const tx=x+d*(SPOTS[i].n>1?56:42)+Math.sin(a*.83+i)*32,ty=FLOOR-31+Math.sin(a*1.37+j*3)*21;return{x:x+(tx-x)*k,y:FLOOR-76+(ty-FLOOR+76)*k,ox:x,d,k,n}}
 function search(){if(!duct())return;
- SPOTS.forEach((sp,i)=>{if(felt[i]==null){if(state==='play'&&!waking()&&!breaking()&&cam+W-64>=sp.x){felt[i]=t;beep(55,.9,30,'sawtooth')}return}
+ SPOTS.forEach((sp,i)=>{if(felt[i]==null){if(state==='play'&&!waking()&&!breaking()&&cam+W-64>=sp.x+(sp.n>1?120:0)){felt[i]=t;beep(55,.9,30,'sawtooth')}return}
   const n=t-felt[i];if(n<FEEL.crack&&n%14===0)beep(60,.2,30,'square');
-  for(let j=0;j<sp.n;j++){if(n-j*22===FEEL.crack){beep(100,.6,35,'square');boom(sp.x+j*96,FLOOR-76)}
+  for(let j=0;j<sp.n;j++){if(n-j*22===FEEL.crack){beep(100,.6,35,'square');boom(sp.x+j*SPAN,FLOOR-76)}
    const h=hand(i,j);if(!h||h.k<.7)continue;
    const id=i*2+j;if(fled[id]!=null)continue;
    each(()=>{if(touch(h.x-10,h.y-12,20,20))hurt()});
@@ -3394,7 +3396,7 @@ function tear(x,y,k){const P=(q,c)=>poly(q.map(([a,b])=>[x+a*k,y+b*k]),c);
  for(const q of [[[5,-18],[17,-22],[20,-33]],[[23,3],[11,8],[27,14]],[[-7,29],[-9,13],[-17,27]],[[-21,-13],[-8,-11],[-27,-4]],[[-4,-31],[5,-18],[-9,-24]]]){P(q,'#9c98a4');P([q[0],q[2],[(q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2]],'#4c4854')}
  for(const [a,b] of [[-30,-22],[18,-30],[24,18]])for(let j=0;j<3;j++)for(let m=0;m<9;m++)R(x+a+j*5+m*.7|0,y+b+m,2,1,m<2?'#d8d4e0':'#14101a')}
 function armsWorld(cm){if(state==='title')woke=false;if(state==='title'||state==='intro'){under7=null;return}if(!duct())return;
- SPOTS.forEach((sp,i)=>{if(felt[i]==null)return;for(let j=0;j<sp.n;j++){const x=Math.round(sp.x+j*96-cm),n=t-felt[i]-j*22;if(x<-60||x>W+80)continue;
+ SPOTS.forEach((sp,i)=>{if(felt[i]==null)return;for(let j=0;j<sp.n;j++){const x=Math.round(sp.x+j*SPAN-cm),n=t-felt[i]-j*22;if(x<-60||x>W+80)continue;
   if(n<FEEL.crack){const k=Math.max(0,n/FEEL.crack);for(let m=0;m<6;m++){const a=m*1.05;crack(x+Math.cos(a)*16*k|0,FLOOR-80+Math.sin(a)*20*k|0,5+20*k,'#08060a')}
    for(let m=0;m<5;m++)R(x-18+m*9,FLOOR-70+(t*3+m*23)%66,2,3,'#c8b0a0')}
   else tear(x,FLOOR-76,1)}})}
@@ -3412,16 +3414,16 @@ function muscle(x0,y0,x1,y1,prof,seed,pulse){const dx=x1-x0,dy=y1-y0,m=Math.hypo
  for(const v of [[[0,.3+j(1)],[.18,.5+j(2)],[.34,.22+j(3)],[.52,.42+j(4)],[.7,.12+j(5)],[.86,.3],[1,.1]],[[.1,-.45],[.3,-.22+j(6)],[.46,-.5],[.63,-.28+j(7)],[.82,-.45]]]){
   path(v,2.2+pulse,'#3c1458');path(v.map(([u,w])=>[u,w+.08]),.8,'#d0a0d4')}
  for(const b of [[[.34,.22+j(3)],[.4,-.06],[.46,-.02]],[[.52,.42+j(4)],[.6,.72],[.68,.66]],[[.7,.12+j(5)],[.74,-.14],[.82,-.2]],[[.18,.5+j(2)],[.16,.8],[.22,.92]]])path(b,1.1,'#4c1c68')}
-function brawn(ax,ay,bx,by,seed){const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math.min(ay,by)-14,wy=by-9,pulse=Math.max(0,Math.sin(t/7+seed))*.9;
+function brawn(ax,ay,bx,by,seed,d=-1){const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math.min(ay,by)-14,wy=by-9,pulse=Math.max(0,Math.sin(t/7+seed))*.9;
  g.lineCap='round';g.lineJoin='round';
  muscle(ax,ay,ex,ey,[9,12,15.5,14,8],seed,pulse);muscle(ex,ey,bx,wy,[9,13.5,12,8,5.5],seed+3,pulse);
  disc(ex,ey,9,'#0b080e');disc(ex,ey,7.5,'#8c5c8c');disc(ex-1,ey-2,3,'#c498bc');poly([[ex-5,ey-5],[ex+(bx<ax?6:-6),ey-20],[ex+6,ey-4]],'#0b080e');poly([[ex-3,ey-6],[ex+(bx<ax?5:-5),ey-18],[ex+4,ey-5]],'#e0d4bc');
- g.save();g.translate(bx,wy);g.scale(1.1,1.1);g.translate(-bx,-wy);clawTip(bx,by-6);g.restore()}
+ g.save();g.translate(bx,wy);g.scale(d>0?-1.1:1.1,1.1);g.translate(-bx,-wy);clawTip(bx,by-6);g.restore()}
 function armsReach(cm){if(!duct()||state==='title'||state==='intro')return;
  SPOTS.forEach((sp,i)=>{for(let j=0;j<sp.n;j++){const h=hand(i,j);if(!h)continue;const ox=h.ox-cm;if(ox<-90||ox>W+100)continue;
-  g.save();g.globalAlpha=1;brawn(ox,FLOOR-76,h.x-cm,h.y+4,i*5+j*2);g.restore();
+  g.save();g.globalAlpha=1;brawn(ox,FLOOR-76,h.x-cm,h.y+4,i*5+j*2,h.d);g.restore();
   // the near lip of the tear covers the root of the arm
-  poly([[ox+4,FLOOR-94],[ox+18,FLOOR-98],[ox+14,FLOOR-80],[ox+22,FLOOR-70],[ox+10,FLOOR-64],[ox+9,FLOOR-78]],'#4c4854');R(ox+9,FLOOR-94,2,28,'#9c98a4')}})}
+  const e=-h.d,lip=(a,b)=>[ox+a*e,FLOOR+b];poly([lip(4,-94),lip(18,-98),lip(14,-80),lip(22,-70),lip(10,-64),lip(9,-78)],'#4c4854');R(e>0?ox+9:ox-11,FLOOR-94,2,28,'#9c98a4')}})}
 function stalkTalk(cm){if(!duct()||state!=='play')return;if(under7===null)under7=t;const n=t-under7,two=S.length>1&&!S[1].out,x=i=>(cur===i?p:S[i].p).x-cm+9,a=S[0].out?1:0;
  if(!woke&&!boss.on){const both=two&&!S[0].out;for(const [at,who,l] of both?WAKE_TWO:WAKE_ONE){const i=both?who:a;if(n>=at&&n<at+105)says(x(i),96,l,i?'#d83c48':'#3c6cd8')}}
  if(n>=wakeLen()){woke=true}
