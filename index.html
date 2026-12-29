@@ -257,7 +257,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){smashed=0;jam=shaken=0;armedAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){smashed=0;jam=shaken=0;armedAt=null;cutAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -1234,6 +1234,9 @@ function step(){
  // shot them all before they could fire? by the second one's post, the windows open anyway
  if(station()&&armedAt===null&&cam>GUNMEN[1])armedAt=t;
  const upstairs=armedAt!==null&&t-armedAt>=150;
+ // the power fails before the first tall window, once the talk about armed ones is over
+ if(station()&&!sunk&&cutAt===null&&armedAt!==null&&(cam>1640||cam>1450&&(spotted===null||spotted<0||t-spotted>=290))){cutAt=t;beep(220,.5,45);beep(90,.7,30)}
+ if(cutAt!==null&&t-cutAt===ON_AT)beep(1200,.04,900);
  // the ones already walked past while waiting stay shut
  if(upstairs)while(wi<WINDOWS.length&&WINDOWS[wi][0]<cam)wi++;
  if(!over&&station()&&!sunk&&upstairs&&wi<WINDOWS.length&&cam+W+6>=WINDOWS[wi][0]){const [x,k]=WINDOWS[wi++];foes.push({x:x+4,y:WIN_Y+3,win:k,hp:3,wait:20,charge:0,vx:0,flash:0})}
@@ -2076,7 +2079,7 @@ function yardTalk(cam){if(state==='title'){armed=praised=null;briefed=met=false}
  else if(two&&n>205&&n<380)say(1,['"YOUR BUDDY KNEW HIS GUNS.','MAKE EVERY SHOT COUNT."'])}
 // one remark at a time: a new one waits until whoever is talking has finished
 const QUIET=360; // and then six seconds of nothing before the next
-const talking=()=>[[praised,380],[spotted,290],[second,420],[recalled,520],[lobbed,480],[sniped,140],[bombed,140]].some(([v,len])=>v>0&&t>=v&&t-v<len+QUIET);
+const talking=()=>[[praised,380],[spotted,290],[second,420],[recalled,520],[lobbed,480],[sniped,140],[bombed,140],[cutAt===null?0:cutAt,270]].some(([v,len])=>v>0&&t>=v&&t-v<len+QUIET);
 // the first one that shoots at you gets noticed. said once a game, on the move
 let spotted=null;
 function armedTalk(cam){if(state==='title')spotted=null;
@@ -2556,6 +2559,44 @@ function txt(s,y,size,col){g.font='bold '+size+'px monospace';g.textAlign='cente
 // cinema bars for the story moments: they slide in, and slide away when control comes back
 let letter=0;const LETTER=18;
 const cine=()=>state==='exit'||state==='clear'||state==='play'&&!!(cutscene()||caving()||(duct()||lab())&&boss&&boss.on&&boss.dying>0);
+// the power cut upstairs. cutAt is the frame it happened; every gun has a light under the barrel
+let cutAt=null;const ON_AT=44;
+const gloom=()=>{if(cutAt===null||!station()||sunk)return 0;const n=t-cutAt,d=n<6?.6:n<12?.1:n<18?.75:n<26?.2:1;return d*Math.max(0,1-sag/100)};
+let veil=null,cone=null,halo=null;
+function lamps2(){veil=document.createElement('canvas');veil.width=W+16;veil.height=VH+40;
+ // the beam and the glow are painted once and only ever stamped
+ cone=document.createElement('canvas');cone.width=176;cone.height=112;let c=cone.getContext('2d');
+ for(const [spread,far,a] of [[52,176,.35],[40,166,.45],[28,150,.6],[18,128,.7]]){const q=c.createLinearGradient(0,0,far,0);q.addColorStop(0,'rgba(255,255,255,'+a+')');q.addColorStop(.7,'rgba(255,255,255,'+a*.8+')');q.addColorStop(1,'rgba(255,255,255,0)');
+  c.fillStyle=q;c.beginPath();c.moveTo(0,53);c.lineTo(far,56-spread);c.quadraticCurveTo(far+10,56,far,56+spread);c.lineTo(0,59);c.fill()}
+ halo=document.createElement('canvas');halo.width=halo.height=64;c=halo.getContext('2d');const q=c.createRadialGradient(32,32,4,32,32,32);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.55,'rgba(255,255,255,.7)');q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(0,0,64,64)}
+// drawn over the world, under the screen text. x is the screen, y is the world
+function darkness(cm,up){const d=gloom();if(!d)return;if(!veil)lamps2();
+ const c=veil.getContext('2d'),ox=-8,oy=Math.round(vy)-up-16;
+ c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,veil.width,veil.height);
+ c.fillStyle='rgba(3,4,14,.87)';c.fillRect(0,0,veil.width,veil.height);c.translate(-ox,-oy);c.globalCompositeOperation='destination-out';
+ const glow=(x,y,r,a)=>{if(x<-r||x>W+r)return;c.globalAlpha=a;c.drawImage(halo,x-r,y-r,r*2,r*2)};
+ // moonlight through the tall windows, spilling onto the floor
+ for(const [x0] of PANES){const x=x0-cm;if(x>W||x<-PANE_W-30)continue;c.globalAlpha=.55;c.fillStyle='#fff';c.fillRect(x+3,PANE_Y+2,PANE_W-6,PANE_H-4);
+  c.globalAlpha=.22;c.beginPath();c.moveTo(x+4,FLOOR-20);c.lineTo(x+PANE_W-4,FLOOR-20);c.lineTo(x+PANE_W+18,FLOOR+22);c.lineTo(x-26,FLOOR+22);c.fill()}
+ each(()=>{const x=p.x-cm+9,y=p.y+(p.prone?27:14),[ax,ay]=aimVec();glow(x,y,30,.75);
+  if(p.kick>3)glow(x+ax*18,y+ay*18,52,.8);
+  if(t-cutAt<ON_AT)return;c.globalAlpha=1;c.save();c.translate(x+ax*8,y+ay*8);c.rotate(Math.atan2(ay,ax));c.drawImage(cone,0,-56);c.restore()});
+ // anything that burns or flashes lights the room
+ for(const b of blasts)glow(b.x-cm,b.y,70,1-b.n/18);
+ for(const s of shots)if(s.bad)glow(s.x-cm,s.y,s.k==='b'?30:14,.9);else glow(s.x-cm,s.y,11,.55);
+ for(const i of items)glow(i.x-cm+7,i.y+7,18,.8);
+ for(const f of foes){if(f.charge&&(f.gunner||f.win==='s'))glow(f.x-cm+9,f.y+12,18,.6);if(f.flash)glow(f.x-cm+9,f.y+14,22,.7)}
+ g.globalAlpha=d;g.drawImage(veil,ox,oy);
+ // eyes catch what little light there is, so nothing is ever wholly unseen
+ for(const f of foes){const x=f.x-cm,dir=f.vx<0?-1:1;if(x<-20||x>W+4||f.win)continue;
+  const ex=Math.round(f.dog?x+13+dir*11:x+9+dir*3),ey=Math.round(f.dog?f.y+7:f.y+6);
+  g.globalAlpha=d*.45;R(ex-3,ey-1,8,4,'#a01810');g.globalAlpha=d;R(ex-2,ey,2,2,'#ff4828');R(ex+2,ey,2,2,'#ff4828')}
+ g.globalAlpha=1}
+// the lights go, and someone says so
+function darkTalk(cam){if(state!=='play'||cutAt===null||!station()||sunk)return;const n=t-cutAt;if(n>=270)return;
+ const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
+ if(n>=8&&n<120)say(me,['"THE POWER\'S OUT!"']);
+ else if(n>=135)say(two?1:me,two?['"LIGHTS ON.','STAY CLOSE TO ME."']:['"GOOD THING THIS GUN','HAS A LIGHT ON IT."'])}
 function draw(){
  getReady();
  bubbles=[];captions=[];
@@ -2684,6 +2725,7 @@ function draw(){
   if(dropping()&&sag>=100&&sag<LAND)slideScene();
   for(const k of gore)R(k.x-cm,k.y-(k.y<FLOOR?0:1),k.y<FLOOR?k.s:k.s+2,k.y<FLOOR?k.s:2,k.c);
   for(const b of blasts){const r=4+b.n*1.6;g.globalAlpha=1-b.n/18;for(const [rr,col] of [[r,'#e06018'],[r*.65,'#ffe060'],[r*.3,'#fff']])for(let y=-rr|0;y<=rr;y+=2){const w=Math.sqrt(Math.max(0,rr*rr-y*y));R(b.x-cm-w,b.y+y,w*2,2,col)}g.globalAlpha=1}
+  if(state!=='title')darkness(cm,up2);
   g.translate(-sx,Math.round(vy)-sy-up2);
   if(flash){g.globalAlpha=flash/30;R(0,0,W,240,'#fff');g.globalAlpha=1}
   // heard, not shown. watched here so that player two hears it on their own device as well
@@ -2723,7 +2765,7 @@ function draw(){
  if(state==='play'&&grave()&&tremors===1&&tremor&&tremor<85&&!boss.on)says((cur?S[0].p:p).x-cam,96,['"WHAT THE HELL IS THAT?"'],'#3c6cd8');
  digTalk(cam);
  hoodTalk(cam);
- yardTalk(cam);armedTalk(cam);upgradeTalk(cam);retroTalk(cam);nadeTalk(cam);
+ yardTalk(cam);armedTalk(cam);darkTalk(cam);upgradeTalk(cam);retroTalk(cam);nadeTalk(cam);
  wardenTalk(cam);pleadTalk(cam);highTalk(cam);
  if(state==='play'&&station()&&cutscene()&&!briefing()){const n=boss.intro,x=OFFICER()-cam;if(n>TURN+10)says(x,78,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
@@ -2828,7 +2870,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy],dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy],dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -2847,7 +2889,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
  boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16]}:boss;
  lamps=o.l||lamps;layout();op=o.op|0;
- [chips,chipBy]=o.ck||[0,0];[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
+ [chips,chipBy]=o.ck||[0,0];[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
  {const [n,m]=o.cr||[0,0];scan=n;if(!station())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
  for(const e of o.fx)if(e[0]>lastFx){lastFx=e[0];if(e[1]===2)chime();else if(e[1])splat(e[2],e[3],e[4],e[5]===2?['#8c6c54','#57505c','#c8b0a0','#38303c']:e[5]?['#60d830','#2c8c20','#a0f060','#185810']:undefined);else boom(e[2],e[3])}}
 // between host updates, keep things moving the way they were going
