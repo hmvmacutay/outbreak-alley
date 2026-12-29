@@ -763,6 +763,13 @@ function spark(x,y,k,big){sparks=sparks.filter(q=>t-q.at>=0&&t-q.at<SPARK);spark
 // for the host: show it, and pass it on. whose: 1 if player two has already drawn this one on their own screen
 function struck(e,whose){spark(e.x,e.y,e.k,e.big);fx.push([++fxId,6,e.x|0,e.y|0,whose,e.k,+!!e.big])}
 const SPARK=8;
+// where a shot stops dead: the ground, or anything solid that cannot be broken. null while it is still in the air.
+// ledges are left open, and so are sandbags, so that you can still fire from behind them
+function stopsAt(e){if(finale())return null;
+ if(e.y>=FLOOR-1&&!holeAt(e.x))return[e.x,FLOOR-2];
+ for(const [x,w,h] of standing()){if(e.x<x||e.x>=x+w||e.y<FLOOR-h||station()&&crates.some(c=>c.k==='c'&&c.x===x))continue;
+  const side=e.vx>0?x:x+w;return e.y-e.vy<FLOOR-h?[e.x,FLOOR-h]:[side,e.y]}
+ return null}
 function drawSparks(cm){g.lineWidth=.6;g.globalAlpha=.8;for(const q of sparks){const a=t-q.at;if(a<0||a>=SPARK)continue;
   g.strokeStyle=q.k==='S'?'#f02830':q.k==='F'?'#ffa028':q.k==='L'?'#ff5878':'#eaa480';g.beginPath();g.arc(q.x-cm,q.y,q.big?4:2.6,0,6.2832);g.stroke()}
  g.globalAlpha=1}
@@ -1874,7 +1881,7 @@ function step(){
    if(best){s.vx+=(best.x+9-s.x)/bd*.7;s.vy+=(best.y+8-s.y)/bd*.7;const m=Math.hypot(s.vx,s.vy);s.vx*=4/m;s.vy*=4/m}}
   if(s.k==='q'){if(!s.done)rollShot(s);continue}
   fly(s);
-  if(duct()&&!s.done&&gateShot(s)){if(s.done&&!s.bad){struck(s,0);s.life=0}continue}
+  const hits=lockHits;if(duct()&&!s.done&&gateShot(s)){if(!s.bad&&gateDown===null&&lockHits===hits)struck(s,0);continue}
   if(s.bad&&s.k==='g'&&!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;splat(s.x,FLOOR-3,10,['#60d830','#2c8c20','#a0f060','#185810']);continue}
   if(s.k==='G'&&!s.done){each(()=>{if(!s.done&&touch(s.x-7,s.y-7,14,14,2)){s.done=1;hurt()}});
    if(!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;fires.push({x:s.x|0,n:PUDDLE,goo:1});splat(s.x,FLOOR-4,26,['#60d830','#2c8c20','#a0f060','#185810']);beep(120,.25,40,'square')}continue}
@@ -1886,7 +1893,7 @@ function step(){
   if(s.bad){each(()=>{if(!s.done&&touch(s.x-2,s.y-2,4,4,2)){s.done=1;hurt()}});continue}
   if(--s.life<=0){s.done=1;continue}
   const z=s.k==='F'?10:4,at=s.k==='L'?(x,y,w,h)=>along(s,(px,py)=>hit(px-4,py-4,8,8,x,y,w,h)):(x,y,w,h)=>hit(s.x-z/2,s.y-z/2,z,z,x,y,w,h);
-  const strike=e=>{s.seen.push(e);if(!s.pierce)s.done=1;else struck(s,theirs?1:0)};
+  const strike=e=>{s.seen.push(e);if(!s.pierce)s.done=1};
   // over the network the guest decides what their own bullets hit. here they only stop where they appear to land
   const theirs=s.own===1&&s.k!=='H'&&guestLink();
   for(const f of foes)if(!s.done&&f.hp>0&&!shielded(f)&&!s.seen.includes(f)&&at(f.x,f.y,wide(f),tall(f))){if(f.shield>0)s.done=1;strike(f);if(!theirs)hitFoe(f,s.dmg,s.own)}
@@ -1898,6 +1905,7 @@ function step(){
   if(pipesLive())LAMPS.forEach((wx,i)=>{if(!s.done&&wx<CAVE&&inView(wx)&&lamps[i]<=0&&at(wx-9,40,18,FLOOR-40)){s.done=1;if(!theirs)hitPipe(i)}});
   if(!s.done&&grave()&&boss.on&&boss.hp>0&&boss.arms)boss.arms.forEach((a,i)=>{if(!s.done&&a.hp>0&&!s.seen.includes(a)&&armPts(a,Math.min(1,Math.max(0,a.n)/60)).some(([x,y,r])=>y<FLOOR-4&&at(x-r,y-r,r*2,r*2))){strike(a);if(!theirs)hitArm(i,s.dmg)}});
   if(!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!(city()&&boss.reach)&&!s.seen.includes(boss)&&(at(boss.x,boss.y,hood()||grave()?60:48,BT())||grave()&&biting(at))){strike(boss);if(s.k==='L')s.spent=true;if(!theirs)hitBoss(s.dmg,atHeart(s),s.k==='F',s.k==='L')}
+  const w=!s.done&&stopsAt(s);if(w){s.done=1;struck({...s,x:w[0],y:w[1]},theirs?1:0)}
  }
  for(const q of drones)if(q.back&&q.x>cam+W+34)q.x=cam-24;
  drones=drones.filter(q=>!q.done&&q.x<cam+W+34);
@@ -1906,9 +1914,7 @@ function step(){
   let top=h?(h[2]?1e9:FLOOR+20):FLOOR;for(const [x,y,w] of SURF)if(i.x+PICK>x&&i.x<x+w&&feet<=y+.5&&i.vy>0)top=Math.min(top,y);
   if(i.y+PICK>=top&&i.vy>0){i.y=top-PICK;delete i.vy}}
  if(state!=='play')return;
- // spent on something, as opposed to running out of range
- for(const s of shots)if(s.done&&!s.bad&&s.life>0&&s.k!=='q')struck(s,s.own===1&&s.k!=='H'&&guestLink()?1:0);
- shots=shots.filter(s=>{const q=beamTail(s);return !s.done&&q.x>cam-8&&q.x<cam+W+8&&q.y>-8-lift()&&q.y<FLOOR});
+  shots=shots.filter(s=>{const q=beamTail(s);return !s.done&&q.x>cam-8&&q.x<cam+W+8&&q.y>-8-lift()&&q.y<FLOOR});
  for(const f of foes)if(f.win&&f.hp<=0)wreck(f);
  foes=foes.filter(f=>f.hp>0&&(f.hound||f.x>cam-40&&f.x<cam+W+44));birds=birds.filter(v=>!v.done&&v.x>cam-30&&v.x<cam+W+34);
  items=items.filter(i=>{if(i.k!=='C'&&(i.x<cam-16||i.y>FLOOR+40))return false;
@@ -4513,10 +4519,10 @@ let hazCam=0,seq=0,landed=[],ouch=0,ouchAt=0,seenSeq=-1;
 function selfCheck(){if(p.inv||p.dead||caving())return;const dx=ride()?cam-hazCam:0;
  for(const [x,y,w,h,f] of haz){if(f===1&&low()||f===2&&hidden()||!hit(...box(),x+dx,y,w,h))continue;
   if(!ouch||ouch[1]!==p.gen||sent-ouchAt>30){ouch=[++seq,p.gen];ouchAt=sent}return}}
-function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.life--;if(e.life>0&&covered(e.x,e.y)?.k==='c'){e.life=0;spark(e.x,e.y,e.k,e.big)}
+function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.life--;if(covered(e.x,e.y)?.k==='c')e.life=0;
   const z=e.k==='F'?10:4,at=e.k==='L'?(x,y,w,h)=>along(e,(px,py)=>hit(px-4,py-4,8,8,x,y,w,h)):(x,y,w,h)=>hit(e.x-z/2,e.y-z/2,z,z,x,y,w,h);
   const land=(type,id,x,y,w,h)=>{if(e.life<=0||e.seen.includes(type+':'+id)||!at(x,y,w,h))return false;
-   e.seen.push(type+':'+id);landed.push([++seq,type!==4?type:e.k==='L'?atHeart(e)?13:12:atHeart(e)?7:e.k==='F'?8:4,id,e.dmg]);if(landed.length>12)landed.shift();spark(e.x,e.y,e.k,e.big);if(!e.pierce)e.life=0;return true};
+   e.seen.push(type+':'+id);landed.push([++seq,type!==4?type:e.k==='L'?atHeart(e)?13:12:atHeart(e)?7:e.k==='F'?8:4,id,e.dmg]);if(landed.length>12)landed.shift();if(!e.pierce)e.life=0;return true};
   for(const f of foes)if(!shielded(f))land(1,f.id,f.x,f.y,wide(f),tall(f));
   for(const v of birds)land(2,v.id,v.x,v.y,21,12);
   for(const q of drones)land(3,q.id,q.x,q.y,29,18);
@@ -4525,7 +4531,8 @@ function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.li
   for(const r of rigs)if(!r.gone)land(11,r.id,r.x+50,FLOOR-22,12,22);
   for(const r of falls)land(10,r.id,r.x-r.r,r.y-r.r,r.r*2,r.r*2);
   if(grave()&&boss&&boss.on&&boss.hp>0&&boss.arms)boss.arms.forEach((a,i)=>{if(a.hp>0)for(const [x,y,r] of armPts(a,Math.min(1,Math.max(0,a.n)/60)))if(y<FLOOR-4&&land(5,i,x-r,y-r,r*2,r*2))break});
-  if(boss&&boss.on&&boss.hp>0&&!boss.intro&&!(city()&&boss.reach)){const l=grave()&&lunge(boss);if((land(4,0,boss.x,boss.y,hood()||grave()?60:48,BT())||l&&land(4,0,boss.x+30+l.dx-17,boss.y+24+l.dy-16,34,34))&&e.k==='L')e.spent=true}}
+  if(boss&&boss.on&&boss.hp>0&&!boss.intro&&!(city()&&boss.reach)){const l=grave()&&lunge(boss);if((land(4,0,boss.x,boss.y,hood()||grave()?60:48,BT())||l&&land(4,0,boss.x+30+l.dx-17,boss.y+24+l.dy-16,34,34))&&e.k==='L')e.spent=true}
+  const w=e.life>0&&stopsAt(e);if(w){e.life=0;spark(w[0],w[1],e.k,e.big)}}
  myShots=state==='play'?myShots.filter(e=>{const q=beamTail(e);return e.life>0&&q.x>cam-8&&q.x<cam+W+8&&q.y>-8-lift()&&q.y<FLOOR}):[]}
 // the other player is gone: stop where we are, say so, and offer the way back
 const lostBox=document.getElementById('lost');let lost=0,lostWait=0,lostHeld=true;
