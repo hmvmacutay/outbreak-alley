@@ -257,7 +257,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -338,11 +338,12 @@ function casement(x,f,k){const X=Math.round(x),Y=WIN_Y,open=f&&f.charge;
  else R(X+28,Y+22,4,10,skin)}
 function drawCover(c,cm){const x=Math.round(c.x-cm),y=Math.round(c.y),hurtk=1-c.hp/c.max;
  if(c.wait){for(let i=0;i<7;i++){const n=(t*2+i*17)%70;R(x+3+(i*11)%22,30+n,1,3,'#a8a098')}return}
- if(c.k==='w'){const rows=5;for(let j=0;j<rows;j++){const top=j>=3&&hurtk>(j===4?.3:.6);for(let i=0;i<(j&1?2:3);i++){if(top&&(i+j)&1)continue;const a=x+(j&1?5:0)+i*10,b=FLOOR-6-j*6;
-    R(a,b,11,7,'#1c160c');R(a+1,b+1,9,5,(i+j)&1?'#8c7c4c':'#9c8c58');R(a+2,b+1,7,1,'#c8b880')}}
-  if(hurtk>.25)for(let i=0;i<hurtk*9;i++)R(x+(i*13)%28,FLOOR-3-(i*7)%9,2,2,'#c8a868');return}
- R(x,y+2,c.w,c.h-2,'#14141c');R(x+1,y+3,c.w-2,c.h-4,'#6c707c');R(x+3,y,c.w-9,4,'#6c707c');R(x+3,y,c.w-9,1,'#a0a4b0');R(x+2,y+4,6,c.h-7,'#848894');R(x+c.w-7,y+7,6,c.h-8,'#4c505c');R(x+c.w-4,y-3,2,7,'#8c5424');
- for(let i=0;i<hurtk*6;i++){const a=x+4+(i*9)%18,b=y+4+(i*7)%12;R(a,b,1,5,'#14141c');R(a+1,b+4,4,1,'#14141c')}}
+ if(c.k==='w'){sandbags(x);
+  // split bags and spilled sand as it takes fire
+  if(hurtk>.3){R(x+16,FLOOR-BAG_H,12,6,'#1c160c');R(x+17,FLOOR-7,10,2,'#c8a868')}if(hurtk>.6){R(x+4,FLOOR-BAG_H,11,6,'#1c160c');R(x+29,FLOOR-6,10,6,'#1c160c')}
+  if(hurtk>.25)for(let i=0;i<hurtk*14;i++)R(x+(i*13)%46-1,FLOOR-2-(i*7)%3,2,2,'#c8a868');return}
+ R(x,y+2,c.w,c.h-2,'#14141c');R(x+1,y+3,c.w-2,c.h-4,'#6c707c');R(x+3,y,c.w-9,4,'#6c707c');R(x+3,y,c.w-9,1,'#a0a4b0');R(x+2,y+4,6,c.h-7,'#848894');R(x+c.w-7,y+5,6,c.h-6,'#4c505c');R(x+c.w-5,y-2,2,6,'#8c5424');
+ for(let i=0;i<hurtk*6;i++){const a=x+4+(i*9)%22,b=y+3+(i*7)%7;R(a,b,1,4,'#14141c');R(a+1,b+3,4,1,'#14141c')}}
 function planks(x,y){const X=Math.round(x),Y=Math.round(y)-16;
  R(X,Y,18,16,'#14100c');R(X+1,Y+1,16,14,'#9c7448');R(X+1,Y+1,16,2,'#c8a070');for(const k of [5,10])R(X+1,Y+k,16,1,'#54381c');
  for(let k=0;k<12;k++)R(X+3+k,Y+2+k,2,2,'#6c4c30');for(const a of [1,15]){R(X+a,Y+1,2,14,'#6c4c30');R(X+a,Y+3,1,1,'#d8d8e0');R(X+a,Y+12,1,1,'#d8d8e0')}}
@@ -616,8 +617,8 @@ function peek(f){const q=nearest(f.x);if(!q)return;const sniper=f.win==='s',x=f.
   if(f.charge===12&&f.tx!==undefined){const m=Math.hypot(f.tx-x,f.ty-y)||1;shots.push({x,y,vx:(f.tx-x)/m*5,vy:(f.ty-y)/m*5,bad:true});beep(1300,.12,90,'square')}}
  else if(f.charge===30){shots.push({x,y,vx:Math.max(-1.3,Math.min(1.3,(q.x+9-x)/38)),vy:-.4,k:'b',bad:true});beep(500,.2,200,'triangle')}
  if(!f.charge)f.wait=(sniper?110:90)+(Math.random()*60|0)}
-// cover that wears out. 'w' is a chest-high wall of sandbags, 'c' a slab of fallen ceiling
-const wall=x=>({x,y:FLOOR-30,w:30,h:30,hp:26,max:26,k:'w',wait:0,vy:0});
+// cover that wears out, low enough that only someone lying down is behind it. 'w' sandbags, 'c' fallen ceiling
+const wall=x=>({x,y:FLOOR-BAG_H,w:BAG_W,h:BAG_H,hp:14,max:14,k:'w',wait:0,vy:0});
 const covered=(x,y)=>cover.find(c=>!c.wait&&c.hp>0&&x>c.x&&x<c.x+c.w&&y>c.y&&y<c.y+c.h);
 function coverStep(){
  for(const c of cover){if(c.k!=='c')continue;
@@ -655,14 +656,17 @@ function strain(b){b.y=FLOOR-BT();const q=nearest(b.x+24);if(!q)return;const gap
  if(fast&&!b.mad){b.mad=1;b.w=ROAR;b.marks=0;beep(45,1.6,25,'sawtooth');beep(90,1.2,40,'square');flash=8;return}
  if(b.w>=ROAR){if(++b.w>=ROAR+90){b.w=0;b.cool=1;b.volley=2}each(()=>{if(touch(b.x+8,FLOOR-54,32,54))hurt()});return}
  if(!b.w||b.w<24)b.face=+(gap<0);const d=b.face?-1:1;
- if(!b.w){b.marks=0;const far=Math.abs(gap);if(far>130)b.x+=d*(fast?1:.7);else if(far<70)b.x-=d*.5;b.x=Math.max(cam+20,Math.min(END-56,b.x));
+ if(!b.w){b.marks=0;const far=Math.abs(gap);if(far>130)b.x+=d*(fast?1:.7);else if(far<70)b.x-=d*.5;b.x=Math.max(cam+20,Math.min(b.mad?cam+W-112:END-56,b.x));
   if(b.cool)b.cool--;else{b.w=1;b.volley=(b.volley||0)+1;b.marks=+(fast&&b.volley%3===0);beep(90,.5,50,'sawtooth')}}
  else{const n=++b.w-STRAIN.aim,k=b.volley%3,x=b.x+24+d*24,y=FLOOR-26;
   // one: a flat stream. two: walked down onto wherever you are. three: sprayed every which way
   if(b.marks){// into the ceiling, and some of the ceiling comes down
    if(n>=0&&n<=48&&n%6===0){shots.push({x:b.x+24+d*8,y:FLOOR-66,vx:d*(.4+Math.random()),vy:-6,bad:true});beep(700,.06,110,'square')}
-   if((n===6||n===30)&&cover.filter(c=>c.k==='c').length<3){let cx=0;for(let i=0;i<8;i++){cx=Math.round(Math.max(cam+12,Math.min(b.x-40,q.x+(Math.random()-.5)*110)));if(!cover.some(c=>Math.abs(c.x-cx)<34))break;cx=0}
-    if(cx)cover.push({x:cx,y:28,w:26,h:22,hp:6,max:6,k:'c',wait:34,vy:0})}}
+   if((n===6||n===30)&&cover.filter(c=>c.k==='c').length<3){
+    // one side of him, then the other
+    const right=(b.drops=(b.drops||0)+1)&1,lo=right?b.x+50:cam+12,hi=right?cam+W-32:b.x-34;let cx=0;
+    for(let i=0;i<12&&hi>=lo;i++){const v=Math.round(right?lo+Math.random()*(hi-lo):Math.max(lo,Math.min(hi,q.x+(Math.random()-.5)*130)));if(!cover.some(c=>c.k==='c'&&v<c.x+c.w+6&&v+30>c.x-6)){cx=v;break}}
+    if(cx)cover.push({x:cx,y:28,w:30,h:14,hp:6,max:6,k:'c',wait:34,vy:0})}}
   else if(n>=0&&n<=48){const fire=vy=>shots.push({x,y,vx:d*3,vy,bad:true});
    if(k===1){if(n%6===0){fire(0);beep(700,.06,110,'square')}}
    else if(k===2){if(n%7===0){fire(Math.max(0,Math.min(1.6,(q.y+(q.prone?27:16)-y)*3/Math.max(30,Math.abs(q.x+9-x)))));beep(650,.06,100,'square')}}
@@ -703,7 +707,7 @@ function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;b.vx=1;b.w++;
 function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,w:0,x:cam-24,stag:45});
  flash=6;beep(70,1,200,'sawtooth');beep(45,.8,30,'square');for(let i=0;i<5;i++)boom(cam+8+i*7,FLOOR-20-i*19)}}
 // how each boss makes an entrance. intro counts down, and nothing can hurt either side until it is over
-function arrive(){const b=boss;b.on=true;if(bay()){Object.assign(b,{x:-999,w:150,hp:HOLD,max:HOLD});flash=8;beep(880,.5,440,'square');beep(660,1.4,330,'sawtooth')}if(duct()||lab()){b.intro=lab()?LAST.len:AGAIN.len;b.y=-300;foes=[];shots=[]}if(hood()){b.intro=SMASH.len;b.x=END-106;b.y=FLOOR-96;b.sx=b.x;foes=[];shots=[];birds=[]}else if(grave()){b.intro=FOUND.len;b.x=END-150;b.y=FLOOR+4;foes=[];shots=[];birds=[]}else if(station()){b.intro=CUT;b.x=OFFICER()-24;b.y=FLOOR-BT();b.face=1;b.mad=0;cover=[wall(END-286),wall(END-204)];b.vx=-1;b.w=0;foes=[];shots=[];birds=[]}}
+function arrive(){const b=boss;b.on=true;if(bay()){Object.assign(b,{x:-999,w:150,hp:HOLD,max:HOLD});flash=8;beep(880,.5,440,'square');beep(660,1.4,330,'sawtooth')}if(duct()||lab()){b.intro=lab()?LAST.len:AGAIN.len;b.y=-300;foes=[];shots=[]}if(hood()){b.intro=SMASH.len;b.x=END-106;b.y=FLOOR-96;b.sx=b.x;foes=[];shots=[];birds=[]}else if(grave()){b.intro=FOUND.len;b.x=END-150;b.y=FLOOR+4;foes=[];shots=[];birds=[]}else if(station()){b.intro=CUT;b.x=OFFICER()-24;b.y=FLOOR-BT();b.face=1;b.mad=0;b.vx=-1;b.w=0;foes=[];shots=[];birds=[]}}
 // he batters the cemetery gate from behind, bursts through it and leaps to the middle of the screen
 // frames count down: rams until smash, a roar until leap, airborne until land, then he squares up
 const SMASH={len:290,smash:180,leap:130,land:80};
@@ -1083,7 +1087,7 @@ function step(){
   if(s.k==='n'){if(!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;burst(s.x)}continue}
   if(s.k==='b'&&!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;fires.push({x:s.x,n:100});boom(s.x,FLOOR-5);beep(100,.35,40,'sawtooth');continue}
   // cover takes the hit, whoever fired it. sandbag walls only give way to incoming fire
-  if(!s.done&&cover.length){const c=covered(s.x,s.y);if(c){s.done=1;if(s.bad||c.k==='c'){c.hp-=s.bad?1:s.dmg||1;if(c.hp<=0){boom(c.x+c.w/2,c.y+c.h/2);beep(90,.3,40,'sawtooth')}}splat(s.x,s.y,4,['#c8b880','#8c8c94','#5c5030']);continue}}
+  if(!s.done&&cover.length){const c=covered(s.x,s.y);if(c&&(s.bad||c.k==='c')){s.done=1;if(s.bad||c.k==='c'){c.hp-=s.bad?1:s.dmg||1;if(c.hp<=0){boom(c.x+c.w/2,c.y+c.h/2);beep(90,.3,40,'sawtooth')}}splat(s.x,s.y,4,['#c8b880','#8c8c94','#5c5030']);continue}}
   if(s.bad&&!s.done&&s.k!=='g'&&s.k!=='b'&&(bagged(s.x,s.y)||station()&&s.y>FLOOR-3)){s.done=1;splat(s.x,s.y,5,['#c8b880','#8c7c4c','#5c5030']);continue}
   if(s.bad){each(()=>{if(!s.done&&touch(s.x-2,s.y-2,4,4,2)){s.done=1;hurt()}});continue}
   if(--s.life<=0){s.done=1;continue}
@@ -2620,7 +2624,7 @@ let hazCam=0,seq=0,landed=[],ouch=0,ouchAt=0,seenSeq=-1;
 function selfCheck(){if(p.inv||p.dead||caving())return;const dx=ride()?cam-hazCam:0;
  for(const [x,y,w,h,f] of haz){if(f===1&&low()||f===2&&hidden()||!hit(...box(),x+dx,y,w,h))continue;
   if(!ouch||ouch[1]!==p.gen||sent-ouchAt>30){ouch=[++seq,p.gen];ouchAt=sent}return}}
-function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.life--;if(covered(e.x,e.y))e.life=0;
+function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.life--;if(covered(e.x,e.y)?.k==='c')e.life=0;
   const z=e.k==='F'?10:4,at=e.k==='L'?(x,y,w,h)=>along(e,(px,py)=>hit(px-4,py-4,8,8,x,y,w,h)):(x,y,w,h)=>hit(e.x-z/2,e.y-z/2,z,z,x,y,w,h);
   const land=(type,id,x,y,w,h)=>{if(e.life<=0||e.seen.includes(type+':'+id)||!at(x,y,w,h))return false;
    e.seen.push(type+':'+id);landed.push([++seq,type,id,e.dmg]);if(landed.length>12)landed.shift();if(!e.pierce)e.life=0;return true};
