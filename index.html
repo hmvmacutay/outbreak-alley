@@ -712,7 +712,7 @@ const SUPPLY=30*60;let supplyN=0;
 const laserDue=()=>lab()&&healAt!==null&&t-healAt>=HEAL.drop&&boss.on&&boss.hp>0&&!boss.dying&&!boss.gone;
 function supply(){if(!laserDue()||cutscene())return;
  if(++supplyN>=SUPPLY){supplyN=0;sendDrones(false)}}
-const HEAL={up:150,drop:240,max:650},healing=()=>lab()&&healAt!==null&&t-healAt<HEAL.drop;
+const HEAL={up:150,drop:240,max:900},healing=()=>lab()&&healAt!==null&&t-healAt<HEAL.drop;
 function healStep(){if(!lab()||state!=='play'||healAt===null||!boss.on||boss.hp<=0)return;const n=t-healAt,b=boss;
  if(n<=HEAL.up){b.hp=Math.min(b.max,BOSS_HP[7]/2+n*(b.max-BOSS_HP[7]/2)/HEAL.up);if(n%8===0){splat(b.x+4+Math.random()*44,b.y+10+Math.random()*70,9,['#60d830','#2c8c20','#a0f060','#185810']);beep(120+n*3,.14,300+n*4,'sawtooth')}}
  if(n===HEAL.up){flash=8;beep(880,.6,440,'square')}
