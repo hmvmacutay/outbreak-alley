@@ -1007,7 +1007,7 @@ function drawWarden(b,cm){if(station())return drawStrain(b,cm);
  // knocked flat on his back, with one last twitch
  if(down){const k=Math.min(1,b.dying/26);g.translate(b.x-cm+24,FLOOR-k*10);g.rotate((d?1:-1)*k*k*1.25);g.translate(-(b.x-cm+24),-FLOOR)}
  if(form===3){const fx0=b.x-cm+24,fy=b.y+96;g.translate(fx0,fy);g.scale(1.16,1.16);g.translate(-fx0,-fy)}
- if(form<2){const fx0=b.x-cm+24,fy=b.y+96;g.translate(fx0,fy);g.scale(1.12,1.12);g.translate(-fx0,-fy)}
+ if(form<2){const fx0=b.x-cm+24,fy=b.y+96;g.translate(fx0,fy);g.scale(.9,.9);g.translate(-fx0,-fy)}
  blit('w'+form+(down?0:pose),280,240,s=>paintForm(s,form,down?0:pose,m),b.x-cm+24+jx,b.y+97,d,fl);
  g.restore()}
 // what is left of him in the lab: hips and legs, and the rest of him all over the room
@@ -1837,14 +1837,23 @@ function paintWarden(S,pose,mut){S.soft=true;const cx=140,gy=238,step=pose===1?2
  bleed(S,fi[0]+8,fi[1]+2,17,7);
  ragged(S,cx+34,gy-140,24,20,'#c0606c');boil(40,-148,6);boil(26,-138,4);S.poly([[cx+30,gy-152],[cx+40,gy-172],[cx+43,gy-151]],'#d8ccb0');bleed(S,cx+36,gy-136,11,4)}
 function paintForm(S,form,pose,mut){if(form<2)return paintSecond(S,pose);paintWarden(S,pose,mut);if(form>1)paintGrown(S,form,pose)}
+// a hand stretched into a claw: broad knuckled palm, three jointed fingers and a thumb, hooked talons, veins standing up
+function claw(S,x,y,aim,k,skin,bone){const at=(o,a,d)=>[o[0]+Math.cos(a)*d*k,o[1]+Math.sin(a)*d*k],palm=[x,y],dim=mix(skin,'#201028',.22),nail=mix(bone,'#54381c',.45);
+ S.ell(x,y,14*k,13*k,skin);
+ const digit=(spread,root,l1,l2,w,col)=>{const a=aim+spread,p0=at(palm,a,root),p1=at(p0,a-.12,l1),p2=at(p1,a+.5,l2);
+  S.cap(...p0,w*k,...p1,w*.72*k,col);S.cap(...p1,w*.72*k,...p2,w*.55*k,col);S.ell(...p1,w*.86*k,w*.86*k,col);
+  // the talon: thick at the root, hooking over to a point
+  const c1=at(p2,a+.75,8),tip=at(c1,a+1.55,9);S.cap(...p2,w*.5*k,...c1,2.4*k,nail);S.cap(...c1,2.4*k,...tip,.5*k,bone);
+  S.line(...p0,...p1,'#5c3c70',1.2);S.line(...at(p0,a+1.4,2),...at(p1,a+1.4,1.5),mix(col,'#f0d0e8',.3),1.4)};
+ digit(-1.25,8,11,9,5,dim);digit(-.48,10,15,12,5.6,skin);digit(.06,11,17,13,5.8,skin);digit(.62,10,13,11,5.2,dim);
+ for(const d of [-.48,.06,.62]){const q=at(palm,aim+d,11);S.line(x-Math.cos(aim)*13*k,y-Math.sin(aim)*13*k,...q,'#5c3c70',1.4)}}
 // the second mutation is the Stage 3 Warden gone further: the same purple skin, veins and blue uniform, far bulkier,
 // his capped head sunk into his own chest and a new one pushing out of the shoulders. pose follows the attack arm
 function paintSecond(S,pose){S.soft=true;const cx=140,gy=238,walk=pose<2,bob=walk&&pose===1?3:0,
   skin='#9a729c',pale='#b494b4',shade='#7c547c',shirt='#2c4488',dark='#1c2c5c',pants='#283050',far=mix(skin,'#201028',.3),bone='#e0d4bc',hy=gy-78+bob,
   P=(x,y)=>[cx+x,gy+y+bob];
  // the far arm, swollen to match
- S.cap(...P(-34,-140),21,...P(-64,-104),16,far);S.cap(...P(-64,-104),16,...P(-58,-58),15,far);S.ell(...P(-56,-48),18,17,far);
- for(let i=0;i<4;i++)S.poly([P(-70+i*9,-38),P(-68+i*9,-22),P(-62+i*9,-38)],bone);
+ S.cap(...P(-34,-140),21,...P(-64,-104),16,far);S.cap(...P(-64,-104),16,...P(-58,-58),15,far);claw(S,...P(-58,-54),1.75,.8,far,mix(bone,'#201028',.25));
  leg(S,cx-18,hy,walk?pose?-.22:.26:-.24,.14,mix(pants,'#100818',.3),'#181418',15,38);leg(S,cx+18,hy,walk?pose?.24:-.16:.28,.14,pants,'#201c20',15,38);
  // thighs that have split the trousers
  S.ell(cx-24,gy-58,9,14,far);S.ell(cx+28,gy-56,8,13,skin);
@@ -1858,31 +1867,43 @@ function paintSecond(S,pose){S.soft=true;const cx=140,gy=238,walk=pose<2,bob=wal
  S.poly([P(-20,-92),P(-6,-100),P(2,-86),P(14,-96),P(24,-78),P(-24,-78)],dark);
  S.ell(...P(-34,-126),6,7.5,'#f0c030');S.dot(...P(-36,-129),'#fff0a0',3,3);
  S.cap(...P(-24,-79),6,...P(24,-79),6,'#181418');S.dot(cx-5,gy-83+bob,'#f0c030',9,8);S.dot(cx-24,gy-81+bob,'#3c465c',10,12);
- wound(S,cx-4,gy-106+bob,13,11,true);
  // the old head, swallowed to the cheek. the cap is still on it. a dark torn rim and a paler face set it apart
- {const x=cx-8,y=gy-130+bob;S.ell(x+1,y,21,22,'#3c1838');S.ell(x,y-1,16,17,'#d8c0d0');
+ {const x=cx-25,y=gy-156+bob;S.ell(x+1,y,21,22,'#3c1838');S.ell(x,y-1,16,17,'#d8c0d0');
   S.poly([[x-18,y-8],[x-11,y-24],[x+14,y-24],[x+20,y-9]],'#10182c');S.poly([[x-15,y-10],[x-10,y-21],[x+12,y-21],[x+16,y-10]],'#2c4488');S.cap(x-16,y-9,3,x+24,y-8,2.4,'#141820');S.dot(x,y-20,'#f0c030',8,7);
   S.ell(x-4,y-1,5,4,'#20081c');S.ell(x+9,y-1,4.5,4,'#20081c');S.dot(x-5,y-2,'#f4f0f4',3,3);S.dot(x+8,y-2,'#f4f0f4',3,3);S.line(x-9,y-7,x+14,y-5,'#4c2830',2);
   S.line(x+2,y+1,x+4,y+7,'#6c3850',2);S.poly([[x-7,y+9],[x+11,y+9],[x+7,y+15],[x-3,y+15]],'#3c0c14');for(let i=0;i<5;i++)S.dot(x-6+i*4,y+9,bone,2,2.5);
   // flesh closing over the chin and one cheek
-  S.ell(x-15,y+10,9,11,skin);S.ell(x+2,y+20,21,8,shade);S.ell(x+18,y+9,7,11,skin);S.line(x-14,y+4,x-4,y+10,pale,2.5);S.line(x+17,y+2,x+8,y+11,pale,2.5)}
+  S.ell(x-15,y+10,9,11,skin);S.ell(x+2,y+19,20,7,shade);S.line(x-14,y+4,x-4,y+10,pale,2.5);S.line(x+17,y+2,x+8,y+11,pale,2.5)}
+ // the heart, grown too big for the ribs and pushed out through them. it swells with each step
+ {const x=cx+4,y=gy-116+bob,k=walk&&pose===1?1.09:1,E=(dx,dy,rx,ry,c)=>S.ell(x+dx*k,y+dy*k,rx*k,ry*k,c),
+   V=(q,w,c)=>{for(let i=1;i<q.length;i++)S.cap(x+q[i-1][0]*k,y+q[i-1][1]*k,w,x+q[i][0]*k,y+q[i][1]*k,w*.8,c)};
+  ragged(S,x,y+1,33,35,'#3c0818');
+  // the great vessels arching out of the top and back into him
+  V([[-4,-20],[-6,-34],[8,-40],[20,-28]],6,'#a82838');V([[8,-20],[12,-32],[30,-30]],4.5,'#5c3c80');V([[-14,-18],[-22,-32],[-34,-30]],4,'#5c3c80');
+  E(-8,-10,17,16,'#8c1424');E(10,-6,18,19,'#a81c2c');E(2,8,19,18,'#b42430');S.poly([[x-18*k,y+6*k],[x+22*k,y+4*k],[x-2*k,y+34*k]],'#a81c2c');
+  E(10,-10,8,9,'#d84850');E(12,-13,3,4,'#f89890');
+  // the vessels that feed it, running down over the muscle
+  V([[-2,-22],[2,-6],[-4,8],[0,22],[-2,30]],2,'#5c2c70');V([[2,-6],[14,4],[18,16]],1.4,'#5c2c70');V([[-4,8],[-14,12],[-16,20]],1.3,'#5c2c70');V([[-10,-18],[-16,-4],[-12,4]],1.3,'#e86868');
+  // snapped ribs curling round it
+  for(let i=0;i<3;i++){const ry=y-10+i*13;S.cap(x-34,ry+2,3.4,x-22,ry-2,2,bone);S.cap(x-22,ry-2,2,x-15,ry+4,.8,bone);S.cap(x+35,ry+2,3.4,x+25,ry-2,2,bone);S.cap(x+25,ry-2,2,x+18,ry+4,.8,bone)}
+  bleed(S,x-6,y+28*k,10,8)}
  // the new head, tearing up out of the hump, red-eyed like the first
  {const x=cx+2+(walk&&pose===1?2:0),y=gy-187+bob;ragged(S,cx-8,gy-161+bob,22,10,'#6c2838');S.cap(cx-9,gy-160+bob,13,x-2,y+9,9,shade);S.ell(x,y,14,14.5,skin);S.ell(x-4,y-7,7,5,pale);
   S.dot(x+4,y-3,'#ff3020',5,4);S.dot(x+11,y-3,'#ff3020',3,4);S.line(x+1,y-6,x+14,y-4,'#4c2830',2);S.poly([[x,y+4],[x+16,y+3],[x+12,y+13],[x+4,y+12]],'#3c0c14');
   for(const a of [2,6,10,13]){S.dot(x+a,y+4,'#e8e0c0',2,3);S.dot(x+a,y+9,'#e8e0c0',1.5,2)}
   S.line(x-9,y+3,x-3,y+13,'#6c3850',1.6);S.line(x-12,y+10,cx-24,gy-158+bob,pale,2);S.line(x+10,y+13,cx+20,gy-152+bob,pale,2)}
  // the near arm: resting, drawn back, thrown, raised, slammed. his gun has grown into the forearm
- const A=[[[62,-104],[62,-60]],[[62,-104],[62,-60]],[[12,-118],[-34,-142]],[[78,-100],[118,-92]],[[62,-176],[42,-214]],[[68,-96],[62,-42]]][pose],sh=P(34,-142),el=P(...A[0]),fi=P(...A[1]),
-  mid=(a,c,k)=>[a[0]+(c[0]-a[0])*k,a[1]+(c[1]-a[1])*k],g1=mid(el,fi,.35),g2=[fi[0]+(fi[0]-el[0])*.55,fi[1]+(fi[1]-el[1])*.55];
- S.cap(...g1,6,...g2,4,'#282830');S.cap(...mid(g1,g2,.7),3,...g2,2.4,'#70747c');
+ const A=[[[62,-104],[64,-64]],[[62,-104],[64,-64]],[[16,-112],[-26,-134]],[[62,-102],[86,-94]],[[64,-168],[48,-190]],[[68,-96],[64,-52]]][pose],sh=P(34,-142),el=P(...A[0]),fi=P(...A[1]),
+  mid=(a,c,k)=>[a[0]+(c[0]-a[0])*k,a[1]+(c[1]-a[1])*k],g1=mid(el,fi,.3),aim=Math.atan2(fi[1]-el[1],fi[0]-el[0]),g2=[g1[0]+Math.cos(aim-.55)*34,g1[1]+Math.sin(aim-.55)*34];
+ S.cap(...g1,6,...g2,4,'#282830');S.cap(...mid(g1,g2,.6),3,...g2,2.4,'#70747c');
  S.cap(...sh,23,...el,17,skin);S.cap(...el,17,...fi,15,skin);S.ell(...sh,25,21,skin);S.ell(...mid(sh,el,.55),21,19,skin);S.ell(sh[0]-4,sh[1]-7,13,9,pale);
  S.cap(sh[0]-14,sh[1]-10,11,sh[0]+8,sh[1]-16,8,shirt);
- S.ell(...fi,20,18,skin);for(let i=0;i<4;i++)S.ell(fi[0]-9+i*7,fi[1]+10,5,5.5,shade);
+ claw(S,...fi,aim,1.2,skin,bone);
  // veins everywhere, standing proud
  veins(S,[[[sh[0]-8,sh[1]+4],[sh[0]+6,sh[1]+12],mid(sh,el,.6),el,[el[0]+4,el[1]+10],mid(el,fi,.65),fi],[mid(sh,el,.4),[el[0]-9,el[1]-4],[el[0]-6,el[1]+12]],
-  [P(-22,-154),P(-12,-140),P(-20,-126),P(-8,-114),P(-12,-96)],[P(4,-158),P(2,-146),P(-6,-138)],[P(34,-120),P(20,-112),P(24,-98),P(12,-90)],
+  [P(-30,-132),P(-34,-116),P(-28,-102),P(-22,-90)],[P(40,-126),P(38,-108),P(26,-94),P(14,-86)],
   [P(-40,-142),P(-56,-120),P(-60,-104),P(-54,-78),P(-58,-58)],[P(-4,-164),P(0,-174),P(-4,-182)]]);
- bleed(S,cx-4,gy-98+bob,9,7);bleed(S,cx-6,gy-160+bob,12,6);bleed(S,cx+22,gy-120+bob,7,5)}
+ bleed(S,cx-6,gy-160+bob,12,6);bleed(S,cx+22,gy-120+bob,7,5)}
 // W300 H116: the Warden flat on his back, out cold. head to the right, face to the sky
 function paintFallen(S,form){S.soft=true;const gy=108,m=form>0,two=form===1,flesh=two?'#9a729c':'#b08890',raw='#a8323c',cloth=two?'#2c4488':'#3c4438',torn=two?'#1c2c5c':'#2c322c',far=mix(flesh,'#301020',.35),bone='#d8ccb0',
   boil=(x,y,r)=>{S.ell(x,y,r,r*.9,'#c85c70');S.ell(x-1,y-1,r*.45,r*.4,'#e8d488')},claw=(x,y,dx,dy)=>S.poly([[x,y-3],[x+dx,y+dy],[x,y+3]],bone);
