@@ -104,13 +104,13 @@ const theme=()=>(stage-1)%8,bay=()=>theme()===5,duct=()=>theme()===6,lab=()=>the
 let riding=false,owed=0,topside=false; // topside: stage 4 has come up onto the highway
 const PICK=17,ITEM_LIFE=600,ITEM_WARN=420; // frames after landing: gone at 10s, blinking for the last 3
 const SINK=[];
-const YARD=[[[340,18,20],[620,32,18],[1000,18,28],[1440,26,22],[2700,34,18],[3230,34,18]],
+const YARD=[[[340,18,20],[620,32,18],[1000,18,28],[1440,26,22],[1980,26,22],[2420,18,28],[3500,34,18],[4030,34,18],[4620,34,18]],
  SINK, // nothing has given way yet: the tremors open them as you go
- [[250,156,72],[456,152,148],[716,156,68],[1076,154,140],[1232,118,68],[1600,156,156],[1840,152,82],[2600,156,72],[2840,152,140],[3090,156,72],[3350,152,80]]];
+ [[250,156,72],[456,152,148],[716,156,68],[1076,154,140],[1232,118,68],[1600,156,156],[1840,152,82],[2120,156,72],[2310,152,140],[2650,150,76],[3400,156,72],[3640,152,140],[3890,156,72],[4150,152,80],[4340,156,72],[4560,152,140],[4820,156,72]]];
 // the cemetery in three parts: the grounds, the catacombs the worm drops you into, and the station garden.
 // the camera stops at each join, and the screen goes dark while you are carried across
-const DIG=1800,CATA=2300,CATA_END=3500,STAIRS=3730,GARDEN=3900,PITS=[[2770,32,1],[2990,32,0],[3180,30,1],[3450,32,1]];
-const RISE=[[2560,2595],[2690,2815],[2945,3045],[3120,3215],[3290,3400],[3540,3600]],RISING=46;
+const DIG=2600,CATA=3100,CATA_END=4980,STAIRS=5210,GARDEN=5380,PITS=[[3570,32,1],[3790,32,0],[3980,30,1],[4250,32,1],[4500,32,1],[4710,30,0],[4940,32,1]];
+const RISE=[[3360,3395],[3490,3615],[3745,3845],[3920,4015],[4090,4200],[4340,4400],[4560,4660],[4790,4880],[5030,5120]],RISING=46;
 const FALL=110,UNDER=170,TALKED=470,UP=1000,TOP=1090,OUT=TOP+425;
 // the rusted ladder below, and the hatch it comes up through
 const LADDER=STAIRS+40,HATCH=GARDEN+50;
@@ -175,7 +175,7 @@ let blocks=YARD[0],holes=YARD[1],plats=YARD[2],SURF=[],lamps=[];
 let crushed=0,scars=[],lurk=0,walkFrom=0,mounted=0; // mounted: one bit per player on a bike
 const farewell=()=>road()&&!riding&&boss&&boss.on&&boss.hp<=0,bikeAt=i=>cam+W-58-i*48;
 const standing=()=>road()&&!riding?blocks.filter((e,i)=>!(crushed>>i&1)):station()?blocks.filter(([x])=>!crates.some(c=>c.k==='c'&&c.open&&c.x===x)):blocks;
-function layout(){END=ride()?1e6:station()?SPLIT+1500:road()?520:city()?4140+STRETCH:bay()?3600:lab()?4760:duct()?3400:grave()?4800:3800;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;
+function layout(){END=ride()?1e6:station()?SPLIT+1500:road()?520:city()?4140+STRETCH:bay()?3600:lab()?4760:duct()?3400:grave()?6280:3800;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;
  SURF=[...plats,...standing().map(([x,w,h])=>[x,FLOOR-h,w]),...climb?[...LEDGES,TOP_FLOOR]:[]]}
 const wide=f=>f.rider?30:f.win?28:f.hound?70:f.dog?26:f.big?26:f.crawl?24:18,tall=f=>f.win?28:f.hound?44:f.dog?21:f.big?46:f.crawl?15:33,worth=f=>f.rider?500:f.win?400:f.hound?5000:f.gunner?400:f.dog?250:f.big?500:f.swat?600:f.crawl?300:200;
 const lean=n=>Math.min(1,Math.pow(Math.max(0,n-30)/26,2))*Math.PI/2;
@@ -2833,7 +2833,7 @@ function catacombs(cm){
    for(const x of [LADDER-11,LADDER+8]){R(x,0,3,FLOOR,'#8c5424');R(x,0,1,FLOOR,'#c07838')}
    for(let y=6;y<FLOOR-4;y+=11){R(LADDER-11,y,22,3,'#6c3c1c');R(LADDER-11,y,22,1,'#b0703c')}},0,d)});
  // torches, flickering
- for(let x=2360;x<3720;x+=190){const sx=x-cm+40;if(sx<-30||sx>W+30)continue;const f=(t>>2)%3;R(sx,128,3,16,'#4c3424');g.globalAlpha=.16;disc(sx+1,124,24+f*2,'#f0a030');g.globalAlpha=1;R(sx-2,118+f,7,10-f,'#f07820');R(sx-1,120,4,6,'#ffe060')}
+ for(let x=CATA+60;x<STAIRS-10;x+=190){const sx=x-cm+40;if(sx<-30||sx>W+30)continue;const f=(t>>2)%3;R(sx,128,3,16,'#4c3424');g.globalAlpha=.16;disc(sx+1,124,24+f*2,'#f0a030');g.globalAlpha=1;R(sx-2,118+f,7,10-f,'#f07820');R(sx-1,120,4,6,'#ffe060')}
  ruin(cm)}
 // the garden in front of the station
 function garden(n){
