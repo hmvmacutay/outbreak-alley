@@ -16,8 +16,9 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:bold 13px ui-monospace,Menlo,monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #app{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 canvas{width:min(100%,640px);aspect-ratio:320/192;image-rendering:pixelated;background:#0c0a1c;border:4px solid var(--shell)}
-#pause{position:fixed;z-index:3;top:calc(8px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:52px;height:44px;font-size:18px;opacity:.75}
-#pad{width:calc(100% + 16px);max-width:540px;display:flex;justify-content:space-between;align-items:center}
+/* start sits between the two pads. upright phones have no room in the row, so it drops just under it */
+#pause{position:absolute;z-index:3;left:50%;top:calc(100% + 40px);transform:translateX(-50%);width:84px;height:36px;font-size:13px;border-radius:18px;opacity:.75;pointer-events:auto}
+#pad{position:relative;width:calc(100% + 16px);max-width:540px;display:flex;justify-content:space-between;align-items:center}
 .row{display:flex;gap:8px;align-items:flex-end}
 button{font:inherit;font-size:22px;color:var(--ink);background:var(--shell);border:0;width:60px;height:60px;border-radius:12px;box-shadow:0 5px 0 #000;touch-action:none}
 #a,#b{border-radius:50%;background:var(--red);width:var(--btn);height:var(--btn);font-size:28px;pointer-events:none}
@@ -50,6 +51,7 @@ body.gp #d,body.gp #ab{visibility:hidden}
   width:min(100vw,calc(100vh * 5 / 3));width:min(100vw,calc(100dvh * 5 / 3))}
  #pad{position:fixed;left:0;right:0;width:auto;bottom:max(12px,4vh);max-width:none;box-sizing:border-box;padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));pointer-events:none}
  #d,#ab{pointer-events:auto;opacity:.5}
+ #pause{position:static;transform:none;align-self:flex-end;margin-bottom:6px;opacity:.55}
  small{display:none}
  /* sized from the screen height, so the pads stay thumb-sized on any phone or tablet */
  :root{--cell:clamp(52px,20vh,104px);--btn:clamp(76px,28vh,150px)}}
@@ -67,7 +69,6 @@ body.gp #d,body.gp #ab{visibility:hidden}
 
 <div id="app">
 <canvas id="c" width="640" height="384" aria-label="Game screen"></canvas>
-<button id="pause" aria-label="Pause" hidden>II</button>
 <button id="dbgbtn" aria-label="Debug menu" hidden>⚙</button>
 <div id="lost" role="alertdialog" aria-modal="true" aria-labelledby="losth" hidden><div>
  <h2 id="losth">Player disconnected</h2>
@@ -89,6 +90,7 @@ body.gp #d,body.gp #ab{visibility:hidden}
 </div></div>
 <div id="pad">
  <div id="d" role="group" aria-label="Direction pad"><i class="u">▲</i><i class="l">◀</i><i class="m"></i><i class="r">▶</i><i class="dn">▼</i></div>
+ <button id="pause" aria-label="Pause" hidden>START</button>
  <div class="row" id="ab"><button id="b" aria-label="Shoot">B</button><button id="a" aria-label="Jump" style="margin-bottom:34px">A</button></div>
 </div>
 <small>Turn sideways for full screen</small>
@@ -2814,7 +2816,7 @@ function draw(){
  speak();
  if(state==='clear'){g.globalAlpha=Math.min(1,ph/45);R(0,0,W,300,'#000');g.globalAlpha=1}
  if(state==='ending')ending(ph);
- if(state==='pause'){R(0,0,W,300,'rgba(0,0,0,.65)');txt('PAUSED',112,26);txt(role==='guest'?'Player 1 paused the game':'Tap ▶ or press A to resume',140,11,'#f0c030')}
+ if(state==='pause'){R(0,0,W,300,'rgba(0,0,0,.65)');txt('PAUSED',112,26);txt(role==='guest'?'Player 1 paused the game':'Tap START or press A to resume',140,11,'#f0c030')}
  if(state==='over'){R(0,0,W,300,'rgba(0,0,0,.78)');txt('GAME OVER',76,28,'#d83c48');scores(100,11,true);
   if(tries<=0){}else if(role==='guest')txt('Player 1 is choosing...',146,12,'#f0c030');
   else{['RETRY STAGE '+stage+'  ('+tries+' left)','END GAME'].forEach((s,i)=>{const y=MENU[i],on=sel===i;R(60,y-15,200,22,on?'#d83c48':'#2b2840');txt((on?'▶ ':'')+s,y,12,'#fff')});txt('▲▼ choose, A confirm — or tap',200,9,'#9a95b8')}}
@@ -3071,7 +3073,7 @@ room=webRoom();
 // ask for focus straight away, since a controller is only reported to the focused page
 try{window.focus()}catch(e){}
 let last=0,acc=0;
-function loop(n){acc+=Math.min(100,n-(last||n));last=n;let ran=false;while(acc>=1000/60-2){tick();acc-=1000/60;ran=true}dbgBtn.hidden=state!=='title'||role==='guest';if(dbgBtn.hidden)dbg.hidden=true;pauseBtn.hidden=!!lost||role==='guest'||state!=='play'&&state!=='pause';pauseBtn.textContent=state==='pause'?'▶':'II';if(ran)draw();if(ran){frames++;if(n-fpsAt>=1000){fps=fpsAt?Math.round(frames*1000/(n-fpsAt)):0;frames=0;fpsAt=n}}requestAnimationFrame(loop)}
+function loop(n){acc+=Math.min(100,n-(last||n));last=n;let ran=false;while(acc>=1000/60-2){tick();acc-=1000/60;ran=true}dbgBtn.hidden=state!=='title'||role==='guest';if(dbgBtn.hidden)dbg.hidden=true;pauseBtn.hidden=!!lost||role==='guest'||state!=='play'&&state!=='pause';if(ran)draw();if(ran){frames++;if(n-fpsAt>=1000){fps=fpsAt?Math.round(frames*1000/(n-fpsAt)):0;frames=0;fpsAt=n}}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
 
