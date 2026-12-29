@@ -382,7 +382,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){rigs=[];rigAt=700;rigN=0;bombGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){rigs=[];rigAt=700;rigN=0;bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -433,7 +433,7 @@ const cbox=c=>c.k==='c'?[c.x+2,c.y-22,40,22]:c.k==='0'||city()?[c.x,c.y-16,18,16
 let scan=0,briefed=false,crates=[];
 const briefing=()=>scan>0&&station();
 // the gun wakes up as the story goes: spread and rapid first, then flame, the super bomb, homing and laser
-const GUN_POOL=()=>stage>=7?'SMFHL':stage>=6?'SMFH':stage>4||stage===4&&modAt!==null?'SMF':'SM';
+const GUN_POOL=()=>stage>=7?'SMFHL':stage>=6&&boss&&boss.on?'SMFH':stage>4||stage===4&&modAt!==null?'SMF':'SM';
 const pickGun=()=>stage>5&&Math.random()<NUKE?'X':GUN_POOL()[Math.random()*GUN_POOL().length|0];
 function stock(){crates=station()?[...CRATE_AT.map(([x,y,k])=>({x,y,k,open:false})),...EMPTY.map(x=>({x,y:FLOOR,k:'0',open:false})),{x:SPLIT+690,y:FLOOR,k:'',open:false},...CARS.map(x=>({x,y:FLOOR,k:'c',hp:3,open:false}))]:city()?TRASH.map(([x,k])=>({x,y:FLOOR,k,open:false})):[];scan=station()&&!briefed?1:0}
 function crack_(c){if(c.open)return;
@@ -580,8 +580,8 @@ function hangarTalk(cm){if(state==='title'||state==='intro'){droneAt=null;return
 const MODULES={4:['F','FLAME'],6:['H','HOMING'],7:['L','LASER']};
 let told={},news=null;
 function moduleTalk(cm){if(state==='title'){told={};news=null;return}
- if(bay()&&!(boss&&boss.on)&&(droneAt===null||t-droneAt<HELLO+60))return; // the hangar has its own opening first
- const m=bay()&&boss&&boss.on?['X','SUPER BOMB']:MODULES[stage];if(!m||state!=='play'||cutscene()||caving()||stage===5&&!ride()||stage===4&&(modAt===null||t-modAt<250))return;
+ if(bay()&&!(boss&&boss.on))return; // homing only shows itself once the swarm closes in
+ const m=bay()&&told.HOMING&&!(news&&news.id==='HOMING'&&(news.at===null||t-news.at<240))?['X','SUPER BOMB']:MODULES[stage];if(!m||state!=='play'||cutscene()||caving()||stage===5&&!ride()||stage===4&&(modAt===null||t-modAt<250))return;
  if(!news||news.id!==m[1]){if(told[m[1]])return;told[m[1]]=1;news={id:m[1],stage,wait:0,at:null}}
  if(news.at===null){if(!(climb&&climb.n<CINE+180)&&!line&&!waiting.length&&(stage===4||++news.wait>90&&!talking()))news.at=t;return}
  const n=t-news.at;if(n<0||n>=240)return;
@@ -651,8 +651,8 @@ function runOver(f){f.hp=0;splat(f.x+9,f.y+14,20);thrown(f.x+9,f.y+16);fx.push([
 function bikeDown(x,y){wrecks.push({x,y,at:t});boom(x-9,y+4);beep(60,.5,25,'sawtooth')}
 function hitBird(v,who){v.done=1;splat(v.x+10,v.y+6,12);award(who,400);beep(500,.1,100)}
 function hitDrone(q){q.done=1;boom(q.x+14,q.y+11);let k=pickGun();
- // the first drone brought down in the swarm always carries the super bomb
- if(bay()&&boss.on&&!bombGiven){bombGiven=true;k='X'}items.push({x:q.x+6,y:q.y,vy:-2,k,x2:k!=='M'&&k!=='X'&&Math.random()<.25});beep(800,.2,200)}
+ // in the swarm the first drone brought down carries homing, one chip for each gun, and the next the super bomb
+ if(bay()&&boss.on){if(!homeGiven){homeGiven=true;k='H';if(S.filter(o=>!o.out).length>1)items.push({x:q.x+34,y:q.y,vy:-2,k})}else if(!bombGiven){bombGiven=true;k='X'}}items.push({x:q.x+6,y:q.y,vy:-2,k,x2:k!=='M'&&k!=='X'&&Math.random()<.25});beep(800,.2,200)}
 // the second mutation's heart. a shot has to come from in front of him and at chest height, so jump or aim up at it
 const atHeart=s=>(city()||road())&&!!boss&&s.vx*(boss.vx<0?-1:1)<0&&s.y-boss.y>=28&&s.y-boss.y<=60;
 function hitBoss(dmg,weak,fire){if(city()&&boss.reach)return;if(weak){dmg*=3;splat(boss.x+24+(boss.vx<0?-2:2),boss.y+45,9,['#e8283c','#8c0c18','#ff8c70']);beep(320,.09,90,'sawtooth')}
@@ -1033,7 +1033,7 @@ function drawOfficer(cm){const b=boss,x=OFFICER()-cm,n=b.on?b.intro:CUT,k=Math.m
 function swarm(b){if(--b.hp<=0){b.hp=0;return}
  const {n,u,rest}=phase(b);
  // supply drones: one in the middle of each wave and one during each break
- if(u===(n?900:600)||rest&&u===WAVE+30)drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0});
+ if(u===(n?900:600)||!n&&!rest&&u===150||rest&&u===WAVE+30)drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0});
  // the break: whatever is still standing drops
  if(rest){if(u===WAVE){for(const f of foes)splat(f.x+wide(f)/2,f.y+14,12);foes=[];shots=[];beep(500,.4,900,'triangle')}b.w=0;return}
  if(u===0&&n)beep(70,.9,200,'sawtooth');
@@ -1078,7 +1078,7 @@ function marker(f){if(f.charge!==4&&f.charge!==5||(t>>(HARD?2:3))&1)return;const
  g.font='bold 14px monospace';g.textAlign='center';g.fillStyle='#ffe060';g.fillText(f.charge===5?'LEAP!':'!',x+d*(f.charge===5?36:24),y+5)}
 // infected bikers run you down from behind: they close up, hang back a moment, raise the pipe and lunge.
 // every so often one springs off a burnt-out car at the roadside instead
-const DOG_HP=HARD?75:110;let rigs=[],rigAt=700,rigN=0,wrecks=[],bombGiven=false;
+const DOG_HP=HARD?75:110;let rigs=[],rigAt=700,rigN=0,wrecks=[],bombGiven=false,homeGiven=false;
 // one shot takes the can, the car goes with it, and so does anyone close by
 function blowRig(r){if(r.gone)return;r.gone=1;flash=4;for(const [dx,dy] of [[55,-12],[30,-18],[8,-10],[40,-44],[66,-30]])boom(r.x+dx,FLOOR+dy);beep(45,.9,22,'sawtooth');
  for(const f of foes)if(f.hp>0&&Math.abs(f.x+wide(f)/2-r.x-40)<85){if(f.hound){f.hp-=15;f.flash=12;splat(f.x+30,f.y+16,30);if(f.hp<=0)award(cur,worth(f))}else hitFoe(f,99,cur)}}
