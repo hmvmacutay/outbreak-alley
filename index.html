@@ -2558,6 +2558,12 @@ function scores(y,size,withBest){
  g.font='bold '+size+'px monospace';g.textAlign='center';S.forEach((q,i)=>{const s='P'+(i+1)+'  '+(q.score||0),x=W/2+(i?58:-58);g.fillStyle='#000';g.fillText(s,x+1,y+1);g.fillStyle=i?'#f04854':'#5c8cf8';g.fillText(s,x,y)});
  if(withBest)txt('BEST '+best,y+13,9,'#9a95b8')}
 function txt(s,y,size,col){g.font='bold '+size+'px monospace';g.textAlign='center';g.fillStyle='#000';g.fillText(s,W/2+1,y+1);g.fillStyle=col||'#fff';g.fillText(s,W/2,y);const w=g.measureText(s).width;captions.push({x:W/2,y:y-size,w,h:size+3})}
+// the first crate: the words sit over it, with a bouncing arrow down to it
+function pointAt(c,cm){const x=Math.round(c.x-cm+11);if(x<6||x>W-6)return;
+ const tip=Math.round(c.y-26-vy+lift()-g.getTransform().f/2-Math.abs(Math.sin(t/9))*6),tx=Math.max(56,Math.min(W-56,x));
+ for(const [o,col] of [[1,'#000'],[0,'#f0c030']]){R(x-3-o,tip-17-o,6+o*2,9+o*2,col);poly([[x-8-o*2,tip-9-o],[x+8+o*2,tip-9-o],[x,tip+o*2]],col)}
+ g.font='bold 11px monospace';g.textAlign='center';g.fillStyle='#000';g.fillText('SHOOT THE CRATE',tx+1,tip-21);g.fillStyle='#f0c030';g.fillText('SHOOT THE CRATE',tx,tip-22);
+ captions.push({x:tx,y:tip-33,w:g.measureText('SHOOT THE CRATE').width,h:14})}
 // cinema bars for the story moments: they slide in, and slide away when control comes back
 let letter=0;const LETTER=18;
 const cine=()=>state==='exit'||state==='clear'||state==='play'&&!!(cutscene()||caving()||(duct()||lab())&&boss&&boss.on&&boss.dying>0);
@@ -2778,7 +2784,7 @@ function draw(){
  wardenTalk(cam);pleadTalk(cam);highTalk(cam);
  if(state==='play'&&station()&&cutscene()&&!briefing()){const n=boss.intro,x=OFFICER()-cam;if(n>TURN+10)says(x,78,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
- if(state==='play'&&station()&&!briefing()&&crates[0]&&!crates[0].open&&cm<160)txt('SHOOT THE CRATE',96,11,'#f0c030');
+ if(state==='play'&&station()&&!briefing()&&crates[0]&&!crates[0].open&&cm<160)pointAt(crates[0],cm);
  briefScene(cm);curtainTalk(cm);upgrades(cm);
  if(bay()&&boss&&boss.on&&boss.dying>130&&state==='play'){txt('THE FLOOR GAVE WAY',88,14,'#f0c030')}
  if(lab()&&boss&&boss.dying>BOOM+110&&state!=='title')txt('GET TO THE BOAT!',88,18,'#f0c030');
