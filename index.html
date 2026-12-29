@@ -257,7 +257,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){armedAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -656,11 +656,13 @@ function burst(x){boom(x,FLOOR-6);boom(x,FLOOR-18);beep(70,.45,30,'sawtooth');ba
  if(a>3000&&a+w<SPLIT-60&&!blocks.some(([b,bw])=>a<b+bw+30&&a+w>b-30)&&!SINK.some(([b,bw])=>a<b+bw+56&&a+w>b-56)&&!crates.some(c=>!c.open&&a<c.x+22&&a+w>c.x-4)){SINK.push([a,w,deep]);craters++}}
 const nearest=x=>{const live=[];each(()=>live.push(p));return live.sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0]};
 // a gunman rises, fires flat along the floor (duck under or jump over), then drops back into cover
+// when the first armed one opened fire. nobody is at the windows until a moment after that
+let armedAt=null;
 function gunning(f){const q=nearest(f.x);
  if(f.charge){f.charge--;
   // they watch what you are doing: lie down in the open and the next burst comes down at you
   if(q&&station()&&f.charge===50)f.low=q.prone;
-  if(q&&(ride()?f.charge===30:f.charge===40||f.charge===34||f.charge===28)){const d=Math.sign(f.vx)||-1;const x=f.x+9+d*14,v=ride()?1.6:2.4,vy=f.low?Math.min(1.4,14*v/Math.max(20,(q.x+9-x)*d)):0;shots.push({x,y:FLOOR-20,vx:d*v,vy,bad:true});beep(900,.08,120,'square')}
+  if(q&&(ride()?f.charge===30:f.charge===40||f.charge===34||f.charge===28)){const d=Math.sign(f.vx)||-1;const x=f.x+9+d*14,v=ride()?1.6:2.4,vy=f.low?Math.min(1.4,14*v/Math.max(20,(q.x+9-x)*d)):0;shots.push({x,y:FLOOR-20,vx:d*v,vy,bad:true});if(station()&&armedAt===null)armedAt=t;beep(900,.08,120,'square')}
   if(!f.charge)f.wait=ride()?50:85;return}
  if(q&&!ride())f.vx=q.x<f.x?-.1:.1;
  if(f.wait){f.wait--;return}
@@ -1057,7 +1059,12 @@ function step(){
  const over=climbed||boss.dying>0||boss.on&&boss.hp<=0;
  if(over){for(const f of foes)splat(f.x+wide(f)/2,f.y+14,10);foes=[];birds=[];shots=shots.filter(s=>!s.bad)}
  if(!over&&station()&&gi<GUNMEN.length&&cam+W+6>=GUNMEN[gi])foes.push({x:GUNMEN[gi++],y:FLOOR-33,gunner:true,wait:20,hp:3,vx:-.1,flash:0});
- if(!over&&station()&&!sunk&&wi<WINDOWS.length&&cam+W+6>=WINDOWS[wi][0]){const [x,k]=WINDOWS[wi++];foes.push({x:x+4,y:WIN_Y+3,win:k,hp:3,wait:20,charge:0,vx:0,flash:0})}
+ // shot them all before they could fire? by the second one's post, the windows open anyway
+ if(station()&&armedAt===null&&cam>GUNMEN[1])armedAt=t;
+ const upstairs=armedAt!==null&&t-armedAt>=150;
+ // the ones already walked past while waiting stay shut
+ if(upstairs)while(wi<WINDOWS.length&&WINDOWS[wi][0]<cam)wi++;
+ if(!over&&station()&&!sunk&&upstairs&&wi<WINDOWS.length&&cam+W+6>=WINDOWS[wi][0]){const [x,k]=WINDOWS[wi++];foes.push({x:x+4,y:WIN_Y+3,win:k,hp:3,wait:20,charge:0,vx:0,flash:0})}
  if(!over&&station()&&!sunk&&ni<NADE_AT.length&&cam+W+6>=NADE_AT[ni])foes.push({x:NADE_AT[ni++],y:FLOOR-33,nade:true,swat:true,wait:30,hp:4,vx:-.1,flash:0});
  if(!ride()&&!road()&&!dropping()&&!briefing()&&!opening()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&--spawn<=0){
   // 1 and 2: walkers. 3: cops and dogs. 4 (sewers): spitters and spiders, busier the closer you get
