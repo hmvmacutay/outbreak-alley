@@ -346,7 +346,7 @@ function briefScene(cm){if(!briefing()||state!=='play')return;const n=scan,two=S
 let op=0,met=false;
 const opening=()=>op>0&&hood(),duet=()=>S.length>1,
  // when each comes out, where the neighbour walks in from, when the shot lands, and when it is over
- SCENE=()=>duet()?{cam:40,out:[24,62],from:[62,304],to:[126,222],z:[200,344,.4],shot:292,chop:565,end:720}:{cam:0,out:[24],from:[62],to:[96],z:[70,226,.42],shot:302,chop:430,end:580},
+ SCENE=()=>duet()?{cam:40,out:[24,62],from:[62,304],to:[126,222],z:[240,344,.4],shot:346,chop:725,end:900}:{cam:0,out:[24],from:[62],to:[96],z:[90,226,.33],shot:388,chop:590,end:760},
  indoors=()=>opening()&&op<SCENE().out[cur];
 function curtain(){op=hood()&&!met?1:0;if(!op)return;const c=SCENE();cam=c.cam;each(n=>{p.x=c.from[n];p.dir=n?-1:1},true)}
 // where the neighbour is, worked out from the clock so both devices agree
@@ -354,7 +354,7 @@ const cruz=()=>{const c=SCENE(),[at,x,v]=c.z;return{on:op<0||op>=at,x:x-v*(Math.
 function curtainKeys(){const c=SCENE();if(indoors())return NOKEYS;const d=c.to[cur]-p.x,walk=Math.abs(d)>2&&op<c.out[cur]+90;
  if(!walk)p.dir=cur?-1:1;
  // player two hits the pavement while the shot goes over
- return{...NOKEYS,l:+(walk&&d<0),r:+(walk&&d>0),d:+(duet()&&cur===1&&op>250&&op<335)}}
+ return{...NOKEYS,l:+(walk&&d<0),r:+(walk&&d>0),d:+(duet()&&cur===1&&op>304&&op<395)}}
 function curtainStep(){if(!opening())return;const c=SCENE(),n=++op;
  c.out.forEach((at,i)=>{if(n===at){beep(90,.25,40,'square');beep(500,.08,200,'square')}});
  if(n===c.z[0])beep(110,.9,60,'sawtooth');
@@ -372,13 +372,13 @@ function curtainTalk(cm){if(!opening()||state!=='play')return;const c=SCENE(),n=
  // the one shot of the scene
  if(between(c.shot-6,c.shot+1)){const a=(cur===0?p:S[0].p)||p,x0=a.x-cm+24,x1=cruz().x-cm+9,k=(n-c.shot+6)/6,hx=x0+(x1-x0)*k;R(hx-10,FLOOR-20,10,2,'#ffe060');R(hx-3,FLOOR-21,4,4,'#fff')}
  if(two){
-  if(between(130,232))say(1,['"DON\'T SHOOT!','I\'M HUMAN!"']);
-  else if(between(242,296))say(0,['"GET DOWN!"']);
-  else if(between(345,485))say(0,['"WE WON\'T LAST OUT HERE ALONE.','LET\'S GET OUT OF THIS TOWN','BEFORE WE GET KILLED."']);
-  else if(between(495,565))say(1,['"...OKAY, LET\'S GO."'])}
- else{if(between(105,195))say(0,['"MR. CRUZ...?"']);
-  else if(between(205,296))say(0,['"STAY BACK!','PLEASE... STOP!"']);
-  else if(between(340,430))say(0,['"...I\'M SORRY."'])}
+  if(between(140,270))say(1,['"DON\'T SHOOT!','I\'M HUMAN!"']);
+  else if(between(296,350))say(0,['"GET DOWN!"']);
+  else if(between(420,610))say(0,['"WE WON\'T LAST OUT HERE ALONE.','LET\'S GET OUT OF THIS TOWN','BEFORE WE GET KILLED."']);
+  else if(between(625,718))say(1,['"...OKAY, LET\'S GO."'])}
+ else{if(between(130,245))say(0,['"MR. CRUZ...?"']);
+  else if(between(265,382))say(0,['"STAY BACK!','PLEASE... STOP!"']);
+  else if(between(450,565))say(0,['"...I\'M SORRY."'])}
  if(n>=c.chop){const k=(n-c.chop)/(c.end-c.chop),cx=W+30-k*(W*.75);g.globalAlpha=.14;for(let i=0;i<14;i++)R(cx-i*3-4,52+i*10,8+i*6,10,'#fff8c0');g.globalAlpha=1;chopper(46,(W+40-cx)/.68);
   if(n>c.chop+20)says(W/2,66,['CHOPPER: "THIS IS AN EVACUATION.','PROCEED TO THE POLICE STATION!"'],'#f0c030')}}
 // ---- who judges what. online, player two's own device says when they are hit and what their shots hit ----
