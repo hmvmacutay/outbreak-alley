@@ -1194,7 +1194,8 @@ function tapped(k){const n=k.n|0,hit=p.tap!==undefined&&n!==p.tap;p.tap=n;return
 function step(){
  haz=[];hazSeen.clear();
  layout();
- t++;ph++;
+ // every animation and timed line runs off t, so holding it on pause holds them all
+ if(state!=='pause')t++;ph++;
  if(state==='pause'){if(K.a&&!prevA&&ph>15)go('play');prevA=K.a;return}
  for(const k of gore){k.n--;if(k.y<FLOOR){k.vy+=.25;k.x+=k.vx;k.y=Math.min(FLOOR,k.y+k.vy)}}
  gore=gore.filter(k=>k.n>0);blasts=blasts.filter(b=>++b.n<18);
@@ -2588,7 +2589,7 @@ const cine=()=>state==='exit'||state==='clear'||state==='play'&&!!(cutscene()||c
 // the power cut upstairs. cutAt is the frame it happened; every gun has a light under the barrel
 let cutAt=null;const ON_AT=44;
 // it stays out all the way down. the story scenes are lifted a little so they can be read
-let soft=1;const gloom=()=>{if(cutAt===null||!station())return 0;const n=t-cutAt;soft+=((cutscene()&&!dropping()?.6:1)-soft)*.08;return(n<6?.6:n<12?.1:n<18?.75:n<26?.2:1)*soft};
+let soft=1;const gloom=()=>{if(cutAt===null||!station())return 0;const n=t-cutAt;if(state!=='pause')soft+=((cutscene()&&!dropping()?.6:1)-soft)*.08;return(n<6?.6:n<12?.1:n<18?.75:n<26?.2:1)*soft};
 let veil=null,cone=null,halo=null;
 function lamps2(){veil=document.createElement('canvas');veil.width=W+16;veil.height=VH+40;
  // the beam and the glow are painted once and only ever stamped
@@ -2637,7 +2638,7 @@ function draw(){
  const cm=Math.round(cam||0);
  // follow the player up when they climb
  const me=role==='guest'&&S[1]?S[1].p:p;
- vy+=(Math.max(0,Math.min(48,(state==='title'||!me?200:me.y+lift())-60))-vy)*.15;
+ if(state!=='pause')vy+=(Math.max(0,Math.min(48,(state==='title'||!me?200:me.y+lift())-60))-vy)*.15;
  g.setTransform(2,0,0,2,0,0);g.translate(0,-Math.round(vy));
  layout();
  const amp=quake(),sx=Math.round(Math.sin(t*2.7)*amp),sy=Math.round(Math.cos(t*3.9)*amp);
@@ -3001,7 +3002,7 @@ function guestTick(){
  if(keys.a&&!sentA)jumps++;sentA=keys.a;
  const msg={role:'guest',i,j:jumps,b:keys.n|0,p:me?[me.gen,n0(ride()?me.x-cam:me.x),n0(me.y),+me.vx.toFixed(1),me.dir,+me.on,+me.prone]:null,k:landed,h:ouch,...stamp()},sig=JSON.stringify(msg);
  if(sig!==lastIn){lastIn=sig;room.presence(msg).catch(()=>{lastIn=''})}
- t++;ph++;if(state!=='pause')for(const k of gore){k.n--;if(k.y<FLOOR){k.vy+=.25;k.x+=k.vx;k.y=Math.min(FLOOR,k.y+k.vy)}}
+ if(state!=='pause')t++;ph++;if(state!=='pause')for(const k of gore){k.n--;if(k.y<FLOOR){k.vy+=.25;k.x+=k.vx;k.y=Math.min(FLOOR,k.y+k.vy)}}
  gore=gore.filter(k=>k.n>0);blasts=blasts.filter(b=>++b.n<18)}
 // standard controller layout: stick or d-pad to move, bottom button jumps, other face and right buttons shoot
 const padWas={l:0,r:0,u:0,d:0,a:0,b:0,start:0,y:0};
