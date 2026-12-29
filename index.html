@@ -327,7 +327,7 @@ function crater(x,w,deep){const d=deep?43:13;
 function casement(x,f,k){const X=Math.round(x),Y=WIN_Y,open=f&&f.charge;
  R(X-2,Y-2,40,38,'#0c0a10');R(X,Y,36,34,'#8890a0');R(X+2,Y+2,32,30,'#05070c');R(X-4,Y+34,44,4,'#687080');R(X-4,Y+34,44,1,'#a0a8b8');
  if(!open){R(X+2,Y+2,32,30,'#3c465c');for(let j=4;j<30;j+=5){R(X+2,Y+j,32,2,'#283040');R(X+2,Y+j+2,32,1,'#586480')}R(X+15,Y+28,6,2,'#c8c8d8');R(X+24,Y+2,2,9,'#05070c');return}
- const lift=Math.min(1,((k==='s'?76:64)-f.charge)/8);R(X+2,Y+2,32,30*(1-lift),'#3c465c');R(X+2,Y+2,32,3,'#586480');if(lift<1)return;
+ const lift=Math.min(1,((k==='s'?76:48)-f.charge)/8);R(X+2,Y+2,32,30*(1-lift),'#3c465c');R(X+2,Y+2,32,3,'#586480');if(lift<1)return;
  // head and shoulders over the sill, with its tool of the trade
  const fl=f.flash,skin=fl?'#fff':'#a8bc94',cloth=fl?'#fff':k==='s'?'#2c3424':'#5c3424';
  R(X+8,Y+20,20,14,cloth);R(X+12,Y+9,12,12,'#0c0a10');R(X+13,Y+10,10,10,skin);R(X+13,Y+10,10,3,k==='s'?'#2c3424':'#a82030');R(X+14,Y+14,3,2,'#ff3020');R(X+20,Y+14,3,2,'#ff3020');R(X+15,Y+18,6,1,'#3c0c14');
@@ -501,7 +501,7 @@ const full=list=>{let n=0;const seen=new Set();for(const s of list){const id=s.v
 const BEAM=50,beamLen=s=>Math.min(BEAM,(121-s.life)*Math.hypot(s.vx,s.vy));
 const beamTail=s=>{if(s.k!=='L')return s;const k=beamLen(s)/(Math.hypot(s.vx,s.vy)||1);return{x:s.x-s.vx*k,y:s.y-s.vy*k}};
 const along=(s,fn)=>{const m=Math.hypot(s.vx,s.vy)||1,len=beamLen(s);for(let d=0;;d+=6){const q=Math.min(d,len);if(fn(s.x-s.vx/m*q,s.y-s.vy/m*q))return true;if(q>=len)return false}};
-function fly(e){e.x+=e.vx;e.y+=e.vy;if(e.k==='n'){e.vy+=GRAV;return}if(e.k==='b'){e.vy+=.12;return}if(e.k!=='F'||e.bad)return;
+function fly(e){e.x+=e.vx;e.y+=e.vy;if(e.k==='n'){e.vy+=GRAV;return}if(e.k==='b'){e.vy+=.18;return}if(e.k!=='F'||e.bad)return;
  const m=Math.hypot(e.vx,e.vy)||1,ux=e.vx/m,uy=e.vy/m,a=(24-e.life)*.55,b=a+.55,al=9*(Math.sin(b)-Math.sin(a)),sd=9*(Math.cos(a)-Math.cos(b))*(ux<0?-1:1);
  e.x+=ux*al+uy*sd;e.y+=uy*al-ux*sd}
 function fire(){
@@ -627,12 +627,12 @@ function wreck(f){const i=WINDOWS.findIndex(([x])=>x+4===f.x);if(i<0||wrecked>>i
 function peek(f){const q=nearest(f.x);if(!q)return;const sniper=f.win==='s',x=f.x+14,y=f.y+18;
  if(!f.charge){if(f.wait>0){f.wait--;return}
   // never more than two open at once, and a bomber waits until somebody is nearly underneath
-  if(f.x>cam+6&&f.x<cam+W-34&&foes.filter(o=>o.win&&o.charge).length<2&&(sniper||Math.abs(q.x+9-x)<100)){f.charge=sniper?76:64;beep(sniper?260:200,.12,120,'sawtooth')}return}
+  if(f.x>cam+6&&f.x<cam+W-34&&foes.filter(o=>o.win&&o.charge).length<2&&(sniper||Math.abs(q.x+9-x)<100)){f.charge=sniper?76:48;beep(sniper?260:200,.12,120,'sawtooth')}return}
  f.charge--;
  if(sniper){if(f.charge===26){f.tx=q.x+9;f.ty=q.y+(q.prone?27:16);beep(2200,.04,2600)}
   if(f.charge===12&&f.tx!==undefined){const m=Math.hypot(f.tx-x,f.ty-y)||1;shots.push({x,y,vx:(f.tx-x)/m*5,vy:(f.ty-y)/m*5,bad:true});beep(1300,.12,90,'square')}}
- else if(f.charge===30){shots.push({x,y,vx:Math.max(-1.3,Math.min(1.3,(q.x+9-x)/38)),vy:-.4,k:'b',bad:true});beep(500,.2,200,'triangle')}
- if(!f.charge)f.wait=(sniper?110:90)+(Math.random()*60|0)}
+ else if(f.charge===30){shots.push({x,y,vx:Math.max(-3,Math.min(3,(q.x+9-x)/27)),vy:1.2,k:'b',bad:true});beep(500,.2,200,'triangle')}
+ if(!f.charge)f.wait=(sniper?110:55)+(Math.random()*60|0)}
 // cover that wears out, low enough that only someone lying down is behind it. 'w' sandbags, 'c' fallen ceiling
 const wall=x=>({x,y:FLOOR-BAG_H,w:BAG_W,h:BAG_H,hp:14,max:14,k:'w',wait:0,vy:0});
 const covered=(x,y)=>cover.find(c=>!c.wait&&c.hp>0&&x>c.x&&x<c.x+c.w&&y>c.y&&y<c.y+c.h);
@@ -654,6 +654,11 @@ function lobbing(f){const q=nearest(f.x);if(!q)return;f.vx=q.x<f.x?-.1:.1;
 function burst(x){boom(x,FLOOR-6);boom(x,FLOOR-18);beep(70,.45,30,'sawtooth');bangs.push({x,n:10});
  const deep=(craters+1)%3===0?1:0,w=deep?30:36,a=Math.round(x-w/2);
  if(a>4500&&a+w<SPLIT-60&&!blocks.some(([b,bw])=>a<b+bw+30&&a+w>b-30)&&!SINK.some(([b,bw])=>a<b+bw+56&&a+w>b-56)&&!crates.some(c=>!c.open&&a<c.x+22&&a+w>c.x-4)){SINK.push([a,w,deep]);craters++}}
+// a window bomb goes off the moment it lands: a blast that catches anyone close, and takes a bite out
+// of any cover there, with the fire left burning behind it
+function shatter(x){for(const [a,b] of [[0,-7],[-12,-5],[12,-5],[0,-21]])boom(x+a,FLOOR+b);beep(55,.6,28,'sawtooth');beep(100,.35,40,'square');flash=4;
+ bangs.push({x,n:10});fires.push({x,n:70});
+ for(const c of cover)if(!c.wait&&x>c.x-16&&x<c.x+c.w+16)c.hp-=3}
 const nearest=x=>{const live=[];each(()=>live.push(p));return live.sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0]};
 // a gunman rises, fires flat along the floor (duck under or jump over), then drops back into cover
 // when the first armed one opened fire. nobody is at the windows until a moment after that
@@ -1109,7 +1114,7 @@ function step(){
   fly(s);
   if(s.bad&&s.k==='g'&&!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;splat(s.x,FLOOR-3,10,['#60d830','#2c8c20','#a0f060','#185810']);continue}
   if(s.k==='n'){if(!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;burst(s.x)}continue}
-  if(s.k==='b'&&!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;fires.push({x:s.x,n:100});boom(s.x,FLOOR-5);beep(100,.35,40,'sawtooth');continue}
+  if(s.k==='b'&&!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;shatter(s.x);continue}
   // cover takes the hit, whoever fired it. sandbag walls only give way to incoming fire
   if(!s.done&&cover.length){const c=covered(s.x,s.y);if(c&&(s.bad||c.k==='c')){s.done=1;if(s.bad||c.k==='c'){c.hp-=s.bad?1:s.dmg||1;if(c.hp<=0){boom(c.x+c.w/2,c.y+c.h/2);beep(90,.3,40,'sawtooth')}}splat(s.x,s.y,4,['#c8b880','#8c8c94','#5c5030']);continue}}
   if(s.bad&&!s.done&&s.k!=='g'&&s.k!=='b'&&(bagged(s.x,s.y)||station()&&s.y>FLOOR-3)){s.done=1;splat(s.x,s.y,5,['#c8b880','#8c7c4c','#5c5030']);continue}
