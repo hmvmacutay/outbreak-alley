@@ -654,7 +654,7 @@ function step(){
   each(()=>{if(!v.done&&touch(v.x,v.y,21,12,2)){v.done=1;hurt()}})}
  traps();
  if(state!=='play')return;
- if(!hood()&&dt<DROPS.length&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
+ if(!hood()&&!grave()&&dt<DROPS.length&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
  for(const q of drones){q.age++;q.x+=ride()?RS+1.1:1.7;q.y=q.base+Math.sin(q.age/18)*18}
  for(const s of shots){
   if(s.k==='H'){let best,bd=160;for(const e of [...foes,...birds,...drones,...(boss.on&&boss.hp>0?[{x:boss.x+20,y:boss.y+35}]:[])]){const m=Math.hypot(e.x+9-s.x,e.y+8-s.y);if(m<bd){bd=m;best=e}}
@@ -1229,6 +1229,7 @@ function yardBack(cm){
   for(let i=0;i*31<n;i++){const x=i*31,y=FLOOR-32-Math.sin(x/45)*14;R(x+2,y,2,10,'#343c50');R(x,y+2,6,2,'#343c50')}});
 
  street(d=>{
+ layer('y2',.55,cm,n=>{for(let x=14,i=1;x<n;x+=46,i++)tallTree(x+rnd(i,17),i);R(0,FLOOR-6,n,6,'#0e0c18')},0,d);
  layer('y3',1,cm,n=>{
   for(let i=0;i*78<n;i++){const x=i*78+20,k=i%4;
    if(k===0){const c='#2c2030';R(x+8,FLOOR-62,6,62,c);R(x-4,FLOOR-48,14,3,c);R(x-4,FLOOR-58,3,12,c);R(x+12,FLOOR-56,16,3,c);R(x+25,FLOOR-68,3,14,c)}
@@ -1351,6 +1352,15 @@ function cemeteryWall(from,n){const top=FLOOR-58,gl=END-134,gr=END-6;
 // talk that starts when something is first seen, and carries on whether or not you keep walking
 let seenWall=null,shrugged=null;
 const WINDUP=26;
+// a few kills in, the carbine earns its praise. it is talk on the move, not a cutscene
+let armed=null,praised=null;
+function yardTalk(cam){if(!grave()||state!=='play'){if(state!=='pause')armed=praised=null;return}
+ const sum=S.reduce((a,q)=>a+(q.score||0),0);if(armed===null)armed=sum;
+ if(praised===null&&sum-armed>=600&&!boss.on&&!tremor)praised=t;
+ if(praised===null||boss.on)return;
+ const n=t-praised,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
+ if(n<190)say(me,['"WHOA... JONES KEPT THIS','THING IN PERFECT SHAPE."']);
+ else if(two&&n>205&&n<380)say(1,['"YOUR BUDDY KNEW HIS GUNS.','MAKE EVERY SHOT COUNT."'])}
 function hoodTalk(cam){if(!hood()||state!=='play'){if(state!=='pause')seenWall=shrugged=null;return}
  const two=S.length>1&&!S[1].out&&!S[0].out,who=i=>((i===cur?p:S[i].p)||p).x-cam+9,say=(i,lines)=>says(who(i),96,lines,i?'#d83c48':'#3c6cd8'),me=two||!S[0].out?0:1;
  if(boss.on){const n=boss.intro;if(boss.dying){if(state==='play')eulogy(me,two,who);return}
@@ -1752,10 +1762,11 @@ function draw(){
  if(state==='play'&&grave()&&tremor&&boss&&!boss.on){const k=Math.min(1,tremor/40);for(let i=0;i<22;i++){const h=Math.abs(Math.sin(t/(4+i%3)+i*1.7))*(5+i%4*4)*k,x=(i*47+tremors*31-Math.round(cam))%W;R((x+W)%W,FLOOR-2-h,2+i%3,2+i%2,i&1?'#8c6c54':'#a89084')}}
  if(state==='play'&&grave()&&tremors===1&&tremor&&tremor<85&&!boss.on)says((cur?S[0].p:p).x-cam,96,['"WHAT THE HELL IS THAT?"'],'#3c6cd8');
  hoodTalk(cam);
+ yardTalk(cam);
  wardenTalk(cam);
  if(state==='play'&&station()&&cutscene()){const n=boss.intro,x=OFFICER()-cam;if(n>TURN+10)says(x,78,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
- if(state==='play'&&stage===2&&drones.length&&cm<600)txt('SHOOT THE DRONE: POWER UPS',96,11,'#f0c030');
+ if(state==='play'&&stage===3&&drones.length&&cm<600)txt('SHOOT THE DRONE: POWER UPS',96,11,'#f0c030');
  if(station()&&boss&&boss.on&&boss.dying>140&&state==='play'){txt("HE ISN'T DEAD...",88,16,'#f03838')}
  if(bay()&&boss&&boss.on&&boss.dying>130&&state==='play'){txt('THE FLOOR GAVE WAY',88,14,'#f0c030')}
  if(lab()&&boss&&boss.dying>BOOM+110&&state!=='title')txt('GET TO THE BOAT!',88,18,'#f0c030');
