@@ -568,9 +568,19 @@ function briefScene(cm){if(!briefing()||state!=='play')return;const n=scan,two=S
  else if(n>=255&&n<365)two?say(1,['"THE SPARE TOO!','WHAT\'S GOING ON?"']):say(who,['"WHAT KIND OF GUN','WAS HE CARRYING?"']);
  else if(n>=370)say(who,two?['"LET\'S FIND OUT."']:['"ONLY ONE WAY','TO FIND OUT."'])}
 // a new module comes online, announced once with a banner and no talk
+// each gun in hand throws a stuttering spark
+function glint(cm,n){if(n<200&&[1,1,0,1,0,0,1,1,0,1][(n>>2)%10]){const drop=Math.round(vy)-lift()+Math.round(g.getTransform().f/2);
+ each(()=>{if(p.dead)return;const gx=p.x-cm+9+p.dir*13,gy=p.y+14-drop,r=4+(t&3);disc(gx,gy,2,'#fff');R(gx-r,gy,r*2,1,'#90f4ff');R(gx,gy-r,1,r*2,'#90f4ff')},true)}}
+// stage 6 opens with the gun picking up the drones, then a look round at what is left of the place
+let droneAt=null;const HELLO=430;
+function hangarTalk(cm){if(state==='title'||state==='intro'){droneAt=null;return}if(!bay()||state!=='play'||boss.on)return;
+ if(droneAt===null)droneAt=t;const n=t-droneAt,me=S[0].out?1:0;
+ if(n>20&&n<230){glint(cm,n-20);bannerAt=t;holo(W/2,38,132,42);holoWords(W/2,53,'WEAPON DRONES');holoWords(W/2,66,'NEARBY','#fff06c',11);if(n===21)beep(900,.2,1800,'triangle')}
+ else if(n>245&&n<HELLO)says((cur===me?p:S[me].p).x-cm+9,96,['"THE SURVIVORS ARE SUPPOSED','TO BE HERE... SO WHY DOES','THE PLACE LOOK DERELICT?"'],me?'#d83c48':'#3c6cd8')}
 const MODULES={4:['F','FLAME'],6:['H','HOMING'],7:['L','LASER']};
 let told={},news=null;
 function moduleTalk(cm){if(state==='title'){told={};news=null;return}
+ if(bay()&&!(boss&&boss.on)&&(droneAt===null||t-droneAt<HELLO+60))return; // the hangar has its own opening first
  const m=bay()&&boss&&boss.on?['X','SUPER BOMB']:MODULES[stage];if(!m||state!=='play'||cutscene()||caving()||stage===5&&!ride()||stage===4&&(modAt===null||t-modAt<250))return;
  if(!news||news.id!==m[1]){if(told[m[1]])return;told[m[1]]=1;news={id:m[1],stage,wait:0,at:null}}
  if(news.at===null){if(!(climb&&climb.n<CINE+180)&&!line&&!waiting.length&&(stage===4||++news.wait>90&&!talking()))news.at=t;return}
@@ -1028,7 +1038,7 @@ function swarm(b){if(--b.hp<=0){b.hp=0;return}
  if(rest){if(u===WAVE){for(const f of foes)splat(f.x+wide(f)/2,f.y+14,12);foes=[];shots=[];beep(500,.4,900,'triangle')}b.w=0;return}
  if(u===0&&n)beep(70,.9,200,'sawtooth');
  // the first swarm is all numbers. the second is fewer, hardened ones that take four to six bullets
- if(--b.w<=0&&foes.length<(n?17:18)){b.w=Math.round((n?20:10)+Math.random()*8);b.n=(b.n|0)+1;const back=b.n%3===0,big=b.n%11===0,crawl=!big&&b.n%7===0,tough=!!n&&!big&&!crawl;
+ if(--b.w<=0&&foes.length<(n?17:18)){b.w=Math.round((n?20:10)+Math.random()*8);b.n=(b.n|0)+1;const back=b.n%3===0,big=false,crawl=b.n%7===0,tough=!!n&&!big&&!crawl;
   const f={x:back?cam-12-Math.random()*24:cam+W+4+Math.random()*36,y:0,big,crawl,tough,wait:40,hp:big?(n?12:7):crawl?(n?4:1):tough?4+(Math.random()*3|0):2,vx:(back?1:-1)*(big?.5:crawl?1.3:back?1.05:.65+Math.random()*.45),flash:0};f.y=FLOOR-tall(f);foes.push(f)}}
 // the Warden comes back through the ceiling, or out of the biggest tank in the lab
 // frames of each entrance, and how many of them he stands there while you talk
@@ -1641,9 +1651,9 @@ function step(){
  if(!over&&station()&&!sunk&&ni<NADE_AT.length&&cam+W+6>=NADE_AT[ni])foes.push({x:NADE_AT[ni++],y:FLOOR-33,nade:true,swat:true,wait:30,hp:4,vx:-.1,flash:0});
  if(!ride()&&!road()&&!dropping()&&!briefing()&&!opening()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&--spawn<=0){
   // 1 and 2: walkers. 3: cops and dogs. 4 (sewers): spitters and spiders, busier the closer you get
-  const near=Math.min(1,cam/(END-W)),cap=bay()?5:duct()||lab()?6:city()?3:station()&&!sunk&&cam>3000?1:3;
+  const near=Math.min(1,cam/(END-W)),cap=bay()?3:duct()||lab()?6:city()?3:station()&&!sunk&&cam>3000?1:3;
   if(foes.filter(f=>f.ledge===undefined&&!f.gunner&&!f.win).length<cap){
-   const r=Math.random(),big=under()&&r<.1&&!foes.some(f=>f.big),suit=city()&&r<.14&&foes.filter(f=>f.suit).length<2,spit=(city()&&r<.34||lab()&&r<.28)&&!big,crawl=(city()&&r>.86||duct()&&r>.78||lab()&&r>.68)&&!big,dog=(station()&&r<.22||bay()&&r>.82),swat=(station()&&r<.42||duct()&&r<.3)&&!dog&&!big&&cam>500&&foes.filter(f=>f.swat).length<2,behind=!big&&!spit&&!swat&&stage>1&&Math.random()<(under()?.35:.12)&&cam>(under()?60:200);
+   const r=Math.random(),big=under()&&!bay()&&r<.1&&!foes.some(f=>f.big),suit=city()&&r<.14&&foes.filter(f=>f.suit).length<2,spit=(city()&&r<.34||lab()&&r<.28)&&!big,crawl=(city()&&r>.86||duct()&&r>.78||lab()&&r>.68)&&!big,dog=(station()&&r<.22||bay()&&r>.82),swat=(station()&&r<.42||duct()&&r<.3)&&!dog&&!big&&cam>500&&foes.filter(f=>f.swat).length<2,behind=!big&&!spit&&!swat&&stage>1&&Math.random()<(under()?.35:.12)&&cam>(under()?60:200);
    const f={x:behind?cam-12:cam+W+4,y:0,crawl,big,spit,suit,dog,swat,wait:40,hp:big||swat?6:suit?4:crawl||dog?1:2,vx:(behind?1:-1)*(swat?.5:big?.45:dog?1.5:behind?1.6:crawl?1.2:.65+Math.random()*.3),flash:0};if(grave()&&Math.random()<.45)f.climber=true;while(under()&&!behind&&holeAt(f.x+wide(f)/2))f.x+=8;f.y=FLOOR-tall(f);foes.push(f)}
   spawn=city()?108-40*near+Math.random()*45:under()?46+Math.random()*30:station()?80+Math.random()*50:80+Math.random()*60}
  // test subjects break out of their tanks as you come by
@@ -3031,16 +3041,44 @@ function hatch(cm){const x=Math.round(MH()-cm);if(x<-60||x>W+60)return;
  if(boss.dying>=100){R(x-30,FLOOR-2,60,44,'#000');for(let i=0;i<8;i++){R(x-34+i*9,FLOOR-4+(i%3),6,4,'#788494')}R(x-20,FLOOR+8,40,2,'#285838');R(x-14,FLOOR+20,28,2,'#1c4028');return}
  R(x-30,FLOOR-1,60,8,'#14141c');R(x-28,FLOOR,56,6,'#8890a0');for(let k=0;k<56;k+=10){R(x-28+k,FLOOR+1,5,4,'#e0b020')}
  if(boss.dying>40){crack(x-24,FLOOR+2,22,'#000');crack(x+10,FLOOR,26,'#000')}}
+// hangar 6 as they find it: roof open to the night, lights hanging, wrecked planes, and what the people waiting left behind
+function derelict(n){const F=FLOOR,q=(i,k)=>rnd(i*7+3,k);
+ R(0,0,n,240,'#1c2028');R(0,0,n,66,'#12151b');
+ for(let y=80;y<F-30;y+=14)R(0,y,n,1,'#262b34');
+ for(let x=0,i=0;x<n;x+=80,i++){R(x,0,5,F,'#30353f');for(let k=0;k<80;k+=4)R(x+k,56+Math.abs(k-40)*.35,4,3,'#30353f');
+  // rust running down the girders and the sheets between them
+  for(let k=0;k<3;k++)R(x+1+q(i+k,4),80+q(i*3+k,60),2,10+q(i+k*5,30),'#4c3428');R(x+14+q(i,40),84+q(i,30),1,12+q(i,26),'#3c2c28');
+  // strip lights: most are dead, some hang by one end
+  if(i%3===1){g.save();g.translate(x+34,66);g.rotate(.5);R(0,0,18,4,'#6c7468');g.restore();R(x+34,48,1,18,'#0c0a10')}else R(x+34,66,14,4,i%3?'#3c4248':'#a8b8a0')}
+ // holes torn in the roof, with the night and a shaft of moonlight coming through
+ for(let i=0,x=90;x<n;i++,x+=300){const w=44+q(i,30);poly([[x,14],[x+w*.4,4],[x+w,18],[x+w*.8,44],[x+w*.45,36],[x+w*.1,48]],'#2c3458');for(let k=0;k<5;k++)R(x+6+q(i+k,w-10),14+q(i*k+2,24),1,1,'#d8e0f8');
+  for(const [dx,h] of [[4,20],[w*.5,26],[w-8,14]])R(x+dx,36,2,h,'#0c0a10');
+  g.globalAlpha=.07;poly([[x+w*.1,40],[x+w*.8,40],[x+w*.8+70,F],[x+w*.1+30,F]],'#c8d8f8');g.globalAlpha=1}
+ for(let i=0,x=150;x<n-200;i++,x+=420){const y=F-52;
+  // a plane that is not going anywhere: scorched, windows out, a wing on the ground, sat on flat tyres
+  R(x,y,190,22,'#4c525e');R(x,y,190,4,'#707888');disc(x+190,y+11,11,'#4c525e');R(x+176,y+4,16,6,'#10141c');crack(x+182,y+4,6,'#8c94a4');
+  R(x,y-30,16,30,'#4c525e');R(x+4,y-18,4,18,'#8c2830');poly([[x,y-30],[x+6,y-38],[x+9,y-29],[x+16,y-33],[x+16,y-28]],'#4c525e');
+  for(let k=30,j=0;k<170;k+=18,j++){R(x+k,y+7,7,6,'#0c0e14');if((i+j)%3===0)crack(x+k+3,y+8,5,'#8c94a4')}
+  for(const [dx,r] of [[40,11],[118,8],[145,6]]){disc(x+dx,y+12+(dx%5),r,'#24201f');disc(x+dx+2,y+10,r*.5,'#14100f')}
+  poly([[x+60,y+17],[x+128,y+17],[x+146,F-3],[x+104,F]],'#3c424c');R(x+106,F-4,44,3,'#282c34');
+  R(x+44,F-12,16,8,'#0c0c10');R(x+154,F-12,16,8,'#0c0c10');R(x+50,y+22,4,8,'#30343c');R(x+160,y+22,4,8,'#30343c')}
+ // the sign hangs off one bolt
+ for(let i=0,x=330;x<n;i++,x+=520){R(x-20,58,2,14,'#0c0a10');g.save();g.translate(x-20,72);g.rotate(i%2?.04:.19);R(0,0,108,20,'#8c7020');R(2,2,104,16,'#14181c');words(52,14,i%2?'HANGAR 6':'HANG R 6','#c89c28',12);g.restore()}
+ // scrawled by people who gave up waiting
+ for(let i=0,x=610;x<n;i++,x+=780)tag(x,104,["NOBODY CAME","WHERE IS THE BOAT","DON'T TRUST THEM","HELP US"][i%4],'#a81c24',10,i%2?.05:-.04);
+ // suitcases, cots and blankets: they were here
+ for(let i=0,x=70;x<n;i++,x+=92){const k=i%4,x0=x+q(i,34),c=['#5c3c30','#34506c','#6c5c38','#4c3454'][i%4];
+  if(k===0){R(x0,F-13,18,13,'#0c0a10');R(x0+1,F-12,16,11,c);R(x0+6,F-16,6,3,'#0c0a10');R(x0+22,F-6,15,6,'#0c0a10');R(x0+23,F-5,13,4,'#6c5c38');R(x0+30,F-8,9,2,'#c8c0b0')}
+  else if(k===1){R(x0,F-9,34,3,'#585c68');R(x0+1,F-6,2,6,'#585c68');R(x0+30,F-6,2,6,'#585c68');poly([[x0+4,F-9],[x0+26,F-13],[x0+36,F-3],[x0+20,F-6]],'#5c4858')}
+  else if(k===2){R(x0,F-18,13,18,'#0c0a10');R(x0+1,F-17,11,16,'#48584c');R(x0+1,F-13,11,2,'#2c382c');g.save();g.translate(x0+30,F-6);g.rotate(1.4);R(-6,-9,12,18,'#48584c');g.restore()}
+  else{disc(x0+8,F-1,7,'#4c1418');for(let j=0;j<5;j++)R(x0+q(i+j,40),F-2-q(i*j+1,3),4,2,'#b8b0a0')}}
+ // overturned crates and fallen sheeting
+ for(let i=0,x=420;x<n;i++,x+=640){g.save();g.translate(x,F-10);g.rotate(-.35);R(-12,-9,24,18,'#0c0a10');R(-11,-8,22,16,'#5c4a2c');R(-11,-1,22,2,'#3c3020');g.restore();
+  poly([[x+30,F],[x+52,F-26],[x+86,F-18],[x+74,F]],'#3c424c');R(x+50,F-20,28,2,'#282c34')}
+ R(0,F,n,40,'#34383f');R(0,F,n,3,'#6c7484');for(let x=0;x<n;x+=46)if((x/46)%3)R(x,F+18,24,3,'#8c7420');
+ for(let x=20,i=0;x<n;x+=64,i++){crack(x+q(i,30),F+6+q(i*2,18),10+q(i,12),'#181a20');if(i%3===0)R(x+q(i,20),F+9,16+q(i,18),3,'#1c2430')}}
 function deepBack(cm){
- if(bay())layer('b1',1,cm,n=>{
-  R(0,0,n,240,'#20242c');R(0,0,n,66,'#161a20');for(let x=0;x<n;x+=80){R(x,0,5,FLOOR,'#343a46');for(let k=0;k<80;k+=4){R(x+k,56+Math.abs(k-40)*.35,4,3,'#343a46')}R(x+34,66,14,4,'#d8e8c0')}
-  for(let y=80;y<FLOOR-30;y+=14)R(0,y,n,1,'#2a2f39');
-  for(let i=0,x=150;x<n-200;i++,x+=420){
-   // a parked plane
-   const y=FLOOR-52;R(x,y,190,22,'#585e6c');R(x,y,190,4,'#8c94a4');disc(x+190,y+11,11,'#585e6c');R(x+176,y+4,16,6,'#1c2838');R(x,y-30,16,30,'#585e6c');R(x+4,y-30,4,30,'#c02830');
-   R(x+62,y+16,70,8,'#40444e');for(let k=30;k<170;k+=18)R(x+k,y+7,7,6,'#10141c');disc(x+50,FLOOR-22,8,'#101014');disc(x+160,FLOOR-22,8,'#101014');R(x+48,y+22,4,12,'#383c44');R(x+158,y+22,4,12,'#383c44');}
-  for(let i=0,x=330;x<n;i++,x+=520){R(x-58,72,116,20,'#d8a820');R(x-56,74,112,16,'#14181c');words(x,86,'HANGAR 6','#f0c030',12)}
-  R(0,FLOOR,n,40,'#40444c');R(0,FLOOR,n,3,'#8890a0');for(let x=0;x<n;x+=46){R(x,FLOOR+18,24,3,'#c8a020');}});
+ if(bay())layer('b1',1,cm,derelict);
  if(duct())layer('d1',1,cm,n=>{
   R(0,0,n,240,'#1c201c');for(let x=0;x<n;x+=56){R(x,44,10,FLOOR-44,'#343c38');R(x+2,44,2,FLOOR-44,'#586058');for(let y=60;y<FLOOR;y+=24)R(x+4,y,3,3,'#0c100c')}
   R(0,0,n,46,'#0e120e');for(const [y,c] of [[50,'#8c5c2c'],[60,'#4c6c74'],[138,'#585858']]){R(0,y,n,6,'#0c0a0c');R(0,y+1,n,4,c);for(let x=20;x<n;x+=90)R(x,y-1,6,8,'#30302c')}
@@ -3428,7 +3466,7 @@ function draw(){
  if(state==='play'&&station()&&cutscene()&&!briefing()){const n=boss.intro,x=OFFICER()-cam;if(n>TURN+10)says(x,78,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
  if(state==='play'&&station()&&!briefing()&&crates[0]&&!crates[0].open&&cm<160&&!line)pointAt(crates[0],cm);
- briefScene(cm);moduleTalk(cm);curtainTalk(cm);upgrades(cm);
+ briefScene(cm);hangarTalk(cm);moduleTalk(cm);curtainTalk(cm);upgrades(cm);
  if(bay()&&boss&&boss.on&&boss.dying>130&&state==='play'){txt('THE FLOOR GAVE WAY',88,14,'#f0c030')}
  if(lab()&&boss&&boss.dying>BOOM+110&&state!=='title')txt('GET TO THE BOAT!',88,18,'#f0c030');
   if(state==='play'&&bay()&&boss&&boss.on&&boss.hp>0){const {n,u,rest}=phase(boss);
