@@ -3587,26 +3587,63 @@ function paintScientist(S,v,pose,spit){const C=(spit?SPITTER:STAFF)[v],cx=30,gy=
  else{S.ell(x-7,sy+2,5,4.4,'#a83c4c');S.ell(x-8,sy+1,2.4,2,'#d87880');S.dot(x-7,sy,'#e8d488',2,2)}
  bleed(S,x+(v-1)*3,sy+9+v*2,5,4)}
 // the way off the island: a small boat, and then the government's answer
-// one of you, small, standing with feet at x,y. step swings the legs
-function mini(x,y,i,step){const col=i?'#d83c48':'#3c6cd8',k=step?(t>>2&1)*3:0;R(x-3-k,y-7,3,7,'#181820');R(x+1+k,y-7,3,7,'#181820');R(x-4,y-18,9,11,col);disc(x,y-22,4.5,'#e8a878');R(x-4,y-28,9,4,i?'#6c2414':'#4c2c18')}
-// the boat, waterline at 0,0, bow to the right
-function launch(aboard){for(let i=0;i<aboard;i++)mini(-8+i*16,-6,i);R(-30,-8,58,4,'#c8ccd8');R(8,-17,14,9,'#e8e8f0');R(11,-15,8,4,'#4c90b0');
- for(let j=0;j<10;j++)R(-30+j*1.6,-4+j,66-j*3+(j<5?10-j*2:0),1,j<3?'#8c2c30':'#e0e0e8');R(-36,-5,6,10,'#181820')}
-const ENDING={sail:220,the:660,out:800};
+// the two of you as you look in play, standing on any spot: pose 0 stands, 1 to 6 run, -1 is mid-leap
+function survivor(i,x,feet,pose){const PAL=i?HP2:HP,who=(i?'b':'a')+'p';
+ if(pose<0){g.save();g.translate(Math.round(x),Math.round(feet-14));g.rotate(((t>>2)&3)*Math.PI/2);blit('tuck'+who,40,40,s=>paintTuck(s,PAL),0,10,false);g.restore();return}
+ blit('h'+who+pose+',0,0',64,80,s=>paintHero(s,PAL,pose,0,0,true),Math.round(x),Math.round(feet),false)}
+// the speedboat, waterline at 0,0, bow to the right. whoever is aboard stands behind the gunwale
+const SEAT=[6,-18];
+function launch(aboard){R(-52,-9,9,14,'#181820');R(-50,-7,5,4,'#70747c');R(-47,5,3,7,'#383c48');
+ for(let i=aboard-1;i>=0;i--)survivor(i,SEAT[i],-3,0);
+ poly([[14,-11],[22,-22],[28,-22],[30,-11]],'#0a0810');poly([[16,-12],[23,-21],[27,-21],[28,-12]],'#80c8e0');
+ poly([[-45,-12],[24,-14],[58,-10],[44,3],[30,9],[-40,9],[-45,2]],'#0a0810');poly([[-43,-10],[24,-12],[54,-9],[42,1],[29,7],[-39,7],[-43,1]],'#e8eaf2');
+ poly([[-43,-5],[48,-6],[44,-1],[-43,0]],'#c82830');poly([[-42,2],[41,2],[29,7],[-39,7]],'#8890a8');R(-42,-11,66,2,'#fff')}
+const ENDING={sail:430,the:870,out:1010},PORT={hatch:64,pier:520,edge:636,boat:700};
+// a pine: trunk and three skirts
+function pine(x,y,h,c,trunk){R(x-2,y-h*.2,4,h*.2,trunk);for(let i=0;i<3;i++){const top=y-h+i*h*.22,w=h*(.14+i*.06);poly([[x,top],[x+w,top+h*.38],[x-w,top+h*.38]],c)}}
+// out of a hatch in the woods, down to the old port, and over the side into the boat
+function breakout(n){const two=S.length>1?2:1,GY=190,X=[],J=34,run=i=>n-78-i*26,
+  at=i=>Math.min(PORT.edge,PORT.hatch+18+Math.max(0,run(i))*2.35),lands=i=>78+i*26+Math.ceil((PORT.edge-PORT.hatch-18)/2.35)+J;
+ const cam=Math.max(0,Math.min(PORT.boat-W*.6,at(two-1)-W*.38)),sx=(v,k=1)=>Math.round(v-cam*k);
+ // far off: the facility they came from, small against the dawn, already burning
+ const fx=sx(150,.12);R(fx-30,118,60,24,'#2c2040');R(fx-18,104,14,16,'#2c2040');R(fx+10,96,6,24,'#2c2040');
+ for(let i=0;i<8;i++)if(((t>>4)+i)&1)R(fx-26+i*7,124+(i&1)*7,3,3,'#f04830');
+ for(let i=0;i<8;i++){const k=(n+i*19)%80;g.globalAlpha=.55*(1-k/80);disc(fx+13+k*.4+(i%3)*3,94-k*.45,3+k/9,'#584858');g.globalAlpha=1}
+ if(n%130<22){g.globalAlpha=(22-n%130)/30;disc(fx,116,26,'#ffb040');g.globalAlpha=1}
+ // the forest, in three depths
+ for(let i=0;i<30;i++)pine(sx(i*24+(i*37)%15,.3),150,34+(i*53)%22,'#34344c','#282438');
+ R(0,142,W,200,'#20303c');
+ for(let i=0;i<30;i++){const v=i*31+(i*71)%19;if(v*1<PORT.pier+40)pine(sx(v,.65),170,46+(i*41)%30,'#1c3c34','#241c20')}
+ // the sea beyond the last of the trees, and the ground up to it
+ const shore=sx(PORT.pier+24);if(shore<W){R(shore,150,W-shore,180,'#1c3454');for(let i=0;i<30;i++){const x=shore+((i*47+n*(1+i%3*.4))%(W-shore+20));R(x,156+(i*17)%66,9,1,i&1?'#f09c40':'#4c6890')}}
+ R(0,GY-4,Math.max(0,shore),140,'#2c2018');R(0,GY-4,Math.max(0,shore),6,'#3c6030');
+ for(let i=0;i<70;i++){const x=sx(i*9+(i*29)%7);if(x<shore-4){R(x,GY-7-(i%3),2,4+(i%3),'#4c7838');if(i%5===0)R(x+1,GY+8+(i*13)%20,4,2,'#4c3828')}}
+ // the pier
+ const px=sx(PORT.pier);R(px,GY-3,PORT.edge-PORT.pier+10,6,'#8c6440');R(px,GY+3,PORT.edge-PORT.pier+10,3,'#4c3424');
+ for(let x=0;x<=PORT.edge-PORT.pier+4;x+=14)R(px+x,GY-3,1,6,'#5c402c');for(let x=6;x<=PORT.edge-PORT.pier;x+=30)R(px+x,GY+6,5,34,'#3c2818');
+ R(px+8,GY-17,5,14,'#3c2818');R(px+7,GY-19,7,3,'#c82830');
+ // the hatch: a steel ring in the grass, its lid swung back
+ const hx=sx(PORT.hatch),open=Math.max(0,Math.min(1,(n-16)/16));
+ R(hx-17,GY-5,34,6,'#585c68');R(hx-14,GY-5,28,4,'#08060c');R(hx-17,GY+1,34,2,'#30343c');
+ if(open<1)R(hx-15,GY-8,30,4,'#8890a0');if(open>0)poly([[hx-16,GY-5],[hx-16-22*(1-open)-5,GY-5-28*open],[hx-16-22*(1-open),GY-7-28*open],[hx-12,GY-5]],'#8890a0');
+ // the boat waits at the end of it
+ const aboard=(n>=lands(0))+(two>1&&n>=lands(1)),bx=sx(PORT.boat),by=GY+10+Math.round(Math.sin(n/14)*2);
+ g.save();g.translate(bx,by);g.scale(1.2,1.2);launch(aboard);g.restore();
+ for(let i=two-1;i>=0;i--){const up=n-34-i*26,leap=n-(lands(i)-J),x=at(i);
+  if(up<0||n>=lands(i))continue;
+  if(up<44){g.save();g.beginPath();g.rect(0,0,W,GY-3);g.clip();survivor(i,sx(PORT.hatch+(up>30?(up-30)*1.3:0)),GY-2+Math.max(0,30-up)*1.25,0);g.restore();continue}
+  if(leap>=0){const u=leap/J,tx=PORT.boat+SEAT[i]*1.2,ty=GY+10-3*1.2;survivor(i,sx(PORT.edge+(tx-PORT.edge)*u),GY-2+(ty-GY+2)*u-46*Math.sin(Math.PI*u),-1);continue}
+  survivor(i,sx(x),GY-2,run(i)>0?1+((n>>2)%6):0)}
+ // trunks sliding past close to
+ for(let i=0;i<9;i++){const x=sx(i*97+150,1.35);if(i*97+150<PORT.pier+120&&x>-20&&x<W+20){R(x,0,5+i%3,240,'#100c14');R(x-7,52+(i%3)*9,7,2,'#100c14');R(x+5+i%3,70+(i%4)*8,8,2,'#100c14')}}
+ if(n===20)beep(140,.4,60,'square');if(n===lands(0)-J||two>1&&n===lands(1)-J)beep(200,.12,500);if(n===lands(two-1)+10)beep(70,.9,160,'sawtooth');
+ if(n>40&&n<200)txt('A service hatch, far from the facility.',54,10,'#e8e0d0');
+ if(n>230&&n<lands(two-1))txt('The old port. There\'s a speedboat!',54,10,'#e8e0d0');
+ if(n>ENDING.sail-24){g.globalAlpha=Math.min(1,(n-ENDING.sail+24)/24);R(0,0,W,330,'#000');g.globalAlpha=1}}
 function ending(n){const two=S.length>1?2:1,sail=n-ENDING.sail,hy=142;
  // dawn: night at the top, gold along the water
  for(const [y,c] of [[0,'#181838'],[64,'#382858'],[86,'#6c3860'],[104,'#a84c54'],[118,'#d86c40'],[130,'#f09c40']])R(0,y,W,330-y,c);
- if(sail<0){// outside the facility: the dock and the boat
-  R(0,hy+8,W,200,'#1c3454');for(let i=0;i<30;i++)R((i*53+n*(i%3))%W,hy+12+(i*19)%70,10,1,'#f09c40');
-  R(0,62,86,120,'#14121c');R(8,48,30,16,'#14121c');R(58,34,10,30,'#14121c');for(let y=72;y<140;y+=16)for(let x=8;x<80;x+=18)R(x,y,8,6,(t>>4)+x+y&1?'#f03828':'#3c1018');
-  R(36,150,24,32,'#050408');g.globalAlpha=.4+.3*Math.sin(t/6);R(38,152,20,30,'#f03828');g.globalAlpha=1;
-  for(let i=0;i<9;i++){const k=(n+i*23)%90;g.globalAlpha=.5*(1-k/90);disc(62+k*.5+(i%3)*4,34-k*.3,4+k/10,'#585058');g.globalAlpha=1}
-  R(0,182,200,5,'#8c6440');R(0,187,200,3,'#4c3424');for(let x=6;x<200;x+=26)R(x,190,5,30,'#3c2818');
-  const bob=Math.sin(n/14)*2;g.save();g.translate(236,188+bob);const up=n>170?two:n>150?1:0;launch(up);g.restore();
-  for(let i=0;i<two;i++){const m=n-20-i*22,x=48+Math.max(0,m)*1.3;if(m<0||x>=222)continue;const hop=x>196?Math.sin((x-196)/26*Math.PI)*16:0;mini(x,182-hop,i,hop===0)}
-  if(n>20&&n<190)txt('Evacuating the facility...',54,10,'#e8e0d0');
-  if(n>ENDING.sail-24){g.globalAlpha=Math.min(1,(n-ENDING.sail+24)/24);R(0,0,W,330,'#000');g.globalAlpha=1}
-  return}
+ if(sail<0){breakout(n);return}
  // the sun coming up over the horizon the boat is making for
  const sy=hy+16-Math.min(34,sail*.09);g.globalAlpha=.25;disc(226,sy,34,'#ffc850');g.globalAlpha=1;disc(226,sy,22,'#ffd860');disc(226,sy,16,'#fff0a0');
  // the island, falling behind
@@ -3624,7 +3661,7 @@ function ending(n){const two=S.length>1?2:1,sail=n-ENDING.sail,hy=142;
  if(sail===200||sail===240||sail===290)beep(60,1.2,25,'sawtooth');
  if(sail>292&&sail<310){g.globalAlpha=(310-sail)/18;R(0,0,W,330,'#fff');g.globalAlpha=1}
  // sailing off, smaller and smaller, toward the sunrise
- const u=Math.min(1,sail/560),e=u*(2-u),bx=92+132*e,by=208-(208-hy-6)*e+Math.sin(n/14)*2*(1-u),size=1.5-1.22*e;
+ const u=Math.min(1,sail/560),e=u*(2-u),bx=92+132*e,by=208-(208-hy-6)*e+Math.sin(n/14)*2*(1-u),size=1.25-.97*e;
  for(let i=1;i<9;i++){g.globalAlpha=.7-i*.07;R(bx-(36+i*11+n%9)*size*1.1,by+(i*5.5+2)*size*(1-u),9*size,2,'#c8e0f0');g.globalAlpha=1}
  g.save();g.translate(bx,by);g.scale(size,size);launch(two);g.restore();
  if(sail<24){g.globalAlpha=1-sail/24;R(0,0,W,330,'#000');g.globalAlpha=1}
