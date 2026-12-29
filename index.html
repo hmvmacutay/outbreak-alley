@@ -266,7 +266,7 @@ function begin(){smashed=0;jam=shaken=0;armedAt=null;cutAt=null;wrecked=0;wi=0;f
  if(duct()||lab())Object.assign(boss,{x:END-90,y:-300,w:0,cool:60,vx:-1});
  // the highway: he tears up through the road behind you
  if(road()&&!riding)Object.assign(boss,{x:12,y:FLOOR,w:0,cool:60,vx:1,rise:110,on:true});
- for(let i=0;i<S.length;i++){use(i);p.y=FLOOR-33;p.on=true;p.gun=stage===1?'P':p.gun==='P'?'N':p.gun;if(stage===1){p.lvl=1;p.rapid=false}p.x=ride()?60+i*44:road()?120+i*30:30+i*26;
+ for(let i=0;i<S.length;i++){use(i);p.dir=1;p.prone=false;p.gen=++gen;S[i].pos=null;p.y=FLOOR-33;p.on=true;p.gun=stage===1?'P':p.gun==='P'?'N':p.gun;if(stage===1){p.lvl=1;p.rapid=false}p.x=ride()?60+i*44:road()?120+i*30:30+i*26;
   // the stages you reach by dropping down a hole start with you dropping in
   if(city()||duct()){const turn=dropped.includes(i)?dropped.indexOf(i):dropped.length||i;p.y=-40-turn*60;p.on=false;p.vy=1}}use(0);curtain();mark={tally:tally(),riding,owed};go('intro')}
 // each player scores for themselves, and earns their own bonus lives
