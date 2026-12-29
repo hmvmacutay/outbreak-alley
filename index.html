@@ -2039,7 +2039,7 @@ function eulogy(me,two,who){const n=boss.dying,M=MOURN,say=(i,l)=>says(who(i),n>
  if(n>=M.tag&&n<M.tag+270)idTag();
  if(n>M.tag+30&&n<M.tag+280)say(me,['"HIS ID TAG FELL...','WAIT... JONES?','NO, NO, NO... GOD..."']);
  else if(two&&n>=M.tag+300&&n<M.tag+390)say(1,['"YOU KNEW HIM?"']);
- else if(n>=M.tag+(two?395:310)&&n<M.pick-20)say(me,two?['"HE WAS MY BUDDY."']:['"YOU WERE MY BEST','FRIEND, JONES..."']);
+ else if(n>=M.tag+(two?395:310)&&n<M.pick-20)say(me,['"YOU\'RE MY BROTHER, JONES.','TILL THE END."']);
  else if(n>=M.pick+40&&n<M.pick+200)say(me,['"YOU CAME OUT HERE TO STOP','THEM, DIDN\'T YOU?"']);
  else if(n>=M.pick+210&&n<M.pick+380)two?say(1,['"GOOD THING YOU GOT HIS GUN.','NOW IT\'S YOUR TURN TO FINISH','WHAT HE STARTED."']):say(me,['"GOOD THING I GOT YOUR GUN.','NOW IT\'S MY TURN TO FINISH','WHAT YOU STARTED."']);
  else if(two&&n>=M.pick+300+85&&n<M.pick+454)say(1,['"THERE\'S ANOTHER ONE.','IT FELL FROM HIS PACK."']);
