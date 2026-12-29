@@ -1423,11 +1423,12 @@ function climbStep(){climb.n++;if(tomb)tombStep();
  if(climb.n<CINE-30&&climb.n%(climb.n<90?16:11)===1){const x=cam+20+Math.random()*(W-40),y=FLOOR-15-Math.random()*135;boom(x,y);if(climb.n%3===0)boom(x+22-Math.random()*44,y+14)}
  if(climb.n<CINE-30&&climb.n%45===20)beep(55,.8,28,'sawtooth');
 // he tears his way up below: roars, and rubble shaken loose from above
- if(climb.n>CINE&&!climb.clear&&climb.n%55===0){const q=nearest(cam+Math.random()*W),big=climb.n%220===0;if(q)falls.push({id:++nid,x:q.x+9+Math.random()*44-22,y:(big?-26:-10)-lift(),r:big?18:8,hp:big?6:2,vy:big?.85:1.5})}
+ // they break from the shaft wall under the road, never from above it, and only at someone still down there
+ if(climb.n>CINE&&climb.n%55===0){const q=nearest(cam+Math.random()*W),big=climb.n%220===0,r=big?18:8,y=Math.max((big?-26:-10)-lift(),FLOOR-HIGH+40+r);
+  if(q&&q.y>y+24)falls.push({id:++nid,x:q.x+9+Math.random()*44-22,y,r,hp:big?6:2,vy:big?.85:1.5})}
  if(climb.n>CINE&&climb.n%170===90){beep(70,1,35,'sawtooth');beep(110,.5,45,'square')}
  let hi=0,lo=1e9,n=0,top=0;
  each(()=>{if(p.on&&!p.dead)climb.high[cur]=FLOOR-33-p.y;const h=climb.high[cur]||0;hi=Math.max(hi,h);lo=Math.min(lo,h);n++;if(p.on&&!p.dead&&p.y+33<=FLOOR-HIGH+1)top++},true);
- if(top||climb.lift>HIGH-90){climb.clear=1;falls=[]}
  const goal=n&&top===n?HIGH:Math.min(hi,lo+20)-10;if(goal>climb.lift)climb.lift=Math.min(goal,climb.lift+3);
  if(climb.lift>=HIGH){// at the top: this becomes the new street level, out of sight of everything below
   each(()=>{p.y+=HIGH;p.gen=++gen;S[cur].pos=null},true);for(const list of [birds,drones,items,shots])for(const e of list){e.y+=HIGH;if(e.base!==undefined)e.base+=HIGH}
