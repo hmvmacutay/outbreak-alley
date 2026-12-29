@@ -83,6 +83,7 @@ body.gp #d,body.gp #ab{visibility:hidden}
 <div id="dbg" role="dialog" aria-modal="true" aria-labelledby="dbgh" hidden><div>
  <h2 id="dbgh">Debug: stage select</h2>
  <div id="maps"></div>
+ <button id="dbgl">30 lives: off</button>
  <p id="dbginfo"></p>
  <button id="dbgx">Close</button>
 </div></div>
@@ -173,12 +174,14 @@ function leaping(f){f.x+=f.jx;f.jv+=.25;f.y+=f.jv;const floor=FLOOR-tall(f);if(f
 function each(fn,all){for(let i=0;i<S.length;i++){use(i);if(!S[i].out&&(all||!p.dead))fn(i)}use(0)}
 let gen=0,vy=48;
 function newP(x){return{gen:++gen,x,y:40,vy:0,vx:0,on:false,dir:1,up:false,cool:0,buf:0,coy:0,inv:180,gun:stage===1?'P':'N',lvl:1,rapid:false,dead:0}}
-function reset(){use(0);S=[{keys,prevA}];if(duo)S.push({keys:remote,prevA:0,p:newP(56),lives:3});p=newP(30);cam=0;shots=[];foes=[];lives=3;spawn=60;
+// lives to start with; the debug menu can raise it
+let thirty=false;const startLives=()=>thirty?30:3;
+function reset(){use(0);S=[{keys,prevA}];if(duo)S.push({keys:remote,prevA:0,p:newP(56),lives:startLives()});p=newP(30);cam=0;shots=[];foes=[];lives=startLives();spawn=60;
  stage=1;tries=3;
  riding=false;S.forEach(q=>Object.assign(q,{score:0,bonus:20000}));owed=0;begin()}
 // set the chosen stage up and show its card
 const MH=()=>END-150;
-const BOSS_HP=[170,500,270,999,280,0,300,450]; // the worm only shows about half of its figure: 260 // the last Warden takes three times the punishment
+const BOSS_HP=[150,500,270,999,280,0,300,450]; // the worm only shows about half of its figure: 260 // the last Warden takes three times the punishment
 let topT=0,ci=0,hadLives=[],dropped=[]; // dropped: who went down the hole, first one first
 // picking something up: a bright two-note chime. it rides along with the effects so player two hears it too
 function chime(){beep(988,.09,988);setTimeout(()=>beep(1976,.22,1976),80)}
@@ -408,7 +411,7 @@ function precinct(cm){const x=Math.round(END-166-cm),top=FLOOR-140;if(x>W)return
 // the wounded officer gets his last words out, then the strain takes him. CUT frames, counting down
 const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||mourning();
 // the gravekeeper does not blow apart. he was somebody. frames count up from the last shot
-const mourning=()=>hood()&&!!boss&&boss.on&&boss.dying>0,MOURN={fall:60,drop:96,walk:110,tag:330,pick:900,end:1300,done:1460};
+const mourning=()=>hood()&&!!boss&&boss.on&&boss.dying>0,MOURN={fall:60,drop:96,walk:110,tag:330,pick:900,end:1440,done:1600};
 function breakOut(b){const n=--b.intro,x=OFFICER();b.y=FLOOR-96;b.w=0;
  if(n===TURN){beep(90,.5,40,'sawtooth')}
  if(n<TURN&&n>BURST&&n%30===0){flash=2;beep(60+(TURN-n),.25,40,'square');splat(x+(n%60?8:-8),FLOOR-24-(TURN-n)/5,8)}
@@ -765,12 +768,21 @@ function deathScene(cm){const b=boss,n=b.dying,x=Math.round(b.x-cm+30);
   if(n<MOURN.pick){const gx=x-84;g.save();g.translate(gx,y-7);g.rotate((1-fall)*2);carbine(-7,-2);g.restore()}
   const tx=x-62;R(tx-9,y+1,8,1,'#b8b8c4');R(tx-4,y-1,1,2,'#b8b8c4');R(tx,y-3,9,6,'#20202c');R(tx+1,y-2,7,4,'#c8ccd8');R(tx+2,y-1,5,1,'#606878');if(!(t&24))R(tx+7,y-4,2,2,'#fff')}}
 // the tag, held up close
-function idTag(){const x=W/2,y=28;g.globalAlpha=.9;R(x-64,y-4,128,56,'#0c0a14');g.globalAlpha=1;
- for(let i=0;i<9;i++){R(x-52+i*4,y+2+Math.sin(i/3)*6+i,3,2,'#c8ccd8')}
- R(x-22,y+7,70,34,'#20202c');R(x-20,y+9,66,30,'#a8aebc');R(x-20,y+9,66,2,'#e8ecf4');R(x-20,y+37,66,2,'#686e7c');disc(x-14,y+24,3,'#20202c');
- words(x+15,y+27,'JONES','#20202c',14);R(x-6,y+31,42,1,'#606878');R(x-2,y+34,30,1,'#606878');R(x+39,y+31,7,8,'#8c1424');R(x+36,y+36,4,3,'#8c1424')}
+function idTag(){const x=W/2-66,y=46,ink='#20202c',faint='#5c6272';g.globalAlpha=.9;R(x-10,y-12,152,82,'#0c0a14');g.globalAlpha=1;
+ for(let i=0;i<10;i++)R(x+66-i*5,y-4-Math.sin(i/9*2.6)*8,3,2,'#c8ccd8');
+ R(x-2,y-2,136,68,ink);R(x,y,132,64,'#a8aebc');R(x,y,132,2,'#e8ecf4');R(x,y+62,132,2,'#686e7c');disc(x+66,y+4,3,ink);
+ // his photo, as he used to look
+ R(x+6,y+10,34,44,ink);R(x+8,y+12,30,40,'#7c94b0');R(x+11,y+41,24,11,'#3c4c34');R(x+20,y+37,6,6,'#c89478');disc(x+23,y+29,9,'#d8a888');
+ R(x+14,y+19,18,6,'#3c2418');R(x+13,y+22,3,8,'#3c2418');R(x+31,y+22,3,6,'#3c2418');R(x+18,y+28,3,2,ink);R(x+26,y+28,3,2,ink);R(x+22,y+31,2,3,'#b07c64');R(x+19,y+36,8,1,'#7c3c38');R(x+22,y+44,2,8,'#28341c');
+ words(x+86,y+22,'D. JONES',ink,13);
+ // details too worn to read
+ for(const [j,len] of [[0,78],[1,70],[2,56]])for(let i=0;i<len;i+=2){if((i+j*7)%23<3)continue;R(x+47+i,y+28+j*6+Math.round(Math.sin(i*1.9+j)*1.2),2,1,faint)}
+ // and his signature
+ R(x+48,y+57,76,1,faint);g.strokeStyle='#14245c';g.lineWidth=1.2;g.beginPath();const sx=x+56,sy=y+53;
+ g.moveTo(sx,sy+2);g.bezierCurveTo(sx+2,sy-10,sx+16,sy-8,sx+4,sy+3);g.bezierCurveTo(sx+14,sy-1,sx+18,sy-9,sx+20,sy+1);g.bezierCurveTo(sx+24,sy+8,sx+26,sy-6,sx+31,sy-1);g.bezierCurveTo(sx+34,sy+3,sx+38,sy-7,sx+42,sy);g.bezierCurveTo(sx+46,sy+4,sx+50,sy-5,sx+64,sy-3);g.stroke();
+ R(x+124,y+56,8,8,'#8c1424');R(x+121,y+61,4,3,'#8c1424')}
 // what he says over the body, and what the other one asks
-function eulogy(me,two,who){const n=boss.dying,say=(i,l)=>says(who(i),96,l,i?'#d83c48':'#3c6cd8'),M=MOURN;
+function eulogy(me,two,who){const n=boss.dying,M=MOURN,say=(i,l)=>says(who(i),n>=M.tag&&n<M.tag+270?118:96,l,i?'#d83c48':'#3c6cd8'); // under the tag while it is up
  if(n>=M.end){g.globalAlpha=Math.min(.82,(n-M.end)/30);R(0,0,W,330,'#000');g.globalAlpha=1;if(n>M.end+30)txt(two?'...OR SO THEY THOUGHT.':'...OR SO HE THOUGHT.',96,15,'#f03838');return}
  if(n>=M.tag&&n<M.tag+270)idTag();
  if(n>200&&n<M.tag)say(me,['"WAIT... HE\'S WEARING','AN ID TAG."']);
@@ -779,7 +791,8 @@ function eulogy(me,two,who){const n=boss.dying,say=(i,l)=>says(who(i),96,l,i?'#d
  else if(two&&n>=M.tag+300&&n<M.tag+390)say(1,['"YOU KNEW HIM?"']);
  else if(n>=M.tag+(two?395:310)&&n<M.pick-20)say(me,['"HE WAS MY BUDDY."']);
  else if(n>=M.pick+40&&n<M.pick+200)say(me,['"YOU CAME OUT HERE TO STOP','THEM, DIDN\'T YOU?"']);
- else if(n>=M.pick+210&&n<M.end)say(me,['"I\'LL FINISH IT, JONES.','I PROMISE."'])}
+ else if(n>=M.pick+210&&n<M.pick+380)two?say(1,['"GOOD THING YOU GOT HIS GUN.','NOW IT\'S YOUR TURN TO FINISH','WHAT HE STARTED."']):say(me,['"GOOD THING I GOT YOUR GUN.','NOW IT\'S MY TURN TO FINISH','WHAT YOU STARTED."']);
+ else if(n>=M.pick+390&&n<M.end)say(me,['"I\'LL FINISH IT, JONES.','I PROMISE."'])}
 function R(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
 // ---- sprite studio: every model is painted once at double resolution, with light from the upper left ----
 const PAINT=new Map(),TONE=new Map(),EDGE='#0b080e';
@@ -1819,7 +1832,9 @@ function menuStep(press){
 const dbg=document.getElementById('dbg'),dbgBtn=document.getElementById('dbgbtn'),maps=document.getElementById('maps');
 const MAPS=['Neighborhood','Cemetery','Police station','Sewers','Highway','Hangar 6','Access route','Laboratory'];
 MAPS.forEach((name,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+name;b.addEventListener('click',()=>jump(i+1));maps.appendChild(b)});
-const dbgList=[...maps.children,document.getElementById('dbgx')];
+const dbgLives=document.getElementById('dbgl');
+dbgLives.addEventListener('click',()=>{thirty=!thirty;dbgLives.textContent='30 lives: '+(thirty?'ON':'off')});
+const dbgList=[...maps.children,dbgLives,document.getElementById('dbgx')];
 function mark_(i){dsel=(i+dbgList.length)%dbgList.length;dbgList.forEach((e,n)=>e.classList?.toggle('sel',n===dsel))}
 function jump(n){dbg.hidden=true;if(state!=='title'||role==='guest')return;audio();tsel=0;twoUp=false;reset();if(n>1){stage=n;begin()}}
 function debugMenu(){return;if(state!=='title'||role==='guest')return;audio();dbg.hidden=!dbg.hidden;mark_(0);document.getElementById('dbginfo').textContent=[padNote,best?'Best '+best:''].filter(Boolean).join(' · ')}
