@@ -359,18 +359,18 @@ function curtainStep(){if(!opening())return;const c=SCENE(),n=++op;
  c.out.forEach((at,i)=>{if(n===at){beep(90,.25,40,'square');beep(500,.08,200,'square')}});
  if(n===c.z[0])beep(110,.9,60,'sawtooth');
  if(n===c.shot-6){use(0);p.kick=6;beep(700,.12,100)}
- if(n===c.shot){splat(cruz().x+9,FLOOR-22,30);beep(120,.3,40,'sawtooth');flash=2}
+ if(n===c.shot){splat(cruz().x+9,((cur===0?p:S[0].p)||p).y+13.5,30);beep(120,.3,40,'sawtooth');flash=2}
  if(n>=c.chop&&n%9===0)beep(60,.06,45,'square');
  if(n>=c.end){op=-1;met=true;each(()=>{p.dir=1;p.gen=++gen;S[cur].pos=null},true)}} // everyone sets off facing the way ahead
 function curtainDraw(cm){if(!hood()||!op||state!=='play'&&state!=='intro'&&state!=='pause')return;const c=SCENE(),n=op;
  // the doors they came through, thrown open
  if(n>0)c.out.forEach((at,i)=>{if(n<at)return;const x=[70,312][i]-cm;R(x,FLOOR-30,16,30,'#e8b860');R(x+2,FLOOR-28,12,28,'#f8dc98');R(x+(i?12:0),FLOOR-30,4,30,'#6c2c24');g.globalAlpha=.18;R(x-6,FLOOR,28,6,'#ffe8a0');g.globalAlpha=1});
  const z=cruz(),x=z.x-cm;if(!z.on||x<-40||x>W+20)return;const C=FOLK[1],pose=z.down?0:(t>>3)&3;
- g.save();g.translate(x+9,FLOOR+1-z.down*7);g.rotate(z.down*1.48);blit('z'+C.kind+pose,64,80,s=>paintGhoul(s,C,pose),0,0,true,false);g.restore()}
+ g.save();g.translate(x+9,FLOOR+1-z.down*7);g.rotate(z.down*1.48);blit('z'+C.kind+pose,64,80,s=>paintGhoul(s,C,pose),0,0,true,false);g.restore();
+ // the one shot of the scene: an ordinary round, leaving from the same height as any other
+ if(n>=c.shot-6&&n<=c.shot){const a=(cur===0?p:S[0].p)||p,x0=a.x-cm+22,x1=z.x-cm+9,k=(n-c.shot+6)/6;bullet(x0+(x1-x0)*k,a.y+13.5,2.6,'#eaa480')}}
 function curtainTalk(cm){if(!opening()||state!=='play')return;const c=SCENE(),n=op,two=duet();
  const say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,100,l,i?'#d83c48':'#3c6cd8'),between=(a,b)=>n>=a&&n<b;
- // the one shot of the scene
- if(between(c.shot-6,c.shot+1)){const a=(cur===0?p:S[0].p)||p,x0=a.x-cm+24,x1=cruz().x-cm+9,k=(n-c.shot+6)/6,hx=x0+(x1-x0)*k;R(hx-10,FLOOR-20,10,2,'#ffe060');R(hx-3,FLOOR-21,4,4,'#fff')}
  if(two){
   if(between(140,270))say(1,['"DON\'T SHOOT!','I\'M HUMAN!"']);
   else if(between(296,350))say(0,['"GET DOWN!"']);
