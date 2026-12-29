@@ -2775,7 +2775,7 @@ function finaleShow(cm){const b=boss;if(!lab()||!b||!b.on||b.hp>0||state!=='play
  g.restore();
  if(d>=FIN.say&&d<FIN.say+55)say(me,['"HASTA LUEGO..."']);
  if(d>=FIN.say2&&d<FIN.say2+45)two?say(1,['"...AND STAY DOWN."']):say(me,['"...AND STAY DOWN."']);
- if(d>=FIN.run)say(two?1:me,two?['"THE BOAT\'S OUTSIDE.','MOVE!"']:['"THE BOAT\'S OUTSIDE.','GO!"'])}
+ if(d>=FIN.run)say(two?1:me,two?['"THE BOAT\'S OUTSIDE.','MOVE!"']:['"GOT TO GET OUT OF','HERE QUICK!"'])}
 // the whole level coming down, and the voice saying why
 function selfDestruct(){const b=boss;if(!lab()||!b||!b.on||b.hp>0||b.dying<FIN.alarm||state!=='play'&&state!=='exit')return;const d=b.dying;
  g.globalAlpha=.12+.12*Math.sin(t/7);R(0,0,W,300,'#ff1010');g.globalAlpha=1;
