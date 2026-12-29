@@ -191,7 +191,8 @@ const STORY=[['Your own street has turned on you.','Then a chopper calls out ove
  ['The shelter has been overrun too.','Jones\' gun is picking something up.'],['No way back up.','The only way out is through the sewers.'],
  ['Hangar 6. The survivors are gathering.','Something is climbing up behind you.'],
  ['The survivors made it here.','Why is no one answering?'],['The hangar was only a cover.','Something heavy is coming down after you.'],['This is where it all began.','Your town was the experiment.']];
-const RIDE_STORY=['He is finally down. Take the bike.','Hangar 6 is just ahead.'];
+// says nothing about the Warden: he is not dead, and that is for later
+const RIDE_STORY=()=>[(S.filter(q=>!q.out).length>1?'Two bikes':'One bike')+'. One road out.','Hangar 6 is just ahead.'];
 const sewer=()=>city()&&!climbed;
 function go(s){state=s;ph=0}
 let K=keys,S=[{keys,prevA:0}],cur=0,duo=false,fx=[],fxId=0;
@@ -3406,7 +3407,7 @@ function draw(){
   // the stage itself, dimmed, darkest at the edges
   const v=g.createRadialGradient(W/2,126,30,W/2,126,200);v.addColorStop(0,'rgba(0,0,0,.55)');v.addColorStop(1,'rgba(0,0,0,.94)');R(0,0,W,300,v);
   txt('STAGE '+stage,64,24);txt(ride()?'THE CHASE':NAMES[theme()],86,14,'#f0c030');
-  (ride()?RIDE_STORY:STORY[theme()]).forEach((line,i)=>txt(line,110+i*14,10,'#e8e0d0'));scores(154,11);
+  (ride()?RIDE_STORY():STORY[theme()]).forEach((line,i)=>txt(line,110+i*14,10,'#e8e0d0'));scores(154,11);
   S.forEach((q,i)=>{const n=i===cur?lives:q.lives,x=W/2-20,y=164+i*20,col=i?'#f04854':'#5c8cf8';g.textAlign='left';g.font='bold 14px monospace';
    if(q.out){g.textAlign='center';g.fillStyle=col;g.fillText('GAME OVER',W/2,y+12);return}herb(x,y-1,i?'#d83c48':'#3c6cd8',15);g.textAlign='left';g.font='bold 14px monospace';g.fillStyle='#fff';g.fillText('× '+n,x+20,y+12)});
   if(ph<30){g.globalAlpha=1-ph/30;R(0,0,W,300,'#000');g.globalAlpha=1}}
