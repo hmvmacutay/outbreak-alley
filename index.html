@@ -791,7 +791,7 @@ function spitting(f){if(!f.spit)return false;const live=[];each(()=>live.push(p)
  if(q&&f.x>cam+4&&f.x<cam+W-22&&Math.abs(q.x-f.x)>45&&Math.abs(q.x-f.x)<180&&Math.abs(q.y+33-f.y-33)<90){f.charge=42;f.vx=Math.abs(f.vx)*(q.x<f.x?-1:1);return true}
  return false}
 // Stage 4 (police station) and Stage 5 (bike chase) — all original art
-const RS=2.2,RIDE_END=5000,GUNMEN=[...long([640,1120,1650,2150,2540,3150]),SPLIT+480,SPLIT+960],BARS=[600,1100,1500,2050,2500,3000,3500,4100,4600];
+const RS=3.8,RIDE_END=8000,GUNMEN=[...long([640,1120,1650,2150,2540,3150]),SPLIT+480,SPLIT+960],BARS=[900,1650,2350,3100,3800,4500,5150,5850,6500,7200];
 const shielded=f=>(f.gunner&&!f.charge&&!ride())||(f.win&&!f.charge);
 // windows along the upper floor: [x, sniper or bomber]. shut until something leans out
 const WINDOWS=[...[4900,5130,5360].map(x=>[x,'s']),...[5540,5650,5760,5870,5980,6090,6200,6310,6420].map(x=>[x,'b'])],WIN_Y=FLOOR-122;
@@ -843,11 +843,11 @@ function gunning(f){const q=nearest(f.x);
  if(f.charge){f.charge--;
   // they watch what you are doing: lie down in the open and the next burst comes down at you
   if(q&&station()&&f.charge===50)f.low=q.prone;
-  if(q&&(ride()?f.charge===30:f.charge===40||f.charge===34||f.charge===28)){const d=Math.sign(f.vx)||-1;const x=f.x+9+d*14,v=ride()?1.6:2.4,vy=f.low?Math.min(1.4,14*v/Math.max(20,(q.x+9-x)*d)):0;shots.push({x,y:FLOOR-20,vx:d*v,vy,bad:true});if(station()&&armedAt===null)armedAt=t;beep(900,.08,120,'square')}
+  if(q&&(ride()?f.charge===30:f.charge===40||f.charge===34||f.charge===28)){const d=Math.sign(f.vx)||-1;const x=f.x+9+d*14,v=ride()?1:2.4,vy=f.low?Math.min(1.4,14*v/Math.max(20,(q.x+9-x)*d)):0;shots.push({x,y:FLOOR-20,vx:d*v,vy,bad:true});if(station()&&armedAt===null)armedAt=t;beep(900,.08,120,'square')}
   if(!f.charge)f.wait=ride()?50:85;return}
  if(q&&!ride())f.vx=q.x<f.x?-.1:.1;
  if(f.wait){f.wait--;return}
- if(q&&f.x>cam+4&&f.x<cam+W-18&&Math.abs(q.x-f.x)>30){f.charge=70;f.vx=q.x<f.x?-.1:.1}}
+ if(q&&f.x>cam+4&&f.x<cam+W-18&&Math.abs(q.x-f.x)>30){f.charge=ride()?52:70;f.vx=q.x<f.x?-.1:.1}}
 // stage 3 meets him early in the infection: a few inches taller, swollen with muscle, still a cop with a gun
 const BT=()=>station()?60:96,STRAIN={aim:36,end:100},ROAR=200;
 function strain(b){b.y=FLOOR-BT();const q=nearest(b.x+24);if(!q)return;const gap=q.x+9-(b.x+24),fast=b.hp<=b.max/2;
@@ -1038,7 +1038,7 @@ function hounding(f){const fast=boss.hp<boss.max/2;f.tick=(f.tick||0)+1;f.st=f.s
 function rideStep(){
  if(!boss.w&&cam>=RIDE_END){boss.w=1;boss.hp=boss.max=280;beep(70,1,200,'sawtooth');foes.push({x:cam-110,rel:-110,y:FLOOR-40,hound:1,st:3,hp:280,vx:RS,flash:0})}
  if(!boss.w&&--spawn<=0&&foes.length<4){const gun=Math.random()<.4;
-  const f=gun?{x:cam+W+6,y:FLOOR-33,gunner:true,wait:10,hp:2,vx:-.1,flash:0}:{x:cam-18,y:FLOOR-33,runner:true,hp:2,vx:RS+.45+Math.random()*.35,flash:0};foes.push(f);spawn=55+Math.random()*50}
+  const f=gun?{x:cam+W+6,y:FLOOR-33,gunner:true,wait:4,hp:2,vx:-.1,flash:0}:{x:cam-18,y:FLOOR-33,runner:true,hp:2,vx:RS+.45+Math.random()*.35,flash:0};foes.push(f);spawn=40+Math.random()*35}
  for(const x of BARS)if(x<cam+W&&x>cam-20)each(()=>{if(touch(x+2,FLOOR-13,10,13))hurt()});
  if(boss.w){const left=foes.filter(f=>f.hound&&f.hp>0);if(!boss.dying)boss.hp=left.reduce((a,f)=>a+f.hp,0);
   if(left.length){boss.x=left[0].x;boss.y=left[0].y}
@@ -1353,14 +1353,26 @@ function stationBack(cm){
 // scenery for the chase repeats, so it is painted one screen wide and tiled
 function tile(key,w,off,paint,dy=0){let c=LAY[key];if(!c){c=LAY[key]=document.createElement('canvas');c.width=w;c.height=240;const keep=g;g=c.getContext('2d');paint(w);g=keep}
  for(let x=-(Math.round(off)%w);x<W;x+=w)g.drawImage(c,x,dy)}
+// the chase road: every layer is painted once, then only slid along. the nearer it is, the faster it goes by
 function rideBack(cm){
  dusk();
- tile('r1',640,cm*.15,n=>towers(n,'#2c1c48','#f0a040',40,40));
- tile('r2',640,cm*.5,n=>{for(let x=20;x<n;x+=80){R(x,FLOOR-46,4,46,'#181420');R(x-10,FLOOR-46,16,3,'#181420')}R(0,FLOOR-20,n,4,'#585464')});
- tile('r3',640,cm,n=>{R(0,FLOOR-4,n,4,'#585060');R(0,FLOOR,n,40,'#1c181c');R(0,FLOOR,n,2,'#8c8490');for(let x=0;x<n;x+=64)R(x,FLOOR+19,30,3,'#c8a020');});
+ tile('r1',640,cm*.12,n=>towers(n,'#2c1c48','#f0a040',40,40));
+ // a nearer row of burnt-out blocks, a few still alight
+ tile('r2',960,cm*.32,n=>{for(let i=0,x=0;x<n;i++,x+=64){const h=22+(i*29)%34,w=34+(i*13)%24;R(x,FLOOR-h,w,h,'#1c1234');for(let k=0;k<w;k+=8)R(x+k,FLOOR-h-((i*3+k)%9),8,9,'#1c1234');
+   for(let y=FLOOR-h+7;y<FLOOR-22;y+=11)for(let k=5;k<w-6;k+=10)if((i+y+k)%7===0)R(x+k,y,4,5,'#e07838');else if((i*y+k)%5<2)R(x+k,y,4,5,'#0c0818');
+   if(i%5===2){g.globalAlpha=.35;disc(x+w/2,FLOOR-h,11,'#ff7828');g.globalAlpha=1;for(let k=0;k<5;k++)R(x+w/2-10+k*5,FLOOR-h-4-(k*7)%9,3,6,'#ffb040')}}});
+ // the roadside: trees, lamp posts, signs and the barrier wall
+ tile('r3',960,cm*.7,n=>{for(let x=30;x<n;x+=96){disc(x,FLOOR-36,11,'#141028');disc(x+9,FLOOR-30,9,'#141028');disc(x-8,FLOOR-28,8,'#141028');R(x-1,FLOOR-30,3,30,'#141028')}
+   for(let x=70;x<n;x+=160){R(x,FLOOR-66,3,66,'#181420');R(x-14,FLOOR-66,17,3,'#181420');R(x-14,FLOOR-63,6,3,'#ffe090');g.globalAlpha=.14;disc(x-11,FLOOR-58,9,'#ffe090');g.globalAlpha=1}
+   for(const [x,w,label] of [[250,62,'HANGAR 6 ▶'],[730,46,'EXIT 9']]){R(x+6,FLOOR-52,3,52,'#585464');R(x+w-9,FLOOR-52,3,52,'#585464');R(x,FLOOR-58,w,19,'#e8f0e8');R(x+1,FLOOR-57,w-2,17,'#14603c');g.fillStyle='#fff';g.font='bold 8px monospace';g.textAlign='center';g.fillText(label,x+w/2,FLOOR-45)}
+   R(0,FLOOR-17,n,13,'#3c3448');R(0,FLOOR-17,n,2,'#6c647c');for(let x=0;x<n;x+=32)R(x,FLOOR-15,1,11,'#282034')});
+ // the road itself, its paint and scuffs drawn out into streaks
+ tile('r4',640,cm,n=>{R(0,FLOOR-4,n,4,'#585060');for(let x=0;x<n;x+=16)R(x,FLOOR-4,8,1,'#8c8490');R(0,FLOOR,n,40,'#1c181c');R(0,FLOOR,n,2,'#8c8490');
+   for(let i=0;i<70;i++)R((i*97)%(n-30),FLOOR+4+(i*13)%34,10+(i*7)%20,1,i%3?'#2c262e':'#3c3440');for(let x=0;x<n;x+=80){R(x,FLOOR+19,38,3,'#c8a020');R(x+38,FLOOR+20,8,1,'#6c5810')}});
  ruin(cm);
- // speed lines
- for(let i=0;i<9;i++){const x=W-((t*9+i*97)%(W+60)),y=FLOOR+5+(i*13)%34;R(x,y,18,1,'#7c7480')}}
+ // the near edge of the road and the wind going past, quickest of all
+ tile('r5',640,cm*1.7,n=>{R(0,FLOOR+37,n,2,'#58505c');for(let x=10;x<n;x+=80){R(x,FLOOR+30,4,12,'#0c0a10');R(x+1,FLOOR+31,2,3,'#ff8030')}});
+ tile('r6',640,cm*2.4,n=>{for(let i=0;i<11;i++)R((i*59+i*i*7)%(n-30),FLOOR+6+(i*11)%28,14+(i*5)%14,1,'#7c7480')})}
 function barrier(x){R(x-1,FLOOR-15,16,15,'#0a0810');for(let k=0;k<14;k+=4)R(x+k,FLOOR-13,4,8,(k>>2)&1?'#181418':'#f0c030');R(x+1,FLOOR-5,3,5,'#8c8898');R(x+10,FLOOR-5,3,5,'#8c8898');if((t>>3)&1)R(x+5,FLOOR-19,4,4,'#ff3020')}
 function bike(x,y,PAL){const pose=(t>>1)&1;blit('bike'+PAL.t+pose,108,76,s=>paintBike(s,pose,PAL),x+11,y+35,false,false);
  if(t&2)R(x-20,y+24,8,3,'#ff8030')}
@@ -1454,7 +1466,7 @@ function step(){
    if(!(mounted>>n&1)){const d=bikeAt(n)-p.x;left++;if(Math.abs(d)>2){p.dir=Math.sign(d);p.vx=1.6*p.dir;p.x+=p.vx}else{p.x+=d;p.vx=0;p.dir=1;mounted|=1<<n;ph=0;beep(70,.6,190,'sawtooth')}}
    else{p.dir=1;if(all&&ph>30){if(!p.vx)beep(90,1.2,320,'sawtooth');p.vx=Math.min(6,p.vx+.14);p.x+=p.vx}else p.vx=0;if(p.x<=cam+W+40)left++}},true);
   if(!left)go('clear');return}
- if(state==='exit'){let left=0;each(()=>{p.on=true;p.prone=false;p.dir=1;p.vx=ride()?3:1.4;p.x+=p.vx;p.y=Math.min(FLOOR-33,p.y+3);if(p.x<=cam+W+14)left++},true);if(!left)go('clear');return}
+ if(state==='exit'){let left=0;each(()=>{p.on=true;p.prone=false;p.dir=1;p.vx=ride()?RS+1.8:1.4;p.x+=p.vx;p.y=Math.min(FLOOR-33,p.y+3);if(p.x<=cam+W+14)left++},true);if(!left)go('clear');return}
  if(state==='clear'){if(ph>60){if(stage>=8){go('ending');if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}else nextStage()}return}
  if(state==='ending'){if(press&&ph>560)toTitle();return}
  if(state==='intro'){if(ph>(opening()?90:280)||press&&ph>30)go('play');return}
@@ -1582,7 +1594,7 @@ function step(){
  }
  drones=drones.filter(q=>!q.done&&q.x<cam+W+34);
  // pickups drop fast, fall down pits and stay where they land, so the camera (or the bike) leaves them behind
- for(const i of items)if(i.vy!==undefined){const feet=i.y+PICK,h=holeAt(i.x+PICK/2);i.vy=Math.min(i.vy+.34,5);i.y+=i.vy;if(ride())i.x+=RS*.5;
+ for(const i of items)if(i.vy!==undefined){const feet=i.y+PICK,h=holeAt(i.x+PICK/2);i.vy=Math.min(i.vy+.34,5);i.y+=i.vy;if(ride())i.x+=RS*.65;
   let top=h?(h[2]?1e9:FLOOR+20):FLOOR;for(const [x,y,w] of SURF)if(i.x+PICK>x&&i.x<x+w&&feet<=y+.5&&i.vy>0)top=Math.min(top,y);
   if(i.y+PICK>=top&&i.vy>0){i.y=top-PICK;delete i.vy}}
  if(state!=='play')return;
