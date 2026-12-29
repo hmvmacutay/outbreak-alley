@@ -4336,7 +4336,7 @@ function lifeCode(u,d,l,r){const k=[u&&'u',d&&'d',l&&'l',r&&'r'].filter(Boolean)
  if(typed!==CODE)return;typed='';thirty=!thirty;codeAt=t;dbgLives.textContent='30 lives: '+(thirty?'ON':'off');audio();
  if(thirty)oneUp();else beep(300,.25,120)}
 // ---- the start screen: painted once at full screen resolution, then only a few things move on it ----
-let splash=null,splashDrips=[];
+let splash=null,splashDrips=[],splashEye=[0,0];
 function paintSplash(){const c=document.createElement('canvas');c.width=640;c.height=384;const keep=g;g=c.getContext('2d');splashDrips=[];
  let seed=7;const rn=n=>(seed=(seed*16807)%2147483647)%n;
  // night sky, a sick moon, the town behind the alley
@@ -4368,30 +4368,47 @@ function paintSplash(){const c=document.createElement('canvas');c.width=640;c.he
  for(const [x,y] of [[548,276],[588,286]]){R(x,y,30,50,'#585868');R(x-3,y-5,36,7,'#787888');for(let j=y+8;j<y+50;j+=10)R(x,j,30,2,'#383844');R(x+5,y,3,50,'#70707c')}
  for(const [x,y,r] of [[178,324,13],[196,331,10],[466,328,12]]){disc(x,y,r+2,'#06040a');disc(x,y,r,'#22202c');disc(x-r*.3,y-r*.35,r*.35,'#3c3a4c');R(x-3,y-r-5,6,6,'#22202c')}
  for(let i=0;i<14;i++){const x=rn(620),y=312+rn(66);poly([[x,y],[x+9,y-3],[x+12,y+4],[x+3,y+6]],rn(2)?'#8c8878':'#64605c')}
- // the name, smeared on in blood: rough brush strokes over a plain skeleton of each letter
+ // the name, dragged on with a bloody hand: four finger trails to every stroke, over a thin smear from the palm
  const GLYPH={O:[[[1,0],[3,0],[4,1],[4,5],[3,6],[1,6],[0,5],[0,1],[1,0]]],U:[[[0,0],[0,5],[1,6],[3,6],[4,5],[4,0]]],T:[[[0,0],[4,0]],[[2,0],[2,6]]],
   B:[[[0,0],[0,6]],[[0,0],[3,0],[4,1],[4,2],[3,3],[0,3]],[[3,3],[4,4],[4,5],[3,6],[0,6]]],R:[[[0,6],[0,0],[3,0],[4,1],[4,2],[3,3],[0,3]],[[2,3],[4,6]]],
   E:[[[4,0],[0,0],[0,6],[4,6]],[[0,3],[3,3]]],A:[[[0,6],[0,2],[2,0],[4,2],[4,6]],[[0,4],[4,4]]],K:[[[0,0],[0,6]],[[4,0],[0,3],[4,6]]],
   L:[[[0,0],[0,6],[4,6]]],Y:[[[0,0],[2,3],[4,0]],[[2,3],[2,6]]]};
- const dabs=[],ends=[];
- const word=(s,y,w,h,gap,r)=>{let x=(640-(s.length*w+(s.length-1)*gap))/2;for(const ch of s){const tilt=rn(7)-3;
-   for(const line of GLYPH[ch])for(let i=1;i<line.length;i++){const P=([u,v])=>[x+u*w/4+rn(3)-1,y+tilt+v*h/6+rn(3)-1],[ax,ay]=P(line[i-1]),[bx,by]=P(line[i]),n=Math.ceil(Math.hypot(bx-ax,by-ay)/2);
-    for(let k=0;k<=n;k++){const f=k/n,q=[ax+(bx-ax)*f,ay+(by-ay)*f,r+Math.sin(f*Math.PI)*1.2+rn(3)-1];dabs.push(q);if(line[i-1][1]===line[i][1]&&line[i][1]>=3&&!(k%5))ends.push(q);if(k===n&&line[i][1]===6)ends.push(q)}}
-   x+=w+gap}};
- word('OUTBREAK',32,42,60,18,6);word('ALLEY',112,54,62,24,7);
- g.globalAlpha=.5;for(const [x,y,r] of dabs)disc(x+5,y+6,r+2,'#000');g.globalAlpha=1;
- for(const [x,y,r] of dabs)disc(x,y,r+3,'#1c0408');
- const drip=(x,y,len,w)=>{R(x-w/2-2,y,w+4,len,'#1c0408');disc(x,y+len,w/2+4,'#1c0408');R(x-w/2,y,w,len,'#8c0814');disc(x,y+len,w/2+2,'#8c0814');R(x-w/2+1,y,1,len,'#d01c24');R(x-1,y+len-1,2,2,'#f86458')};
- ends.forEach(([x,y,r],i)=>{if(i%2)return;const len=6+rn(y>100?30:22),w=3+rn(3);drip(x+rn(5)-2,y+r-2,len,w);if(len>20)splashDrips.push([x/2,30+(y+r+len)/2])});
- // a thick wet body with a few ragged licks at the edge, and streaks where it ran
- for(const [x,y,r] of dabs){disc(x,y,r-.5,'#98081a');if(!rn(5)){const a=rn(628)/100;disc(x+Math.cos(a)*(r+1),y+Math.sin(a)*(r+1),1.5+rn(2),'#98081a')}}
- for(const [x,y,r] of dabs)disc(x-.5,y-1,r*.62,'#c01020');
- dabs.forEach(([x,y,r],i)=>{if(i%13===0)R(x+rn(5)-2,y-r*.3,2,7+rn(9),'#7a0612');if(i%7===0)R(x-r*.55,y-r*.55,3+rn(3),2,'#f04448')});
- // spatter, and a hand dragged down the wall
- for(let i=0;i<150;i++){const [x,y]=dabs[rn(dabs.length)],a=rn(628)/100,d=11+rn(24);disc(x+Math.cos(a)*d,y+Math.sin(a)*d,rn(9)?1.5:3.5,rn(2)?'#8c0814':'#b0101a')}
- const hand=(x,y)=>{g.globalAlpha=.85;disc(x,y,9,'#74060f');[[-11,-6,-14,-18],[-5,-10,-6,-25],[2,-10,3,-26],[8,-7,12,-19]].forEach(([a,b,d,e])=>{for(let k=0;k<=8;k++)disc(x+a+(d-a)*k/8,y+b+(e-b)*k/8,3,'#74060f')});
-  for(const [o,l] of [[-6,38],[-1,52],[4,30]]){g.globalAlpha=.6;R(x+o,y+6,3,l,'#74060f');g.globalAlpha=.3;R(x+o,y+6+l,3,12,'#74060f')}g.globalAlpha=1};
- hand(114,196);
+ const strokes=[],lows=[];let eye=null;
+ const word=(str,y,w,h,gap)=>{const wide=ch=>ch==='O'?w+18:w;let x=(640-[...str].reduce((n,ch)=>n+wide(ch),(str.length-1)*gap))/2;
+  for(const ch of str){const cw=wide(ch),tilt=rn(7)-3;if(ch==='O')eye=[Math.round(x+cw/2),Math.round(y+tilt+h/2),cw/2-9,h/2-10];
+   for(const line of GLYPH[ch]){const pts=line.map(([u,v])=>[x+u*cw/4+rn(5)-2,y+tilt+v*h/6+rn(5)-2]);strokes.push(pts);for(const q of pts)if(q[1]>y+h-6)lows.push(q)}
+   x+=cw+gap}};
+ word('OUTBREAK',34,42,62,18);word('ALLEY',122,54,62,24);
+ const walk=(pts,fn)=>{let d=0;for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i],L=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/L,ny=(bx-ax)/L;
+   for(let k=0;k<L;k+=1.5,d+=1.5)fn(ax+(bx-ax)*k/L,ay+(by-ay)*k/L,nx,ny,d)}};
+ // shadow, then the smear the palm leaves behind the fingers
+ g.globalAlpha=.55;for(const q of strokes)walk(q,(x,y)=>disc(x+4,y+5,8,'#000'));g.globalAlpha=1;
+ g.globalAlpha=.5;for(const q of strokes)walk(q,(x,y)=>disc(x+rn(3)-1,y+rn(3)-1,7,'#4c040c'));g.globalAlpha=1;
+ // the fingers: each presses hard where it lands, wavers, runs dry in places and drags on past the end
+ for(const q of strokes){const closed=Math.hypot(q[0][0]-q[q.length-1][0],q[0][1]-q[q.length-1][1])<8;
+  [-9,-3,3,9].forEach((off,f)=>{const col=['#a00a16','#d0141f','#bc0e1b','#960814'][f],ph=rn(60)/10;let dry=0,end=null;
+   walk(q,(x,y,nx,ny,d)=>{const o=off+Math.sin(d/11+ph)*1.1,px=x+nx*o,py=y+ny*o;if(!dry&&!rn(22))dry=3+rn(5);if(dry){dry--;if(dry&1)R(px,py,1.5,1.5,col)}else disc(px,py,2.1+Math.sin(d/17+ph)*.5,col);end=[px,py]});
+   const [ax,ay]=q[0],[bx,by]=q[1],L=Math.hypot(bx-ax,by-ay)||1,ux=(bx-ax)/L,uy=(by-ay)/L;
+   if(!closed){const lead=rn(5);disc(ax-ux*lead-uy*off,ay-uy*lead+ux*off,3.6,col);R(ax-ux*lead-uy*off-1,ay-uy*lead+ux*off-2,2,1,'#e43038');
+    const [cx,cy]=q[q.length-2],[ex,ey]=q[q.length-1],M=Math.hypot(ex-cx,ey-cy)||1,vx=(ex-cx)/M,vy=(ey-cy)/M,tail=5+rn(16);
+    for(let k=0;k<tail;k+=1.5)disc(end[0]+vx*k,end[1]+vy*k,Math.max(.8,2.2-k/8),col)}})}
+ // wet glints, and what has run down from the bottom of each letter
+ for(const q of strokes)walk(q,(x,y,nx,ny,d)=>{if(!rn(13))R(x-3+rn(3),y-3+rn(3),2,1,'#ec3a40')});
+ lows.forEach(([x,y],i)=>{if(i%2)return;const len=14+rn(y>110?24:22),w=3+rn(2),dx=x+rn(11)-5;R(dx-w/2-1,y+4,w+2,len,'#2c040a');R(dx-w/2,y+2,w,len,'#8c0814');disc(dx,y+len+2,w/2+2,'#8c0814');R(dx-1,y+len+1,2,2,'#f05450');
+  if(len>16)splashDrips.push([dx/2,30+(y+len+6)/2])});
+ // the eye caught in the O: sickly white, raw at the rim, crawling with veins
+ const [ex,ey,rx,ry]=eye,oval=(a,b,col)=>{for(let j=-b;j<b;j++){const w=a*Math.sqrt(Math.max(0,1-((j+.5)/b)**2));R(ex-w,ey+j,w*2,1,col)}};
+ oval(rx+3,ry+3,'#1c0206');oval(rx+1,ry+1,'#8c1420');oval(rx,ry,'#e08c80');oval(rx*.82,ry*.82,'#ecc4ac');oval(rx*.6,ry*.6,'#f4e0c4');
+ for(let i=0;i<13;i++){const a=i/13*6.283+rn(30)/100;let x=ex+Math.cos(a)*rx,y=ey+Math.sin(a)*ry;const n=8+rn(8);
+  for(let k=0;k<n;k++){const nx=x+(ex-x)*.09+rn(5)-2,ny=y+(ey-y)*.09+rn(5)-2,col=k<n/2?'#a40c1c':'#c83838';
+   for(let m=0;m<=3;m++)R(x+(nx-x)*m/3,y+(ny-y)*m/3,k<3?2:1,k<3?2:1,col);if(!rn(5)){R(nx+rn(5)-2,ny+rn(5)-2,1,1,col);R(nx+rn(7)-3,ny+rn(7)-3,1,1,col)}x=nx;y=ny}}
+ splashEye=[ex/2,30+ey/2];
+ // spatter from a shaken hand, and the prints it left either side
+ for(let i=0;i<130;i++){const q=strokes[rn(strokes.length)],[x,y]=q[rn(q.length)],a=rn(628)/100,d=12+rn(22);disc(x+Math.cos(a)*d,y+Math.sin(a)*d,rn(9)?1.5:3,rn(2)?'#7c0610':'#a80c18')}
+ const hand=(x,y,k,flip)=>{g.globalAlpha=.9;disc(x,y,11*k,'#700610');disc(x+flip*3,y+6*k,8*k,'#700610');
+  [[-15,0,-23,-9],[-10,-9,-13,-27],[-2,-12,-2,-33],[6,-11,9,-30],[11,-6,18,-20]].forEach(([a,b,d,e])=>{for(let i=0;i<=9;i++)if(i!==2)disc(x+flip*(a+(d-a)*i/9)*k,y+(b+(e-b)*i/9)*k,(i>7?3.6:2.8)*k,'#700610')});
+  for(const [o,l] of [[-6,34],[0,48],[5,24]]){g.globalAlpha=.6;R(x+o*k,y+8*k,2.5,l*k,'#700610');g.globalAlpha=.3;R(x+o*k,y+(8+l)*k,2.5,14,'#700610')}g.globalAlpha=1};
+ hand(116,200,1,1);hand(530,188,.8,-1);
  // the street lamp that still works
  R(590,120,5,190,'#05040a');R(550,118,45,5,'#05040a');R(544,121,18,9,'#05040a');R(547,129,12,3,'#ffe8a0');
  // the edges fall away into the dark
@@ -4402,6 +4419,10 @@ function splashScreen(){splash=splash||paintSplash();g.drawImage(splash,0,30,320
  if(t%211>12||t&2){g.globalAlpha=.07;poly([[274,94],[280,94],[308,196],[244,196]],'#ffe8a0');g.globalAlpha=.3;disc(277,96,9,'#ffe8a0');g.globalAlpha=1}
  splashDrips.forEach(([x,y],i)=>{const k=(t+i*67)%260;if(k<70)R(x-.5,y+k*k/90,1.5,2.5,'#a80c18')});
  for(const [x,y,o] of [[22,100,0],[296,150,140],[52,152,260]])if((t+o)%420<190){R(x,y,2,1.5,'#f8d030');R(x+5,y,2,1.5,'#f8d030')}
+ // the eye looks about, fixes on you, and blinks now and then
+ const [ex,ey]=splashEye,gaze=[[0,0],[-3,1],[0,0],[3,-1],[0,2],[0,0]][((t/75)|0)%6],ix=ex+gaze[0],iy=ey+gaze[1],shut=t%260;
+ for(const [r,col] of [[6,'#4c0408'],[5,'#c81820'],[3.2,'#f05028']]){g.fillStyle=col;g.beginPath();g.arc(ix,iy,r,0,7);g.fill()}R(ix-.5,iy-4,1.5,8,'#0a0004');R(ix-2.5,iy-2.5,1.5,1.5,'#fff');
+ if(shut<12){const lid=Math.sin(shut/12*Math.PI);for(const d of [-1,1]){g.save();g.beginPath();g.ellipse(ex,ey,9,11,0,0,7);g.clip();R(ex-10,d<0?ey-12:ey+12-12*lid,20,12*lid,'#70101c');g.restore()}}
  // the two of you, waiting
  survivor(0,62,214,0);blit('hbp0,0,0',64,80,s=>paintHero(s,HP2,0,0,0,true),258,214,true)}
 // ---- the debug menu: jump straight to any stage ----
