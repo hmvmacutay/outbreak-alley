@@ -1694,14 +1694,14 @@ function step(){
   // 1 and 2: walkers. 3: cops and dogs. 4 (sewers): spitters and spiders, busier the closer you get
   const near=Math.min(1,cam/(END-W)),cap=bay()?3:duct()||lab()?6:city()?3:station()&&!sunk&&cam>3000?1:3;
   if(foes.filter(f=>f.ledge===undefined&&!f.gunner&&!f.win&&f.op===undefined).length<(duct()?alerted()?5:2:cap)){
-   const r=Math.random(),big=under()&&!bay()&&!duct()&&r<.1&&!foes.some(f=>f.big),suit=city()&&r<.14&&foes.filter(f=>f.suit).length<2,spit=(city()&&r<.34||lab()&&r<.28)&&!big,crawl=(city()&&r>.86||duct()&&r>.78||lab()&&r>.68)&&!big,dog=(station()&&r<.22||bay()&&r>.82),swat=(station()&&r<.42||duct()&&alerted()&&r<.3)&&!dog&&!big&&cam>500&&foes.filter(f=>f.swat).length<2,behind=!big&&!spit&&!swat&&stage>1&&Math.random()<(under()?.35:.12)&&cam>(under()?60:200);
+   const r=Math.random(),big=under()&&!bay()&&!duct()&&!lab()&&r<.1&&!foes.some(f=>f.big),suit=city()&&r<.14&&foes.filter(f=>f.suit).length<2,spit=(city()&&r<.34||lab()&&r<.28)&&!big,crawl=(city()&&r>.86||duct()&&r>.78||lab()&&r>.68)&&!big,dog=(station()&&r<.22||bay()&&r>.82),swat=(station()&&r<.42||duct()&&alerted()&&r<.3)&&!dog&&!big&&cam>500&&foes.filter(f=>f.swat).length<2,behind=!big&&!spit&&!swat&&stage>1&&Math.random()<(under()?.35:.12)&&cam>(under()?60:200);
    const f={x:behind?cam-12:cam+W+4,y:0,crawl,big,spit,suit,dog,swat,wait:40,hp:big||swat?6:suit?4:crawl||dog?1:2,vx:(behind?1:-1)*(swat?.5:big?.45:dog?1.5:behind?1.6:crawl?1.2:.65+Math.random()*.3),flash:0};if(grave()&&Math.random()<.45)f.climber=true;while(under()&&!behind&&holeAt(f.x+wide(f)/2))f.x+=8;f.y=FLOOR-tall(f);if(duct()&&swat){f.shield=4;f.vx*=.9}foes.push(f)}
   // once the alarm is up, the ones still wearing badges come with their guns
   if(duct()&&alerted()&&cam<END-W-60&&Math.random()<.45&&foes.filter(f=>f.gunner).length<2){const x=cam+W-30;if(!holeAt(x+9)&&!holeAt(x-4)&&ground(x+9)===FLOOR&&!foes.some(f=>f.gunner&&Math.abs(f.x-x)<50))foes.push({x,y:FLOOR-33,gunner:true,wait:30,charge:0,hp:3,vx:-.1,flash:4})}
   spawn=duct()&&!alerted()?130+Math.random()*60:city()?108-40*near+Math.random()*45:under()?46+Math.random()*30:station()?80+Math.random()*50:80+Math.random()*60}
  // test subjects break out of their tanks as you come by
  if(!over&&below()&&!digging()&&ci<RISE.length&&cam+W-40>=RISE[ci][0]){RISE[ci++].forEach((x,i)=>foes.push({x,y:FLOOR,up:RISING+i*24,hp:2,wait:40,vx:-.7,flash:0}));beep(70,.6,40,'sawtooth')}
- if(!over&&lab()&&ci<TANKS.length&&cam+W-60>=TANKS[ci]){const x=TANKS[ci++];foes.push({x,y:FLOOR-33,hp:3,vx:-.8,wait:40,flash:6});splat(x+10,FLOOR-30,18,['#70e0a0','#a0f0c8','#d8f8f0','#308868']);beep(900,.25,90,'square')}
+ if(!over&&lab()&&ci<TANKS.length&&cam+W-TANK_AT>=TANKS[ci]){const x=TANKS[ci++];foes.push({x,y:FLOOR-46,big:true,hp:8,vx:-.5,wait:40,flash:8});splat(x+10,FLOOR-40,34,['#70e0a0','#a0f0c8','#d8f8f0','#308868']);splat(x+14,FLOOR-50,20,['#e8fff8','#a8ccd4']);beep(900,.25,90,'square');beep(70,.8,35,'sawtooth')}
  if(road()&&!riding&&t%540===1){beep(520,1.3,820,'sine');setTimeout(()=>beep(820,1.3,520,'sine'),1300)}
  for(const f of foes){
   if(f.op!==undefined){if(f.flash)f.flash--;each(()=>{if(touch(f.x+2,f.y,14,33,1))hurt()});continue}
@@ -1939,6 +1939,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
  if(duct()||lab()||road()||city()){const form=road()||city()?1:duct()?2:3;for(let n=0;n<6;n++)add('w'+form+n,280,240,s=>paintForm(s,form,n,true),city()?[true,false]:[true]);
   add('fallen'+form,300,116,s=>paintFallen(s,form),[true,false])}
+ if(lab()){for(let n=0;n<4;n++){add('subject'+n,96,110,s=>paintSubject(s,n),[true,false],[false,true]);for(let v=0;v<3;v++)add('sci'+v+n,64,80,s=>paintScientist(s,v,n),[true,false])}}
  return list}
 // a few each frame: all that is waiting on the card, only now and then once play has begun
 function getReady(){if(state==='intro'&&readied!==stage){readied=stage;toPaint=cast()}
@@ -2026,6 +2027,10 @@ function ghoulTorso(S,x,sy,hx,hy,C){S.poly([[x-10,sy],[x+8,sy-1],[x+9,sy+9],[hx+
  if(C.kind===3){S.line(x,sy+1,hx,hy,d,2);S.dot(x-7,sy+4,'#e8e0d0',4,2)}
  if(C.kind===4){S.line(x+1,sy+2,hx+1,hy-4,'#182448');S.ell(x+5,sy+6,2.2,2.6,'#f0c030');S.cap(hx-6,hy,2.4,hx+6,hy,2.4,'#181418');S.dot(hx,hy-1,'#f0c030',3,3);S.dot(x-9,sy+3,'#f0c030',4,2)}
  if(C.kind===5){for(let i=2;i<22;i+=4)S.line(x-9,sy+i,x+8,sy+i-3,'#8c7c54');return}
+ if(C.kind===9){ // the long white coat, open over shirt and tie, the badge still clipped on
+  S.poly([[x-10,sy],[hx-7,hy-2],[hx-10,hy+16],[hx-5,hy+12],[hx-2,hy+15],[hx-1,hy]],C.shirt);S.poly([[x+8,sy-1],[hx+7,hy],[hx+9,hy+13],[hx+4,hy+15],[hx+2,hy]],C.shirt);
+  S.poly([[x-2,sy],[x+4,sy],[x+2,hy-1],[x-1,hy-1]],'#485868');S.line(x+1,sy+1,x+1,sy+13,'#8c2030',2);S.line(x-2,sy,x-4,sy+9,d,1.2);S.line(x+4,sy,x+7,sy+8,d,1.2);
+  S.dot(x-7,sy+8,'#3c6cd8',5,6);S.dot(x-6,sy+9,'#e8a878',2,2);S.line(x+6,sy+10,x+6,sy+14,'#181820',1);S.dot(x-8,hy+2,d,5,1);S.dot(x+4,sy+17,'#70a890',4,3);return}
  // a torn flank with ribs showing
  S.dot(x+1,sy+10,'#501014',8,7);S.dot(x+2,sy+11,'#d8d0b0',6,1);S.dot(x+2,sy+13,'#d8d0b0',5,1);S.dot(x+2,sy+15,'#d8d0b0',4,1);S.dot(x-6,sy+5,'#781018',3,5);S.dot(x-5,sy+10,'#781018',1,4)}
 function claw(S,x,y,C){S.ell(x,y,3,2.8,C.skin);for(let i=-1;i<=1;i++){S.line(x+2,y+i*2,x+6,y+i*3+2,tones(C.skin)[2]);S.dot(x+6,y+i*3+2,'#e8e0c0')}}
@@ -3245,19 +3250,100 @@ function deepBack(cm){
   for(let x=0;x<n;x+=12){R(x,FLOOR-14,6,6,'#d0a818');R(x+6,FLOOR-14,6,6,'#14140c')}
   for(let i=0,x=200;x<n;i++,x+=340){R(x-32,82,64,54,'#0c100c');R(x-29,85,58,51,'#48504c');R(x-1,85,2,51,'#0c100c');R(x-20,96,10,8,'#60f0a0');}
   R(0,FLOOR,n,40,'#343a34');R(0,FLOOR,n,3,'#7c8478');for(let x=0;x<n;x+=16){R(x,FLOOR+4,2,36,'#1c201c');R(x+4,FLOOR+10+(x%3)*8,8,1,'#586058')}});
- if(lab()){layer('l1',1,cm,n=>{
-  R(0,0,n,240,'#1c2834');for(let x=0;x<n;x+=32){R(x,46,1,FLOOR-46,'#141c26')}for(let y=62;y<FLOOR;y+=20)R(0,y,n,1,'#141c26');R(0,0,n,48,'#0e141c');for(let x=30;x<n;x+=90){R(x,50,44,4,'#c8f0f8')}
-  R(0,FLOOR,n,40,'#3c4854');R(0,FLOOR,n,3,'#a8b8c0');for(let x=0;x<n;x+=28){R(x,FLOOR+3,1,37,'#242c34');}
-  // the same mark that was stencilled inside the hatch in the cemetery
-  for(let x=200;x<n;x+=450)emblem(x,92,14)});
-  for(const [i,tx] of TANKS.entries()){const x=Math.round(tx-cm);if(x<-50||x>W+20)continue;const broke=tx<=cm+W-60;
-   R(x-8,62,36,10,'#48505c');R(x-8,FLOOR-10,36,10,'#48505c');R(x-6,70,32,2,'#0c1018');
-   if(broke){for(let k=0;k<30;k+=5){R(x-5+k,72,3,6+(k*7+i*5)%16,'#70c8b0');R(x-5+k,FLOOR-10-(4+(k*11+i*3)%18),3,4+(k*11+i*3)%18,'#70c8b0')}R(x-9,FLOOR-2,40,3,'#58c890')}
-   else{R(x-5,72,30,FLOOR-82,'#1c5c4c');R(x-5,72,4,FLOOR-82,'#58c8a8');lurker(x+6,98+(((t>>4)+i)&1)*2,'#0c2c24',true);for(let k=0;k<4;k++){const b=(t+k*31+i*13)%100;R(x+2+(k*9)%18,FLOOR-14-b,2,2,'#a0f0d8')}}}}
+ if(lab()){layer('l1',1,cm,labRoom);
+  TANKS.forEach((tx,i)=>tankDraw(Math.round(tx-cm),i,tx<=cam+W-TANK_AT))}
  ruin(cm);
  if(bay()&&boss&&boss.on&&boss.hp>0&&state!=='title'){const beat=Math.sin(t/9);g.globalAlpha=.34+.14*beat;R(0,0,W,240,'#e00818');g.globalAlpha=1;
   // turning beacons along the roof
   for(const x of [52,160,268]){const a=Math.sin(t/14+x)*70;g.globalAlpha=.16;g.fillStyle='#ff4030';g.beginPath();g.moveTo(x,62);g.lineTo(x+a-26,FLOOR);g.lineTo(x+a+26,FLOOR);g.fill();g.globalAlpha=1;R(x-6,54,12,9,'#1c0c10');R(x-4,55,8,7,beat>0?'#ff5040':'#c01818')}}}
+// the laboratory, painted once: half the tubes are dead, benches nobody cleared, paper and glass underfoot
+function labRoom(n){const hash=(i,m)=>Math.abs((i*7919+i*i*131)%m);
+ R(0,0,n,240,'#222e3a');for(let x=0;x<n;x+=32)R(x,46,1,FLOOR-46,'#1a242e');for(let y=62;y<FLOOR;y+=20)R(0,y,n,1,'#1a242e');
+ R(0,100,n,3,'#2c5c58');R(0,0,n,48,'#10161e');
+ // ceiling tubes: the live ones throw a soft pool down the wall
+ for(let i=0,x=40;x<n;i++,x+=130){const on=i%3!==2;R(x-2,49,48,7,'#0a0e14');R(x,50,44,4,on?'#d8f4f8':'#384450');
+  if(on)for(const [k,al] of [[0,.07],[14,.06],[28,.05]]){g.globalAlpha=al;poly([[x+k/3,55],[x+44-k/3,55],[x+86-k,FLOOR],[x-42+k,FLOOR]],'#bce4ec')}g.globalAlpha=1}
+ // shelving and specimen jars against the wall
+ for(let x=330;x<n;x+=520){R(x,78,66,84,'#0e141c');for(let j=0;j<3;j++){R(x+2,102+j*26,62,3,'#4c5866');for(let k=0;k<5;k++){const h=8+hash(k+j*5+x,9);R(x+6+k*12,102+j*26-h,7,h,['#2c7c68','#5c6c38','#6c3848','#38587c'][hash(k+j+x,4)]);R(x+7+k*12,102+j*26-h,1,h,'#a8d8d0');R(x+5+k*12,100+j*26-h,9,2,'#788494')}}}
+ for(let x=200;x<n;x+=450)emblem(x,92,14);
+ R(0,FLOOR,n,40,'#343e48');R(0,FLOOR,n,3,'#94a4ac');for(let x=0;x<n;x+=28)R(x,FLOOR+3,1,37,'#20282e');R(0,FLOOR+20,n,1,'#20282e');
+ // tables against the wall, set back and dim so they do not read as cover
+ for(let i=0,x=90;x<n;i++,x+=215){const tip=i%4===3,y=FLOOR-26;
+  if(tip){poly([[x,FLOOR-1],[x+6,FLOOR-5],[x+52,FLOOR-30],[x+56,FLOOR-25],[x+10,FLOOR]],'#56636f');R(x+44,FLOOR-22,3,22,'#3c4650');R(x+20,FLOOR-10,3,10,'#3c4650');continue}
+  R(x,y,62,5,'#0e141c');R(x+1,y+1,60,2,'#8494a0');R(x+1,y+3,60,2,'#56636f');for(const k of [4,55])R(x+k,y+5,3,21,'#46525e');R(x+4,y+17,54,2,'#3c4650');
+  if(i%2){R(x+34,y-16,20,14,'#0e141c');R(x+36,y-14,16,10,i%4===1?'#1c5c58':'#141c24');if(i%4===1)for(let j=0;j<3;j++)R(x+38,y-12+j*3,6+hash(j+i,8),1,'#60e0b0');R(x+42,y-2,4,2,'#46525e')}
+  else{ // a microscope
+   R(x+40,y-3,12,3,'#1c242c');R(x+47,y-15,3,12,'#788494');poly([[x+40,y-17],[x+44,y-19],[x+50,y-12],[x+47,y-10]],'#94a4ac')}
+  // flasks left standing, and one on its side
+  for(const [k,c] of [[9,'#48c8a0'],[19,'#c8a838']]){if(hash(i+k,3)===0)continue;poly([[x+k,y],[x+k+8,y],[x+k+5,y-6],[x+k+5,y-10],[x+k+3,y-10],[x+k+3,y-6]],'#8cb0b8');poly([[x+k+1,y-1],[x+k+7,y-1],[x+k+5.5,y-4],[x+k+2.5,y-4]],c)}
+  R(x+24,y-2,9,2,'#c8ccc4');R(x+28,y-3,9,1,'#e4e4d8')}
+ // broken flasks: a neck, a jagged base, shards, and what was in them
+ for(let i=0,x=60;x<n;i++,x+=97){const px=x+hash(i,50),y=FLOOR+6+hash(i,22),c=['#38b890','#b09830','#9c3858'][i%3];
+  g.globalAlpha=.55;for(let k=-9;k<=9;k++){const h=Math.round(3*Math.sqrt(1-k*k/81));R(px+k,y-h+1,1,h*2,c)}g.globalAlpha=1;
+  poly([[px-7,y],[px-6,y-6],[px-3,y-2],[px-1,y-7],[px+2,y]],'#a8ccd4');poly([[px-5,y-1],[px-4,y-3],[px-2,y-1]],c);
+  poly([[px+5,y-3],[px+12,y-1],[px+11,y+1],[px+5,y]],'#c8e4e8');R(px+12,y-2,2,4,'#e8f8ff');
+  for(let k=0;k<6;k++)R(px-14+hash(i*6+k,30),y-3+hash(i+k*7,8),2,1,k%2?'#e8f8ff':'#88b0bc')}
+ // files everywhere: loose sheets at every angle, a few folders spilled open
+ for(let i=0,x=14;x<n;i++,x+=23){const px=x+hash(i,17),y=FLOOR+2+hash(i*3,30),r=(hash(i,13)-6)*.16,c=Math.cos(r),q=Math.sin(r)*.6,P=(u,v)=>[px+u*c-v*q,y+u*q+v*c*.6];
+  if(i%9===4){poly([P(-9,-6),P(9,-6),P(9,7),P(-9,7)],'#b08c4c');R(px-6,y-3,5,1,'#54401c')}
+  poly([P(-5,-6),P(5,-6),P(5,6),P(-5,6)],i%5===0?'#a8aca4':'#e0e0d4');for(let v=-3;v<4;v+=3){const [ax,ay]=P(-3,v),[bx]=P(2+hash(i+v,3),v);R(ax,ay,bx-ax,1,'#6c7078')}
+  if(i%11===0)R(px-1,y-1,3,2,'#8c2030')}}
+// the holding tanks. whoever is in there is waiting for you to get close
+const TANK_AT=100;
+function tankDraw(x,i,broke){if(x<-60||x>W+30)return;const top=FLOOR-78,near=W-TANK_AT;
+ R(x-12,top,48,9,'#48505c');R(x-12,top,48,2,'#8894a4');R(x-12,FLOOR-8,48,8,'#48505c');R(x-12,FLOOR-8,48,2,'#8894a4');for(const k of [-9,29])R(x+k,top+3,3,3,(t&16)&&!broke?'#ff4030':'#601810');
+ if(broke){for(let k=0;k<42;k+=6){const h=6+(k*7+i*5)%18,b=4+(k*11+i*3)%20;R(x-9+k,top+9,4,h,'#70c8b0');R(x-9+k+1,top+9+h,1,3,'#d8f8f0');R(x-9+k,FLOOR-8-b,4,b,'#70c8b0');R(x-9+k+1,FLOOR-8-b-3,1,3,'#d8f8f0')}
+  g.globalAlpha=.6;R(x-22,FLOOR-2,68,4,'#58c890');g.globalAlpha=1;for(let k=0;k<9;k++)R(x-20+(k*23+i*7)%64,FLOOR-3+(k%3),4,2,k&1?'#d8f8f0':'#70c8b0');return}
+ R(x-9,top+9,42,61,'#123c34');
+ // hunched in the fluid, twitching now and then
+ const tw=(t+i*37)%140<8?((t>>1)&1):0;g.globalAlpha=.6;blit('subject0',96,110,s=>paintSubject(s,0),x+11+tw,FLOOR-2,true,false);g.globalAlpha=.42;R(x-9,top+9,42,61,'#20a078');g.globalAlpha=1;
+ R(x-9,top+9,42,61,'rgba(0,0,0,0)');R(x-7,top+9,3,61,'#90f0d0');R(x+27,top+9,1,61,'#58c8a8');for(let k=0;k<6;k++){const b=(t+k*31+i*13)%100*.6;R(x-2+(k*13)%30,FLOOR-10-b,2,2,'#a0f0d8')}
+ // the glass starting to go
+ if(x<near+55){crack(x+14,top+18,14,'#e8fff8');if(x<near+30){crack(x+2,top+30,24,'#e8fff8');crack(x+24,top+40,20,'#e8fff8')}}}
+// W80 H100 and a bit: a failed experiment. chalk white, bald, far too much muscle, and the face came out wrong
+function paintSubject(S,pose){S.soft=true;const cx=42,gy=108,ph=pose/4*Math.PI*2,sw=Math.sin(ph),dip=pose&1?2:0,hy=gy-42+dip,sy=hy-33,
+  skin='#d8d4cc',lit='#f4f0e8',shade='#a49ca4',far='#8c8494',deep='#4c3c54',vein='#5c4488',red='#8c2838';
+ // far arm, then the legs
+ S.cap(cx-15,sy+8,10,cx-27-sw*3,sy+28,7,far);S.cap(cx-27-sw*3,sy+28,8,cx-21-sw*4,sy+52,6,far);S.ell(cx-20-sw*4,sy+58,8,8,far);S.line(cx-31-sw*3,sy+28,cx-22-sw*3,sy+30,deep,2);
+ leg(S,cx-9,hy,-sw*.35-.14,.2,far,far,9,18);leg(S,cx+8,hy,sw*.35+.18,.2,skin,shade,9,18);
+ // the torso: a huge wedge, narrow at the waist, every muscle cut deep
+ S.ell(cx-10,sy+3,13,10,skin);S.ell(cx+9,sy+2,14,11,skin);S.poly([[cx-23,sy+6],[cx+23,sy+5],[cx+15,sy+23],[cx+9,hy+4],[cx-9,hy+4],[cx-16,sy+22]],skin);
+ S.ell(cx-8,sy+12,9,7,lit);S.ell(cx+10,sy+12,10,7,lit);
+ S.line(cx+1,sy+2,cx+2,hy-2,deep,1.6);S.line(cx-18,sy+14,cx-9,sy+20,deep,2);S.line(cx-9,sy+20,cx+1,sy+19,deep,2);S.line(cx+2,sy+19,cx+12,sy+20,deep,2);S.line(cx+12,sy+20,cx+20,sy+13,deep,2);
+ for(let j=0;j<3;j++){S.line(cx-7,sy+25+j*5,cx-1,sy+26+j*5,deep,1.4);S.line(cx+4,sy+26+j*5,cx+10,sy+25+j*5,deep,1.4)}
+ S.line(cx-13,sy+22,cx-9,sy+32,shade,1.4);S.line(cx+15,sy+22,cx+10,sy+32,shade,1.4);
+ for(let k=4;k<18;k+=4)S.line(cx-1,sy+k,cx+5,sy+k+1,red,1);
+ // torn hospital shorts
+ S.poly([[cx-12,hy-3],[cx+12,hy-3],[cx+16,hy+10],[cx+8,hy+7],[cx+5,hy+13],[cx+1,hy+4],[cx-4,hy+12],[cx-9,hy+7],[cx-16,hy+10]],'#4c7c7c');S.line(cx-11,hy-2,cx+11,hy-2,'#244040',2);
+ // a feeding line still hanging out of the back
+ S.cap(cx-19,sy+1,2.4,cx-32,sy+13+sw*2,2,'#384048');S.cap(cx-32,sy+13+sw*2,2,cx-34,sy+28,1.6,'#384048');S.dot(cx-35,sy+28,'#70c8b0',3,3);
+ // the head, thrust forward: lumped on one side, one eye huge, the other almost gone, the jaw dragged off centre
+ const hx=cx+18,hd=sy-9;
+ S.ell(hx-1,hd,12.5,13,deep);S.ell(hx-8,hd-5,8,8,deep);
+ S.ell(hx,hd,11,11.6,skin);S.ell(hx-7,hd-5,7,6.6,lit);S.ell(hx-9,hd-3,3,3,shade);
+ S.line(hx-2,hd-7,hx+10,hd-4,deep,2.4);
+ S.ell(hx+3,hd-1,4.6,4.4,'#38101c');S.ell(hx+3.4,hd-1,3.2,3,'#f0e060');S.dot(hx+4,hd-2,'#180810',2,3);S.line(hx+8,hd+1,hx+11,hd+3,'#38101c',2);
+ S.poly([[hx-2,hd+4],[hx+10,hd+6],[hx+13,hd+13],[hx+3,hd+13]],'#38101c');for(const [u,v] of [[0,5],[3,6],[6,6],[9,7],[3,11],[6,11],[9,11]])S.dot(hx+u,hd+v,'#f0e8c8',2,2);
+ S.line(hx-6,hd-9,hx+1,hd+5,red,1.2);for(let k=0;k<4;k++)S.line(hx-6+k*2,hd-7+k*3.4,hx-2+k*2,hd-8+k*3.4,red,.8);
+ // near arm: a shoulder bigger than the head and a fist that drags, ringed dark so it stands off the chest
+ const ex=cx+31+sw*3,fx=cx+32+sw*4;
+ S.ell(cx+20,sy+9,13.5,12.5,deep);S.cap(cx+21,sy+13,11.5,ex,sy+31,8.5,deep);S.cap(ex,sy+31,10,fx,sy+52,8.5,deep);S.ell(fx,sy+57,11,10,deep);
+ S.ell(cx+20,sy+9,12,11,skin);S.ell(cx+19,sy+6,7,5.6,lit);S.cap(cx+21,sy+13,10,ex,sy+31,7,skin);S.cap(ex,sy+31,8.6,fx,sy+52,7,skin);S.ell(fx,sy+57,9.6,8.6,skin);S.ell(fx-2,sy+54,5,3.6,lit);
+ S.line(ex-7,sy+31,ex+6,sy+28,deep,1.6);for(let k=-5;k<6;k+=4)S.line(fx+k,sy+57,fx+1+k,sy+65,deep,1.2);
+ S.cap(cx+26+sw*3,sy+42,3.2,cx+37+sw*4,sy+43,3.2,'#484c58');
+ veins(S,[[[cx+16,sy+5],[cx+23,sy+13],[cx+26,sy+24],[cx+33+sw*3,sy+37],[cx+30+sw*4,sy+50]],[[cx-19,sy+5],[cx-11,sy+9],[cx-13,sy+22],[cx-7,sy+30]],[[cx+4,sy+2],[cx+11,sy+10],[cx+8,sy+18]],[[hx-9,hd-7],[hx-4,hd-4],[hx-6,hd+2],[hx-2,hd+8]],[[cx+9,hy+9],[cx+12,hy+20],[cx+9,hy+30]]]);
+ S.line(cx+23,sy+17,cx+28,sy+23,vein,1.2);bleed(S,cx+2,sy+15,4,3)}
+// the staff, after what they were working on got to them: white coats, badges, and growths they cannot hide
+const STAFF=[{skin:'#a8bca0',shirt:'#dcdee4',pants:'#384058',hair:'#3c2418',kind:9},{skin:'#b8a8b4',shirt:'#d0d8dc',pants:'#2c2c38',hair:'#a8a0a0',kind:9},{skin:'#98b090',shirt:'#e4e4dc',pants:'#44343c',hair:'#181414',kind:9}],SPITTER=STAFF.map(c=>({...c,skin:'#8cc45c'}));
+function paintScientist(S,v,pose,spit){const C=(spit?SPITTER:STAFF)[v],cx=30,gy=78,hy=gy-27+(pose&1?2:0),x=cx+5,sy=hy-19,hx=x+5,hd=sy-7,w=pose<2?2:-2;
+ if(v===2){S.cap(x-4,sy+6,2.6,x-15,sy+w,1.8,'#7c1c30');S.cap(x-15,sy+w,1.8,x-17,sy-12-w,.7,'#a83848')}
+ paintGhoul(S,C,pose);
+ if(v===0){ // cracked spectacles
+  for(const k of [1,6]){S.ell(hx+k-1,hd-2,2.8,2.6,'#181820');S.ell(hx+k-1,hd-2,1.6,1.4,'#a8e8f0')}S.line(hx-5,hd-3,hx-1,hd-2,'#181820',1);S.line(hx+4,hd-4,hx+7,hd,'#f4f8ff',.8)}
+ else if(v===1){ // a mask dragged down under the jaw
+  S.poly([[hx-1,hd+6],[hx+8,hd+5],[hx+6,hd+10],[hx,hd+10]],'#78b8c0');S.line(hx-1,hd+6,hx-7,hd-1,'#d8ecf0',.8);S.ell(hx-5,hd-6,5,4.4,'#a84c58');S.ell(hx-6,hd-7,2.4,2,'#d87880')}
+ else{S.ell(x-7,sy+2,5,4.4,'#a83c4c');S.ell(x-8,sy+1,2.4,2,'#d87880');S.dot(x-7,sy,'#e8d488',2,2)}
+ bleed(S,x+(v-1)*3,sy+9+v*2,5,4)}
 // the way off the island: a small boat, and then the government's answer
 function ending(n){
  R(0,0,W,330,'#0c0c1c');for(const [y,h,c] of [[76,28,'#181434'],[104,26,'#341c40'],[130,20,'#5c2c44']])R(0,y,W,h,c);
@@ -3716,10 +3802,12 @@ function draw(){
     // arm up with the pin out: the warning
     if(f.nade&&f.charge){const d=flip?-1:1,hx=x+9-d*7;R(hx-2,f.y-2,4,10,'#48546c');disc(hx,f.y-5,4,'#0c100c');disc(hx,f.y-5,3,'#4c6c38');R(hx-1,f.y-11,2,3,(t>>1)&1?'#ff3020':'#ffe060')}}
    else if(f.tough){const v=Math.floor(Math.abs(f.vx)*29)%3,pose=(t>>3)&3;g.save();g.translate(x+9,f.y+33);g.scale(1.14,1.14);g.translate(-x-9,-f.y-33);blit('hard'+v+pose,64,80,s=>paintHardened(s,v,pose),x+9,f.y+34,flip,f.flash);g.restore()}
+   else if(lab()&&f.big){const pose=(t>>3)&3;blit('subject'+pose,96,110,s=>paintSubject(s,pose),x+13,f.y+47,flip,f.flash)}
+   else if(lab()&&!f.crawl&&!f.gunner){const v=Math.floor(Math.abs(f.vx)*29)%3,pose=(t>>3)&3,sp=!!f.spit;blit('sci'+v+pose+(sp?'s':''),64,80,s=>paintScientist(s,v,pose,sp),x+9,f.y+34,flip,f.flash)}
    else if(under()&&!f.big&&!f.crawl&&!f.gunner){const v=Math.floor(Math.abs(f.vx)*29)%3+(lab()?3:0),pose=(t>>3)&3;blit('turn'+v+pose,64,80,s=>paintTurned(s,v,pose),x+9,f.y+34,flip,f.flash)}
    else if(station()||f.gunner)drawCop(f,x);
    else if(f.big){const C=under()?{...FOLK[0],skin:'#b0b468',shirt:'#5c3848'}:{...FOLK[0],skin:'#a8806c',shirt:'#4c4434'},pose=(t>>3)&3;blit('brute'+C.shirt+pose,80,100,s=>paintBrute(s,C,pose),x+13,f.y+47,flip,f.flash)}
-   else if(f.crawl){const pose=(t>>3)&1;if(city())blit('spider'+pose,60,40,s=>paintSpider(s,pose),x+12,f.y+16,flip,f.flash);else{const C=under()?SKINLESS:FOLK[0];blit('crawl'+C.skin+pose,64,36,s=>paintCrawl(s,C,pose),x+12,f.y+16,flip,f.flash)}}
+   else if(f.crawl){const pose=(t>>3)&1;if(city())blit('spider'+pose,60,40,s=>paintSpider(s,pose),x+12,f.y+16,flip,f.flash);else{const C=lab()?STAFF[0]:under()?SKINLESS:FOLK[0];blit('crawl'+C.skin+pose,64,36,s=>paintCrawl(s,C,pose),x+12,f.y+16,flip,f.flash)}}
    else if(f.suit)blit('hazm'+((t>>3)&3),64,80,s=>paintHazmat(s,(t>>3)&3),x+9,f.y+34,flip,f.flash);
    else{const C=f.spit?{...FOLK[2],skin:'#8cc45c'}:FOLK[[0,1,3,2][Math.floor(Math.abs(f.vx)*29)%4]];blit((f.spit?'sp':'z')+C.kind+((t>>3)&3),64,80,s=>paintGhoul(s,C,(t>>3)&3),x+9,f.y+34,flip,f.flash)}
    g.restore();
