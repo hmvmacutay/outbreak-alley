@@ -3383,7 +3383,7 @@ function search(){if(!duct())return;
    const h=hand(i,j);if(!h||h.k<.7)continue;
    const id=i*2+j;if(fled[id]!=null)continue;
    each(()=>{if(touch(h.x-10,h.y-12,20,20))hurt()});
-   const ex=(h.ox+h.x)/2+(h.x-h.ox)*.12,ey=Math.min(FLOOR-76,h.y)-14,on=q=>[0,.25,.5,.75,1].some(u=>Math.abs(q.x-(ex+(h.x-ex)*u))<9&&Math.abs(q.y-(ey+(h.y-ey)*u))<11);
+   const ex=(h.ox+h.x)/2+(h.x-h.ox)*.12,ey=Math.min(FLOOR-76,h.y)-14,on=q=>[0,.25,.5,.75,1].some(u=>Math.abs(q.x-(ex+(h.x-ex)*u))<11&&Math.abs(q.y-(ey+(h.y-ey)*u))<12);
    for(const q of shots)if(!q.bad&&!q.done&&fled[id]==null&&on(q)){q.done=true;stung[id]=(stung[id]||0)+1;splat(q.x,q.y,4,['#d81828','#9a729c','#7c547c']);beep(360,.04,220,'square');
     if(stung[id]>=REPEL){fled[id]=t;beep(700,.7,90,'sawtooth');beep(520,.5,60,'square');splat(h.x,h.y,30);award(q.own|0,500)}}
    for(const f of foes)if(f.op===undefined&&f.hp>0&&hit(h.x-12,h.y-12,24,24,f.x,f.y,wide(f),tall(f))){f.hp=0;splat(f.x+9,f.y+12)}}})}
@@ -3399,9 +3399,27 @@ function armsWorld(cm){if(state==='title')woke=false;if(state==='title'||state==
    for(let m=0;m<5;m++)R(x-18+m*9,FLOOR-70+(t*3+m*23)%66,2,3,'#c8b0a0')}
   else tear(x,FLOOR-76,1)}})}
 // the arms themselves, in front of everything
+// one length of the arm: swollen in the belly, pinched at the joints, lit from above, roped with veins
+function muscle(x0,y0,x1,y1,prof,seed,pulse){const dx=x1-x0,dy=y1-y0,m=Math.hypot(dx,dy)||1;let nx=-dy/m,ny=dx/m;if(ny>0){nx=-nx;ny=-ny} // n points to the lit side
+ const N=prof.length-1,at=(u,w)=>{const f=u*N,i=Math.min(N-1,f|0),r=prof[i]+(prof[i+1]-prof[i])*(f-i);return[x0+dx*u+nx*r*w,y0+dy*u+ny*r*w]};
+ const band=(hi,lo,col,grow=0)=>{g.fillStyle=col;g.beginPath();for(let k=0;k<=12;k++){const p=at(k/12,hi);g[k?'lineTo':'moveTo'](p[0]+nx*grow,p[1]+ny*grow)}for(let k=12;k>=0;k--){const p=at(k/12,lo);g.lineTo(p[0]-nx*grow,p[1]-ny*grow)}g.closePath();g.fill()};
+ const path=(pts,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach(([u,v],i)=>{const p=at(u,v);g[i?'lineTo':'moveTo'](p[0],p[1])});g.stroke()};
+ band(1,-1,'#0b080e',1.6);band(1,-1,'#6c446c');band(1,-.35,'#8c5c8c');band(.82,.05,'#a878a4');band(.7,.42,'#c498bc');
+ // where one muscle ends and the next begins
+ path([[.08,.55],[.3,.02],[.52,-.3],[.74,-.18],[.92,.1]],1.2,'#4c2c50');path([[.2,-.9],[.42,-.62],[.66,-.55]],1,'#4c2c50');
+ // veins: a dark raised cord with a lit edge, throwing off branches, swelling as they throb
+ const j=k=>((seed+k*7)%5-2)*.07;
+ for(const v of [[[0,.3+j(1)],[.18,.5+j(2)],[.34,.22+j(3)],[.52,.42+j(4)],[.7,.12+j(5)],[.86,.3],[1,.1]],[[.1,-.45],[.3,-.22+j(6)],[.46,-.5],[.63,-.28+j(7)],[.82,-.45]]]){
+  path(v,2.2+pulse,'#3c1458');path(v.map(([u,w])=>[u,w+.08]),.8,'#d0a0d4')}
+ for(const b of [[[.34,.22+j(3)],[.4,-.06],[.46,-.02]],[[.52,.42+j(4)],[.6,.72],[.68,.66]],[[.7,.12+j(5)],[.74,-.14],[.82,-.2]],[[.18,.5+j(2)],[.16,.8],[.22,.92]]])path(b,1.1,'#4c1c68')}
+function brawn(ax,ay,bx,by,seed){const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math.min(ay,by)-14,wy=by-9,pulse=Math.max(0,Math.sin(t/7+seed))*.9;
+ g.lineCap='round';g.lineJoin='round';
+ muscle(ax,ay,ex,ey,[9,12,15.5,14,8],seed,pulse);muscle(ex,ey,bx,wy,[9,13.5,12,8,5.5],seed+3,pulse);
+ disc(ex,ey,9,'#0b080e');disc(ex,ey,7.5,'#8c5c8c');disc(ex-1,ey-2,3,'#c498bc');poly([[ex-5,ey-5],[ex+(bx<ax?6:-6),ey-20],[ex+6,ey-4]],'#0b080e');poly([[ex-3,ey-6],[ex+(bx<ax?5:-5),ey-18],[ex+4,ey-5]],'#e0d4bc');
+ g.save();g.translate(bx,wy);g.scale(1.1,1.1);g.translate(-bx,-wy);clawTip(bx,by-6);g.restore()}
 function armsReach(cm){if(!duct()||state==='title'||state==='intro')return;
  SPOTS.forEach((sp,i)=>{for(let j=0;j<sp.n;j++){const h=hand(i,j);if(!h)continue;const ox=h.ox-cm;if(ox<-90||ox>W+100)continue;
-  g.save();g.globalAlpha=1;reach(ox,FLOOR-76,h.x-cm,h.y+4,14,.85);g.restore();
+  g.save();g.globalAlpha=1;brawn(ox,FLOOR-76,h.x-cm,h.y+4,i*5+j*2);g.restore();
   // the near lip of the tear covers the root of the arm
   poly([[ox+4,FLOOR-94],[ox+18,FLOOR-98],[ox+14,FLOOR-80],[ox+22,FLOOR-70],[ox+10,FLOOR-64],[ox+9,FLOOR-78]],'#4c4854');R(ox+9,FLOOR-94,2,28,'#9c98a4')}})}
 function stalkTalk(cm){if(!duct()||state!=='play')return;if(under7===null)under7=t;const n=t-under7,two=S.length>1&&!S[1].out,x=i=>(cur===i?p:S[i].p).x-cm+9,a=S[0].out?1:0;
