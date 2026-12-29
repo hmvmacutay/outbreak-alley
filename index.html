@@ -229,7 +229,7 @@ function dig(){if(!grave()||boss.on)return;
 // ---- stage 4 opens on the ladder down from the parking level. frames count up; 0 when there is no scene ----
 let sw=0,waded=false;const DOWN=70,WADE={end:380};
 // the first tremor in the sewer takes the power with it. blk is the frame it hit
-let blk=null;const QUAKE={at:450,dark:30};
+let blk=null,known=null;const QUAKE={at:220,dark:30};
 const landing=()=>sw>0&&city(),first=()=>cur===(S[0].out?1:0);
 function ladderDown(){p.inv=0;p.safe=60;p.prone=false;p.kick=0;p.dir=1;p.on=true;p.vx=p.vy=0;
  const k=sw-(first()?0:45),to=first()?124:94,was=p.y;
@@ -249,7 +249,10 @@ function quakeStep(){if(!city()||state!=='play'||sw||climb||climbed)return;
 function quakeTalk(cm){if(!city()||state!=='play'||blk===null||climb||climbed)return;const n=t-blk,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  if(n>=12&&n<110)say(me,['"WHAT\'S HAPPENING?!"']);
  else if(n>=125&&n<225)say(two?1:me,two?['"THE POWER\'S GONE!','GET YOUR LIGHT ON!"']:['"THE POWER\'S GONE...','LIGHT ON."']);
- else if(n>=245&&n<345)say(me,['"...WAS THAT HIM?"'])}
+ else if(n>=245&&n<345)say(me,['"...DID YOU HEAR THAT?"']);
+ if(known===null){if(boss.on&&n>=360)known=t;return}
+ const k=t-known;if(k>=8&&k<100)say(me,['"NO WAY... IS THAT','THE WARDEN?!"']);
+ else if(k>=112&&k<215)say(two?1:me,['"HE FOLLOWED US DOWN.','KEEP MOVING!"'])}
 // work lamps along the tunnel. each has its own bad wiring, worked out from the clock so both devices and a pause agree
 const LAMP_X=Array.from({length:12},(_,i)=>150+i*185),LAMP_Y=74;
 // lit until the tremor. after it they are dead, then stutter back a few at a time
@@ -304,7 +307,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -792,7 +795,7 @@ function warden(b){if(b.flash)b.flash--;
   if(b.w===70||b.w>=170){b.w=0;b.cool=fast?30:55}}
  hurtBox()}
 // in the sewers he can't be killed: he breaks through the wall behind, shots only stagger him
-const CHASE=[380,1020,1620];
+const CHASE=[700,1150,1650];
 function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;b.vx=1;b.w++;
  if(b.stag)b.stag--;else b.x+=b.x<cam-30?2:.9;
  if(b.w%90===1){beep(55,.5,30,'sawtooth')}
@@ -2171,7 +2174,7 @@ function yardTalk(cam){if(state==='title'){armed=praised=null;briefed=met=false}
  else if(two&&n>205&&n<380)say(1,['"YOUR BUDDY KNEW HIS GUNS.','MAKE EVERY SHOT COUNT."'])}
 // one remark at a time: a new one waits until whoever is talking has finished
 const QUIET=360; // and then six seconds of nothing before the next
-const talking=()=>[[praised,380],[spotted,290],[second,420],[recalled,520],[lobbed,480],[sniped,140],[bombed,140],[cutAt===null?0:cutAt,270],[news&&news.at||0,240],[city()&&blk||0,345]].some(([v,len])=>v>0&&t>=v&&t-v<len+QUIET);
+const talking=()=>[[praised,380],[spotted,290],[second,420],[recalled,520],[lobbed,480],[sniped,140],[bombed,140],[cutAt===null?0:cutAt,270],[news&&news.at||0,240],[city()&&blk||0,345],[city()&&known||0,215]].some(([v,len])=>v>0&&t>=v&&t-v<len+QUIET);
 // the first one that shoots at you gets noticed. said once a game, on the move
 let spotted=null;
 function armedTalk(cam){if(state==='title')spotted=null;
