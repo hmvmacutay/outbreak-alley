@@ -1322,7 +1322,7 @@ function drawThirdFight(b,cm){const d=b.vx<0,w=b.w|0,feet=b.y+97,last=lab(),x=b.
  if(b.dying>=26&&!last){const dir=d?1:-1;R(x+dir*24-78,FLOOR-1,156,4,'#4c040c');const cx=x+dir*24;
   reach(cx-dir*10,FLOOR-14,cx-92,FLOOR+9,18);reach(cx+dir*6,FLOOR-16,cx+98,FLOOR+8,22);g.save();g.translate(cx,FLOOR+4);g.scale(1.2,1.2);g.translate(-cx,-FLOOR-4);blit('fallen1',300,116,s=>paintFallen(s,1),cx,FLOOR+4,!d,false);g.restore();
   return}
- const fl=!!b.flash&&!b.dying&&(!last||(t&15)<3);g.save();if(b.dying&&!last){const k=Math.min(1,b.dying/26);g.translate(x,FLOOR-k*10);g.rotate((d?1:-1)*k*k*1.25);g.translate(-x,-FLOOR)}
+ const fl=!!b.flash&&!b.dying&&(!last||(t&31)<3);g.save();if(b.dying&&!last){const k=Math.min(1,b.dying/26);g.translate(x,FLOOR-k*10);g.rotate((d?1:-1)*k*k*1.25);g.translate(-x,-FLOOR)}
  const pose=b.dying?0:last&&w>700?(w<=730||w>=770&&w<=800?4:5):last&&w>600?(w<636?4:6):w>300&&w<400?1:w>400?(w>=440&&w<470?6:w>=500&&w<530?7:4):!w?(t>>3)&1:w>200&&w<300?(w<=260?4:5):w<40&&w>0?2:w<60?3:w<100?0:w<140?4:5;
  // a limb shoots out over him and comes down where you stood. it is drawn first: it comes off his back
  if(w>400&&!b.dying)for(const [from,to] of [[440,470],[500,530]])if(w>=from&&w<to){const k=Math.min(1,(w-from)/8),sx=x+(d?16:-16),sy=feet-120,tx=b.ax-cm;reach(sx,sy,sx+(tx-sx)*k,sy+(FLOOR-4-sy)*k,36*(1-k)+22)}
@@ -2347,7 +2347,7 @@ function thew(S,a,b,prof,tone,far){const dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(
  band(1,-1,'#1c0c20',2.5);band(1,-1,dk(tone));band(1,-.4,tone);band(.78,.1,lit(tone));band(.6,.38,mix(lit(tone),'#ffffff',.14));
  path([[.06,.6],[.28,.05],[.5,-.34],[.72,-.2],[.93,.1]],2,dk(tone));path([[.2,-.92],[.42,-.62],[.68,-.55]],1.6,dk(tone));
  for(const v of [[[0,.28],[.18,.52],[.34,.2],[.52,.44],[.7,.1],[.86,.32],[1,.08]],[[.1,-.45],[.3,-.2],[.46,-.52],[.64,-.26],[.84,-.46]],[[.34,.2],[.4,-.1],[.5,-.04]],[[.52,.44],[.6,.74],[.7,.66]]])path(v,3,'#3c1458')}
-function paintSecond(S,pose,third,open,cx=140,gy=238,mouth=0,sway=0,thick=false){S.soft=true;const walk=pose<2,bob=walk&&pose===1?3:0,
+function paintSecond(S,pose,third,open,cx=140,gy=238,mouth=0){S.soft=true;const walk=pose<2,bob=walk&&pose===1?3:0,
   skin='#9a729c',pale='#b494b4',shade='#7c547c',shirt='#2c4488',dark='#1c2c5c',pants='#283050',far=mix(skin,'#201028',.3),bone='#e0d4bc',hy=gy-78+bob,
   P=(x,y)=>[cx+x,gy+y+bob];
 
@@ -2358,11 +2358,10 @@ function paintSecond(S,pose,third,open,cx=140,gy=238,mouth=0,sway=0,thick=false)
    [[[-92,-262],[-66,-292],-1.1],[[62,-262],[92,-290],-.7]],[[[-116,-150],[-134,-48],1.6],[[104,-160],[132,-42],1.5]],
    // one limb away from the sprite, shot out to strike: the front one, then the rear one
    [[[-106,-222],[-138,-150],2.0],null],[null,[[46,-256],[112,-204],1.05]]][pose];
-  limbs.forEach((limb,n)=>{if(!limb)return;let [e,h,aim]=limb;const m=n?sway:-sway;e=[e[0]+m*7,e[1]-m*6];h=[h[0]+m*13,h[1]+m*15];aim+=m*.35;const root=P(n?4:-34,-172),el=P(...e),fi=P(...h),tone=n?skin:far,mid=(a,c,k)=>[a[0]+(c[0]-a[0])*k,a[1]+(c[1]-a[1])*k];
-   if(thick){thew(S,root,el,[18,22,29,26,15],tone,!n);thew(S,el,fi,[17,25,22,14,10],tone,!n);S.ell(...root,26,23,tone);S.ell(root[0]-5,root[1]-7,13,9,mix(tone,'#f0d8f0',.24));S.ell(...el,15,15,shade)}
-   else{S.cap(...root,17,...el,11,tone);S.cap(...el,12,...fi,8,tone);S.ell(...root,20,18,tone);S.ell(...el,12,12,shade)}
+  limbs.forEach((limb,n)=>{if(!limb)return;const [e,h,aim]=limb,root=P(n?4:-34,-172),el=P(...e),fi=P(...h),tone=n?skin:far,mid=(a,c,k)=>[a[0]+(c[0]-a[0])*k,a[1]+(c[1]-a[1])*k];
+   S.cap(...root,17,...el,11,tone);S.cap(...el,12,...fi,8,tone);S.ell(...root,20,18,tone);S.ell(...el,12,12,shade);
    S.poly([[el[0]-6,el[1]-6],[el[0]+(n?-4:-24),el[1]-30],[el[0]+9,el[1]-2]],bone);
-   talonHand(S,...fi,aim,(n?1.3:1.1)*(thick?1.15:1),tone,n?bone:mix(bone,'#201028',.25));
+   talonHand(S,...fi,aim,n?1.3:1.1,tone,n?bone:mix(bone,'#201028',.25));
    veins(S,[[root,mid(root,el,.5),el,mid(el,fi,.5),fi]]);wound(S,...mid(root,el,.55),7,8);bleed(S,...mid(el,fi,.3),8,4)})}
  // the far arm, swollen to match
  if(third){S.cap(...P(-36,-138),15,...P(-56,-104),10,far);S.cap(...P(-56,-104),10,...P(-50,-72),8,far);S.ell(...P(-49,-68),10,9,far)}else{S.cap(...P(-34,-140),21,...P(-64,-104),16,far);S.cap(...P(-64,-104),16,...P(-58,-58),15,far);talonHand(S,...P(-58,-54),1.75,.8,far,mix(bone,'#201028',.25))}
@@ -2428,27 +2427,62 @@ function paintSecond(S,pose,third,open,cx=140,gy=238,mouth=0,sway=0,thick=false)
   [P(-40,-142),P(-56,-120),P(-60,-104),P(-54,-78),P(-58,-58)],[P(-4,-164),P(0,-174),P(-4,-182)]]);
  bleed(S,cx-6,gy-160+bob,12,6);bleed(S,cx+22,gy-120+bob,7,5)}
 // ---- the third form, drawn bigger than anything before it ----
-function paintAbom(S,pose,open,mouth,sway=0){const cx=190,gy=338,bob=pose===1?3:0,P=(x,y)=>[cx+x,gy+y+bob],
-  skin='#9a729c',shade='#7c547c',pale='#b494b4',raw='#a84858',dark='#3c0c14',bone='#e8dcc0',
-  eye=(x,y,r,shut)=>{S.ell(...P(x,y),r+2,r+1,'#4c2450');if(open&&!shut){S.ell(...P(x,y),r,r*.8,'#f4ecd8');S.ell(...P(x+1,y),r*.5,r*.6,'#f0a020');S.dot(...P(x,y-2),'#20040c',2,4)}else S.line(...P(x-r,y+1),...P(x+r,y),'#2c0c24',2)};
- // a crest of bone bursting up the hump, behind everything else
- for(const [x,y,dx,dy,z] of [[-58,-178,-34,-16,8],[-48,-192,-26,-32,8],[-32,-196,-12,-40,7],[44,-188,28,-30,8],[58,-168,36,-14,7],[-60,-150,-30,4,6]])S.poly([P(x-z,y),P(x+dx,y+dy),P(x+z,y+z)],bone);
- paintSecond(S,pose,true,open,cx,gy,mouth,sway,true);
- // ribs that have broken out through both flanks
- for(let i=0;i<4;i++){const y=-128+i*11;S.cap(...P(-36+i*3,y),3.4,...P(-58+i*4,y+2),2.4,bone);S.cap(...P(-58+i*4,y+2),2.4,...P(-54+i*5,y+14),.8,bone);S.cap(...P(40-i*4,y),3.4,...P(62-i*5,y+3),2.4,bone);S.cap(...P(62-i*5,y+3),2.4,...P(56-i*6,y+15),.8,bone)}
- // the belly has split into a second mouth, and what was inside hangs out of it
- const gape=mouth?7:0;S.ell(...P(3,-90),30,13+gape,raw);S.ell(...P(3,-90),25,9+gape,dark);
- for(let i=0;i<8;i++){const x=-20+i*6.4,d=Math.abs(i-3.5);S.poly([P(x-3,-99-gape+d),P(x+3,-99-gape+d),P(x,-90-gape*.5+d*.6)],bone);S.poly([P(x-2,-81+gape-d),P(x+4,-81+gape-d),P(x+1,-89+gape*.5-d*.6)],bone)}
- for(const [x,len,w] of [[-12,34,4],[2,46,4.6],[16,28,3.6]]){S.cap(...P(x,-82+gape),w,...P(x-5,-82+gape+len*.55),w*.8,raw);S.cap(...P(x-5,-82+gape+len*.55),w*.8,...P(x+2,-82+gape+len),w*.4,'#c86878');S.dot(...P(x+1,-78+gape+len),'#8c0c18',3,6)}
- // someone he took in on the way, still screaming out of the shoulder
- S.ell(...P(46,-152),17,19,shade);S.ell(...P(48,-153),12,15,'#d8c8c8');S.ell(...P(43,-158),3.4,3,dark);S.ell(...P(54,-157),3.4,3,dark);S.ell(...P(49,-145),4,7,dark);S.line(...P(36,-164),...P(44,-170),shade,3);S.line(...P(58,-168),...P(62,-150),skin,4);S.dot(...P(47,-146),bone,4,2);
- // eyes wherever there was room for one, and boils between them
- eye(-52,-164,7);eye(-38,-184,5,true);eye(30,-186,6);eye(58,-130,5);eye(-46,-108,4,true);eye(-14,-70,4);
- for(const [x,y,r] of [[-60,-136,8],[-48,-124,5],[34,-176,7],[52,-112,6],[-30,-72,5],[36,-74,7],[24,-62,4]]){S.ell(...P(x,y),r,r*.9,raw);S.ell(...P(x-1,y-1),r*.55,r*.5,'#d87880');S.dot(...P(x-1,y-2),'#e8d488',2,2)}
- // tendrils thrashing out of the back
- const w=pose&1?8:-6,tn=(q,r)=>{for(let i=1;i<q.length;i++)S.cap(...P(...q[i-1]),r*(1-(i-1)/q.length),...P(...q[i]),r*(1-i/q.length),i&1?raw:'#8c2c3c')};
- tn([[-52,-140],[-90,-150+w],[-112,-128-w],[-138,-118+w],[-150,-132]],9);tn([[-48,-100],[-78,-86-w],[-104,-92+w],[-118,-72]],7);tn([[52,-122],[84,-118+w],[100,-94-w],[124,-88+w]],7);
- bleed(S,cx-20,gy-86+bob,11,9);bleed(S,cx+40,gy-140+bob,8,6);bleed(S,cx-50,gy-118+bob,8,7)}
+// drawn to be read at a glance: a few big shapes, each ringed dark and set a clear step apart in tone.
+// pale chest and head in front, deep purple arms behind, one blazing heart, two yellow eyes, big teeth
+function paintAbom(S,pose,open,mouth,sway=0){S.soft=true;const cx=190,gy=338,bob=pose===1?3:pose===5?8:0,P=(x,y)=>[cx+x,gy+y+bob],ink='#150818',
+  skin='#d4a4b4',lit='#f2ccd4',shade='#9c6884',arm='#8c5490',far='#5c3466',bone='#f4ecd4',raw='#c02838',dark='#2c0610',
+  E=(x,y,rx,ry,c)=>S.ell(...P(x,y),rx,ry,c),O=(x,y,rx,ry,c)=>{E(x,y,rx+3,ry+3,ink);E(x,y,rx,ry,c)},
+  Q=(q,c)=>S.poly(q.map(([x,y])=>P(x,y)),c),L=(x,y,u,v,c,w)=>S.line(...P(x,y),...P(u,v),c,w),
+  tooth=(x,y,w,h)=>{Q([[x-w-1,y],[x+w+1,y],[x,y+h+(h>0?2:-2)]],ink);Q([[x-w+1,y],[x+w-1,y],[x,y+h]],bone)};
+ // the two arms from his back: [elbow, hand, claw direction] rear then front
+ const limbs=[[[[-112,-226],[-142,-146],2.0],[[76,-250],[132,-186],1.1]],null,null,null,
+  [[[-100,-262],[-70,-296],-1.1],[[70,-262],[104,-290],-.7]],[[[-118,-160],[-138,-60],1.6],[[112,-168],[138,-56],1.5]],
+  [[[-112,-226],[-142,-146],2.0],null],[null,[[76,-250],[132,-186],1.1]]][pose]||[null,null];
+ limbs.forEach((limb,n)=>{if(!limb)return;let [e,h,aim]=limb;const m=n?sway:-sway;e=[e[0]+m*7,e[1]-m*6];h=[h[0]+m*12,h[1]+m*14];aim+=m*.3;
+  const root=P(n?30:-30,-170),el=P(...e),fi=P(...h),tone=n?arm:far;
+  thew(S,root,el,[20,24,30,26,15],tone,!n);thew(S,el,fi,[17,25,22,13,10],tone,!n);
+  S.ell(...el,17,17,ink);S.ell(...el,14,14,tone);S.poly([[el[0]-9,el[1]-9],[el[0]+(n?14:-20),el[1]-36],[el[0]+9,el[1]-7]],ink);S.poly([[el[0]-6,el[1]-10],[el[0]+(n?12:-17),el[1]-32],[el[0]+6,el[1]-8]],bone);
+  talonHand(S,...fi,aim,1.55,tone,bone)});
+ // legs: torn uniform trousers and heavy boots, lit down one edge
+ const step=pose===1?8:0;
+ for(const [d,k,c] of [[-1,-step,'#24305c'],[1,step,'#34467c']]){const hip=P(d*20,-84),knee=[cx+d*34+k*.5,gy-48],foot=[cx+d*36+k,gy-14];
+  S.cap(...hip,23,...knee,17,ink);S.cap(...knee,18,...foot,13,ink);S.cap(...hip,20,...knee,14,c);S.cap(...knee,15,...foot,10,c);
+  S.line(hip[0]+d*13,hip[1],knee[0]+d*10,knee[1],'#6c84bc',3);S.ell(foot[0]+d*5,gy-7,19,10,ink);S.ell(foot[0]+d*5,gy-8,16,8,'#38303c');S.line(foot[0]-d*4,gy-13,foot[0]+d*16,gy-12,'#8c8494',2.5);
+  S.poly([[knee[0]-9,knee[1]-8],[knee[0]+4,knee[1]-3],[knee[0]-4,knee[1]+9]],skin)}
+ // bone spikes off the shoulders, three a side would be noise: two big ones each
+ for(const [x,y,dx,dy] of [[-58,-176,-40,-30],[-36,-192,-16,-46],[58,-176,40,-30],[36,-192,16,-46]]){Q([[x-13,y+4],[x+dx,y+dy-4],[x+13,y+6]],ink);Q([[x-9,y+2],[x+dx,y+dy],[x+9,y+4]],bone);L(x,y,x+dx*.8,y+dy*.8,'#a89878',2)}
+ // the body: one broad wedge, shoulders to waist
+ Q([[-70,-168],[-44,-194],[44,-194],[70,-168],[52,-124],[30,-78],[-30,-78],[-52,-124]],ink);
+ Q([[-66,-167],[-42,-190],[42,-190],[66,-167],[49,-125],[27,-81],[-27,-81],[-49,-125]],shade);
+ O(-52,-164,21,21,skin);O(52,-164,21,21,skin);E(-56,-171,11,10,lit);E(48,-171,11,10,lit);
+ E(-28,-156,27,21,skin);E(28,-156,27,21,skin);E(-33,-163,15,9,lit);E(23,-163,15,9,lit);
+ Q([[-34,-118],[34,-118],[25,-82],[-25,-82]],skin);
+ for(const d of [-1,1]){L(d*48,-146,d*30,-126,ink,3);L(d*44,-128,d*24,-84,ink,2.5);
+  // three ribs broken out each side
+  for(let i=0;i<3;i++){const y=-128+i*13,x=d*(42-i*5);S.cap(...P(x,y),5.5,...P(x+d*22,y+3),3.6,ink);S.cap(...P(x+d*22,y+3),3.6,...P(x+d*19,y+18),2,ink);S.cap(...P(x,y),3.6,...P(x+d*22,y+3),2.2,bone);S.cap(...P(x+d*22,y+3),2.2,...P(x+d*19,y+17),.9,bone)}}
+ // belt and badge: what is left of the Warden
+ Q([[-31,-86],[31,-86],[29,-74],[-29,-74]],ink);Q([[-29,-84],[29,-84],[27,-77],[-27,-77]],'#3c2c24');O(0,-80,8,7,'#f0c030');E(-2,-82,3,2.4,'#fff0a0');
+ // the second mouth across his belly
+ const gape=mouth?5:0;O(0,-103,26,11+gape,raw);E(0,-103,22,7+gape,dark);
+ for(let i=0;i<5;i++){const x=-16+i*8,d=Math.abs(i-2);tooth(x,-111-gape+d,4,9);tooth(x,-95+gape-d,4,-9)}
+ // the heart, blazing in an open chest, watched round by five eyes
+ O(0,-142,29,29,dark);E(0,-142,25,25,'#5c0c1c');
+ const beat=pose&1?2:0;E(-6,-145,11+beat,11+beat,'#f0283c');E(7,-145,11+beat,11+beat,'#f0283c');Q([[-17-beat,-142],[18+beat,-142],[0,-122+beat]],'#f0283c');E(-7,-148,5,5,'#ff8c78');E(-9,-150,2.4,2.4,'#fff0e0');
+ for(const [x,y] of [[-30,-152],[-24,-122],[30,-152],[24,-122],[0,-112]].slice(0,4)){O(x,y,9,8,shade);
+  if(open){E(x,y,7.5,6.5,'#fff8e0');E(x,y,4,5,'#ffa818');S.dot(...P(x-1.5,y-4),dark,3,8)}else{E(x,y,7,6,skin);L(x-7,y,x+7,y+1,ink,2.6)}}
+ // the head, big and thrust forward of the chest
+ const hy=-206;O(0,hy+18,22,14,shade);O(2,hy,31,29,skin);E(-8,hy-12,15,11,lit);
+ // the cap, still on
+ Q([[-35,hy-13],[-24,hy-38],[22,hy-40],[36,hy-14]],ink);Q([[-31,hy-16],[-22,hy-35],[20,hy-37],[32,hy-17]],'#3c58a8');Q([[-33,hy-17],[34,hy-19],[40,hy-11],[-30,hy-10]],ink);L(-20,hy-32,16,hy-34,'#7c98e0',3);O(3,hy-27,7,6,'#f0c030');
+ // eyes sunk under a heavy brow, lit from inside
+ for(const x of [-11,15]){E(x,hy-2,10,8,dark);E(x,hy-2,6.5,5,'#ffd820');E(x+1,hy-2,2.6,3.4,'#ff3010');S.dot(...P(x-3,hy-5),'#fff',3,3)}
+ L(-23,hy-12,-2,hy-6,ink,5);L(27,hy-13,6,hy-6,ink,5);
+ // the jaw
+ const jaw=mouth?13:4;Q([[-21,hy+9],[25,hy+9],[18,hy+22+jaw],[-13,hy+22+jaw]],ink);Q([[-17,hy+11],[21,hy+11],[15,hy+19+jaw],[-10,hy+19+jaw]],dark);
+ for(let i=0;i<4;i++){tooth(-12+i*9.5,hy+10,3.8,9);tooth(-8+i*7,hy+20+jaw,3,-8)}
+ // one eye split open on a shoulder, and a few heavy runs of blood
+ O(-52,-166,10,9,shade);E(-52,-166,7,6,'#fff8e0');E(-51,-166,3.4,4,'#ffa818');S.dot(...P(-52,-169),dark,3,6);
+ for(const [x,y,h] of [[-22,-118,20],[20,-90,24],[50,-150,16],[-6,hy+26+jaw,14]]){S.cap(...P(x,y),3,...P(x+1,y+h),1.4,'#a80c18');E(x+1,y+h,2.6,3.4,'#a80c18')}}
 const THIRD=1.15,eyesOpen=()=>t%200<90;
 function third(x,feet,pose,flip,flash,size=THIRD,mouth=0,sway=0){const open=eyesOpen();g.save();g.translate(x,feet);g.scale(size,size);g.translate(-x,-feet);
  const last=lab();blit((last?'abom':'w3rd')+pose+(open?'o':'')+mouth+(last?'s'+sway:''),380,340,s=>last?paintAbom(s,pose,open,mouth,sway):paintSecond(s,pose,true,open,190,338,mouth),x,feet,flip,flash);g.restore()}
