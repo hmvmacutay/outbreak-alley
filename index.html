@@ -382,7 +382,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];if(!duct())woke=false;power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];grabs=[];if(!duct())woke=false;power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -2254,15 +2254,15 @@ function paintWarden(S,pose,mut){S.soft=true;const cx=140,gy=238,step=pose===1?2
  ragged(S,cx+34,gy-140,24,20,'#c0606c');boil(40,-148,6);boil(26,-138,4);S.poly([[cx+30,gy-152],[cx+40,gy-172],[cx+43,gy-151]],'#d8ccb0');bleed(S,cx+36,gy-136,11,4)}
 function paintForm(S,form,pose,mut){if(form<2)return paintSecond(S,pose);paintWarden(S,pose,mut);if(form>1)paintGrown(S,form,pose)}
 // a hand stretched into a claw: broad knuckled palm, three jointed fingers and a thumb, hooked talons, veins standing up
-function talonHand(S,x,y,aim,k,skin,bone){const at=(o,a,d)=>[o[0]+Math.cos(a)*d*k,o[1]+Math.sin(a)*d*k],palm=[x,y],dim=mix(skin,'#201028',.22),nail=mix(bone,'#54381c',.45);
+function talonHand(S,x,y,aim,k,skin,bone,curl=.5,fan=1){const at=(o,a,d)=>[o[0]+Math.cos(a)*d*k,o[1]+Math.sin(a)*d*k],palm=[x,y],dim=mix(skin,'#201028',.22),nail=mix(bone,'#54381c',.45);
  S.ell(x,y,14*k,13*k,skin);
- const digit=(spread,root,l1,l2,w,col)=>{const a=aim+spread,p0=at(palm,a,root),p1=at(p0,a-.12,l1),p2=at(p1,a+.5,l2);
+ const digit=(spread,root,l1,l2,w,col)=>{const a=aim+spread*fan,p0=at(palm,a,root),p1=at(p0,a-.12+(curl-.5)*.5,l1),p2=at(p1,a+curl,l2);
   S.cap(...p0,w*k,...p1,w*.72*k,col);S.cap(...p1,w*.72*k,...p2,w*.55*k,col);S.ell(...p1,w*.86*k,w*.86*k,col);
   // the talon: thick at the root, hooking over to a point
-  const c1=at(p2,a+.75,8),tip=at(c1,a+1.55,9);S.cap(...p2,w*.5*k,...c1,2.4*k,nail);S.cap(...c1,2.4*k,...tip,.5*k,bone);
+  const c1=at(p2,a+curl+.25,8),tip=at(c1,a+curl+1.05,9);S.cap(...p2,w*.5*k,...c1,2.4*k,nail);S.cap(...c1,2.4*k,...tip,.5*k,bone);
   S.line(...p0,...p1,'#5c3c70',1.2);S.line(...at(p0,a+1.4,2),...at(p1,a+1.4,1.5),mix(col,'#f0d0e8',.3),1.4)};
  digit(-1.25,8,11,9,5,dim);digit(-.48,10,15,12,5.6,skin);digit(.06,11,17,13,5.8,skin);digit(.62,10,13,11,5.2,dim);
- for(const d of [-.48,.06,.62]){const q=at(palm,aim+d,11);S.line(x-Math.cos(aim)*13*k,y-Math.sin(aim)*13*k,...q,'#5c3c70',1.4)}}
+ for(const d of [-.48,.06,.62]){const q=at(palm,aim+d*fan,11);S.line(x-Math.cos(aim)*13*k,y-Math.sin(aim)*13*k,...q,'#5c3c70',1.4)}}
 // the second mutation is the Stage 3 Warden gone further: the same purple skin, veins and blue uniform, far bulkier,
 // his capped head sunk into his own chest and a new one pushing out of the shoulders. pose follows the attack arm
 function paintSecond(S,pose,third,open,cx=140,gy=238,mouth=0){S.soft=true;const walk=pose<2,bob=walk&&pose===1?3:0,
@@ -2349,6 +2349,9 @@ const THIRD=1.15,eyesOpen=()=>t%200<90;
 function third(x,feet,pose,flip,flash,size=THIRD,mouth=0){const open=eyesOpen();g.save();g.translate(x,feet);g.scale(size,size);g.translate(-x,-feet);
  blit('w3rd'+pose+(open?'o':'')+mouth,380,340,s=>paintSecond(s,pose,true,open,190,338,mouth),x,feet,flip,flash);g.restore()}
 function clawTip(x,y){blit('claw3',90,90,s=>{s.soft=true;talonHand(s,45,34,1.57,1.3,'#9a729c','#e0d4bc')},x,y+22.5,false,false)}
+// open wide, two shades of groping, and clenched. [curl, how far the fingers fan]
+const GRIP=[[.05,1.35],[.4,1.1],[.85,.9],[1.65,.6]];
+function gripTip(x,y,pose){blit('grip'+pose,130,130,s=>{s.soft=true;talonHand(s,65,58,1.9,1.3,'#9a729c','#e0d4bc',...GRIP[pose])},x,y+29.5,false,false)}
 // one of the back limbs, stretched from (ax,ay) to (bx,by): an elbow cocked high, a spur on it, veins standing up
 function reach(ax,ay,bx,by,bow=40,hand=1){const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math.min(ay,by)-bow,wy=by-10;g.lineCap='round';g.lineJoin='round';
  const seg=(x0,y0,x1,y1,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()};
@@ -3371,23 +3374,37 @@ function breakerTalk(cm){if(!breaking())return;const n=t-power,two=S.length>1&&!
 // the left one first, further on the right one, and once the alarm is up, both. at: where the screen holds for it
 const SPOTS=[{x:690,n:1,d:-1,at:420},{x:860,n:1,d:1,at:820},{x:1440,n:2,at:1360},{x:1945,n:2,at:1865},{x:2440,n:2,at:2360},{x:2965,n:2,at:2885}],FEEL={crack:55,end:655}; // ten seconds of searching
 // enough rounds into an arm and he snatches it back
-const REPEL=20,SPAN=150;let felt=[],stung=[],fled=[];
-// a pair reaches in at each other, a left and a right. a lone one reaches back toward you
-const inward=(i,j)=>SPOTS[i].n>1?j?-1:1:SPOTS[i].d;
+const REPEL=20,SPAN=150;let felt=[],stung=[],fled=[],grabs=[];
+// a pair spreads out from between its two tears, a left and a right. a lone one reaches back toward you
+const inward=(i,j)=>SPOTS[i].n>1?j?1:-1:SPOTS[i].d;
 // still out there looking: the screen stays put until he gives up or is driven off
 const groping=i=>felt[i]!=null&&t-felt[i]<FEEL.end+(SPOTS[i].n-1)*22&&[0,1].slice(0,SPOTS[i].n).some(j=>fled[i*2+j]==null||t-fled[i*2+j]<14),armsOut=()=>duct()&&SPOTS.some((q,i)=>groping(i));
-// where a hand is, from the clock alone, so both devices agree. null until it is through the wall
+// each hand pats its way along the floor, then every couple of seconds rears up over whoever is near,
+// opens wide, slams down and closes. grabs holds where each chose to snatch, as a distance out from its tear
+const GRAB={every:150,rise:70,slam:98,shut:108,drag:132},grabAt=(i,j,n)=>(n-FEEL.crack-18+j*75)%GRAB.every;
 function hand(i,j){if(felt[i]==null)return null;const n=t-felt[i]-j*22;if(n<FEEL.crack||n>=FEEL.end)return null;
- const away=fled[i*2+j],k=Math.min(1,(n-FEEL.crack)/18,(FEEL.end-n)/28,away==null?1:1-(t-away)/14);if(k<=0)return null;const x=SPOTS[i].x+j*SPAN,d=inward(i,j),a=(n-FEEL.crack)/27+j*2.1;
- // it gropes: up out of the way, then down along the floor, never quite the same place twice
- const tx=x+d*(SPOTS[i].n>1?62+Math.sin(a*.83+i)*46:82+Math.sin(a*.83+i)*62),ty=FLOOR-31+Math.sin(a*1.37+j*3)*21;return{x:x+(tx-x)*k,y:FLOOR-76+(ty-FLOOR+76)*k,ox:x,d,k,n}}
+ const id=i*2+j,away=fled[id],k=Math.min(1,(n-FEEL.crack)/18,(FEEL.end-n)/28,away==null?1:1-(t-away)/14);if(k<=0)return null;
+ const x=SPOTS[i].x+j*SPAN,d=inward(i,j),two=SPOTS[i].n>1,lo=two?10:20,hi=two?84:144;
+ const feel=m=>({u:lo+(hi-lo)*(.5+.5*Math.sin(m/34+i*1.7+j*3)),y:FLOOR-19-Math.abs(Math.sin(m*Math.PI/24))*9});
+ let {u,y}=feel(n),pose=1+((n/9|0)&1),grab=false;const c=grabAt(i,j,n);
+ if(c>=GRAB.rise&&n-c+GRAB.rise>FEEL.crack+18){const from=feel(n-c+GRAB.rise),to=grabs[id]??from.u,ease=v=>v*v*(3-2*v),mix2=(a,b,v)=>a+(b-a)*v;
+  if(c<GRAB.slam){const v=ease(Math.min(1,(c-GRAB.rise)/22));u=mix2(from.u,to,v);y=mix2(from.y,FLOOR-54,v);pose=0}
+  else if(c<GRAB.shut){const v=(c-GRAB.slam)/(GRAB.shut-GRAB.slam);u=to;y=mix2(FLOOR-54,FLOOR-18,v*v);pose=0;grab=true}
+  else if(c<GRAB.drag){const v=ease((c-GRAB.shut)/(GRAB.drag-GRAB.shut));u=to-Math.max(0,Math.min(24,to-lo))*v;y=FLOOR-18;pose=3;grab=true}
+  else{const v=ease((c-GRAB.drag)/(GRAB.every-GRAB.drag)),f=feel(n),held=to-Math.max(0,Math.min(24,to-lo));u=mix2(held,f.u,v);y=mix2(FLOOR-18,f.y,v);pose=1}}
+ const tx=x+d*u;return{x:x+(tx-x)*k,y:FLOOR-76+(y-FLOOR+76)*k,ox:x,d,k,n,pose,grab}}
+// he goes for whoever is closest to where this arm can get to
+function feelFor(i,j){const x=SPOTS[i].x+j*SPAN,d=inward(i,j),two=SPOTS[i].n>1,lo=two?-64:-30,hi=two?90:150;let best=null,far=1e9;
+ each(()=>{const u=(p.x+9-x)*d,c=Math.max(lo,Math.min(hi,u));if(Math.abs(u-c)<far){far=Math.abs(u-c);best=c}});return best}
 function search(){if(!duct())return;
  SPOTS.forEach((sp,i)=>{if(felt[i]==null){if(state==='play'&&!waking()&&!breaking()&&(sp.n<2||alerted())&&!armsOut()&&cam>=sp.at){felt[i]=t;beep(55,.9,30,'sawtooth')}return}
   const n=t-felt[i];if(n<FEEL.crack&&n%14===0)beep(60,.2,30,'square');
   for(let j=0;j<sp.n;j++){if(n-j*22===FEEL.crack){beep(100,.6,35,'square');boom(sp.x+j*SPAN,FLOOR-76)}
+   const c=grabAt(i,j,n-j*22);if(n-j*22>FEEL.crack+18){if(c===GRAB.rise){grabs[i*2+j]=feelFor(i,j)??undefined;beep(140,.5,50,'sawtooth')}
+    if(c===GRAB.shut&&fled[i*2+j]==null){const q=hand(i,j);if(q){beep(70,.7,45,'square');splat(q.x,FLOOR-4,7,['#8c8490','#57505c','#c8b0a0'])}}}
    const h=hand(i,j);if(!h||h.k<.7)continue;
    const id=i*2+j;if(fled[id]!=null)continue;
-   each(()=>{if(touch(h.x-10,h.y-12,20,20))hurt()});
+   each(()=>{if(touch(h.x-10,h.y-(h.grab?10:8),20,h.grab?28:22))hurt()});
    const ex=(h.ox+h.x)/2+(h.x-h.ox)*.12,ey=Math.min(FLOOR-76,h.y)-14,on=q=>[0,.25,.5,.75,1].some(u=>Math.abs(q.x-(ex+(h.x-ex)*u))<11&&Math.abs(q.y-(ey+(h.y-ey)*u))<12);
    for(const q of shots)if(!q.bad&&!q.done&&fled[id]==null&&on(q)){q.done=true;stung[id]=(stung[id]||0)+1;splat(q.x,q.y,4,['#d81828','#9a729c','#7c547c']);beep(360,.04,220,'square');
     if(stung[id]>=REPEL){fled[id]=t;beep(700,.7,90,'sawtooth');beep(520,.5,60,'square');splat(h.x,h.y,30);award(q.own|0,500)}}
@@ -3417,16 +3434,16 @@ function muscle(x0,y0,x1,y1,prof,seed,pulse){const dx=x1-x0,dy=y1-y0,m=Math.hypo
  for(const v of [[[0,.3+j(1)],[.18,.5+j(2)],[.34,.22+j(3)],[.52,.42+j(4)],[.7,.12+j(5)],[.86,.3],[1,.1]],[[.1,-.45],[.3,-.22+j(6)],[.46,-.5],[.63,-.28+j(7)],[.82,-.45]]]){
   path(v,2.2+pulse,'#3c1458');path(v.map(([u,w])=>[u,w+.08]),.8,'#d0a0d4')}
  for(const b of [[[.34,.22+j(3)],[.4,-.06],[.46,-.02]],[[.52,.42+j(4)],[.6,.72],[.68,.66]],[[.7,.12+j(5)],[.74,-.14],[.82,-.2]],[[.18,.5+j(2)],[.16,.8],[.22,.92]]])path(b,1.1,'#4c1c68')}
-function brawn(ax,ay,bx,by,seed,d=-1){const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math.min(ay,by)-14,wy=by-9,pulse=Math.max(0,Math.sin(t/7+seed))*.9;
+function brawn(ax,ay,bx,by,seed,d=-1,pose){const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math.min(ay,by)-14,wy=by-9,pulse=Math.max(0,Math.sin(t/7+seed))*.9;
  g.lineCap='round';g.lineJoin='round';
  muscle(ax,ay,ex,ey,[9,12,15.5,14,8],seed,pulse);muscle(ex,ey,bx,wy,[9,13.5,12,8,5.5],seed+3,pulse);
  disc(ex,ey,9,'#0b080e');disc(ex,ey,7.5,'#8c5c8c');disc(ex-1,ey-2,3,'#c498bc');poly([[ex-5,ey-5],[ex+(bx<ax?6:-6),ey-20],[ex+6,ey-4]],'#0b080e');poly([[ex-3,ey-6],[ex+(bx<ax?5:-5),ey-18],[ex+4,ey-5]],'#e0d4bc');
- g.save();g.translate(bx,wy);g.scale(d>0?-1.1:1.1,1.1);g.translate(-bx,-wy);clawTip(bx,by-6);g.restore()}
+ g.save();g.translate(bx,wy);g.scale(d>0?-1.1:1.1,1.1);g.translate(-bx,-wy);pose===undefined?clawTip(bx,by-6):gripTip(bx,by-6,pose);g.restore()}
 function armsReach(cm){if(!duct()||state==='title'||state==='intro')return;
  SPOTS.forEach((sp,i)=>{for(let j=0;j<sp.n;j++){const h=hand(i,j);if(!h)continue;const ox=h.ox-cm;if(ox<-90||ox>W+100)continue;
-  g.save();g.globalAlpha=1;brawn(ox,FLOOR-76,h.x-cm,h.y+4,i*5+j*2,h.d);g.restore();
+  g.save();g.globalAlpha=1;brawn(ox,FLOOR-76,h.x-cm,h.y+4,i*5+j*2,h.d,h.pose);g.restore();
   // the near lip of the tear covers the root of the arm
-  const e=-h.d,lip=(a,b)=>[ox+a*e,FLOOR+b];poly([lip(4,-94),lip(18,-98),lip(14,-80),lip(22,-70),lip(10,-64),lip(9,-78)],'#4c4854');R(e>0?ox+9:ox-11,FLOOR-94,2,28,'#9c98a4')}})}
+  const e=h.x>h.ox?-1:1,lip=(a,b)=>[ox+a*e,FLOOR+b];poly([lip(4,-94),lip(18,-98),lip(14,-80),lip(22,-70),lip(10,-64),lip(9,-78)],'#4c4854');R(e>0?ox+9:ox-11,FLOOR-94,2,28,'#9c98a4')}})}
 function stalkTalk(cm){if(!duct()||state!=='play')return;if(under7===null)under7=t;const n=t-under7,two=S.length>1&&!S[1].out,x=i=>(cur===i?p:S[i].p).x-cm+9,a=S[0].out?1:0;
  if(!woke&&!boss.on){const both=two&&!S[0].out;for(const [at,who,l] of both?WAKE_TWO:WAKE_ONE){const i=both?who:a;if(n>=at&&n<at+105)says(x(i),96,l,i?'#d83c48':'#3c6cd8')}}
  if(n>=wakeLen()){woke=true}
@@ -3854,7 +3871,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),dk:[power,opOut,felt,stung,fled],fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),dk:[power,opOut,felt,stung,fled,grabs],fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -3873,7 +3890,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
  boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16],vx:o.b[17],res:o.b[18],ax:o.b[19]}:boss;
  lamps=o.l||lamps;layout();op=o.op|0;
- [chips,chipBy]=o.ck||[0,0];first2=o.ck?.[2]??null;tomb=o.tb?{x:o.tb[0],n:o.tb[1],dir:o.tb[2],down:o.tb[3]}:null;falls=(o.fl2||[]).map(([id,x,y,r,hp,flash])=>({id,x,y,r,hp,flash,vy:0}));[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;sw=o.ld|0;power=o.dk?o.dk[0]:null;opOut=o.dk?o.dk[1]:[null,null,null];felt=o.dk&&o.dk[2]||[];stung=o.dk&&o.dk[3]||[];fled=o.dk&&o.dk[4]||[];sniffAt=o.sn??null;modAt=o.md??null;blk=o.bk??null;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
+ [chips,chipBy]=o.ck||[0,0];first2=o.ck?.[2]??null;tomb=o.tb?{x:o.tb[0],n:o.tb[1],dir:o.tb[2],down:o.tb[3]}:null;falls=(o.fl2||[]).map(([id,x,y,r,hp,flash])=>({id,x,y,r,hp,flash,vy:0}));[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;sw=o.ld|0;power=o.dk?o.dk[0]:null;opOut=o.dk?o.dk[1]:[null,null,null];felt=o.dk&&o.dk[2]||[];stung=o.dk&&o.dk[3]||[];fled=o.dk&&o.dk[4]||[];grabs=o.dk&&o.dk[5]||[];sniffAt=o.sn??null;modAt=o.md??null;blk=o.bk??null;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
  {const [n,m]=o.cr||[0,0];scan=n;if(road()&&!riding){if(!crates[0]?.road)crates=roadCrates();crates.forEach((c,i)=>c.open=!!(m>>i&1))}else if(!station()&&!city())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
  for(const e of o.fx)if(e[0]>lastFx){lastFx=e[0];if(e[1]===2)chime();else if(e[1]===3)wrecks.push({x:e[2],y:e[3],at:t});else if(e[1]===4)thrown(e[2],e[3]);else if(e[1])splat(e[2],e[3],e[4],e[5]===2?['#8c6c54','#57505c','#c8b0a0','#38303c']:e[5]?['#60d830','#2c8c20','#a0f060','#185810']:undefined);else boom(e[2],e[3])}}
 // between host updates, keep things moving the way they were going
