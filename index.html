@@ -1182,8 +1182,22 @@ function bungalow(x,i){const w=104+rnd(i,3)*8,h=40+rnd(i+1,3)*2,y=FLOOR-h,style=
  if(!open_){R(dx+3,FLOOR-26,10,9,'#141422');R(dx+12,FLOOR-15,2,3,'#f0c030')}else R(dx+12,FLOOR-30,4,30,'#4c2c24');
  tri(dx-10,FLOOR-32,36,9,roof);R(dx-10,FLOOR-33,36,2,trim);for(const px of [dx-8,dx+22])R(px,FLOOR-31,2,31,trim);R(dx-10,FLOOR-3,36,3,'#8c8494');
  pane(x+11,y+11,22,18,rnd(i,4));pane(x+w-33,y+11,22,18,rnd(i+7,4));
- if(rnd(i+9,3)===0){R(x+w-22,y+31,3,7,'#7c0814');R(x+w-24,y+33,7,2,'#7c0814');R(x+w-21,y+38,1,4,'#7c0814')}
+ // something happened in some of these homes
+ const m=[0,1,0,2,3,0,1,3,0,2][i%10];if(m)bloodied(x,y,w,dx,m,i);
  return w}
+const GORE=['#b01020','#d81828','#7c0814'];
+// a burst of specks, denser at the middle, some of them running
+function specks(x,y,rx,ry,n,i){for(let k=0;k<n;k++){const a=rnd(k*13+i,628)/100,d=Math.pow(rnd(k*7+i*3,100)/100,1.6),px=x+Math.cos(a)*d*rx,py=y+Math.sin(a)*d*ry,z=k%9===0?3:k%3?1:2;
+  R(px,py,z,z,GORE[k%3]);if(k%11===0)R(px,py+z,1,3+rnd(k+i,9),GORE[0])}}
+function handprint(x,y){R(x,y+3,5,4,GORE[0]);for(let f=0;f<4;f++)R(x+f*1.4|0,y+(f%3?0:1),1,3,GORE[1]);R(x+5,y+4,2,1,GORE[1]);R(x+1,y+7,3,5,GORE[2]);R(x+2,y+12,1,4,GORE[2])}
+function bloodied(x,y,w,dx,m,i){
+ if(m===1){ // sprayed across the wall beside the door
+  specks(dx-9,y+15,17,11,46,i);R(dx-13,y+13,9,5,GORE[0]);R(dx-11,y+11,4,3,GORE[1]);for(const [k,l] of [[-12,16],[-8,9],[-6,21]])R(dx+k,y+17,1,l,GORE[0])}
+ else if(m===2){ // hands dragged down the door frame, a trail leading off the porch
+  handprint(dx+18,FLOOR-27);handprint(dx-9,FLOOR-20);specks(dx+8,FLOOR-13,9,11,16,i);
+  for(let k=0;k<52;k+=3){R(dx+8+k,FLOOR+1+rnd(k+i,3),3+rnd(k,2),2,GORE[k%2*2]);if(k%12===0)R(dx+6+k,FLOOR-1+rnd(k,5),1,1,GORE[1])}R(dx+1,FLOOR-1,13,3,GORE[2])}
+ else{ // the window took it from the inside
+  const wx=x+w-33;specks(wx+10,y+18,13,11,40,i);handprint(wx+3,y+14);R(wx+11,y+13,7,4,GORE[0]);for(const [k,l] of [[12,13],[15,8],[17,17]])R(wx+k,y+16,1,l,GORE[1])}}
 // ---- the gardens
 function leaves(x,y,r,c){disc(x,y,r+1,'#0c140c');disc(x,y,r,c[0]);disc(x-r*.25,y-r*.25,r*.65,c[1]);for(let k=0;k<r;k++)R(x-r*.7+rnd(k+x|0,r*1.4|0),y-r*.7+rnd(k*3+x|0,r*1.3|0),2,2,c[2])}
 const GREENS=[['#1c3424','#2c4c30','#4c7440'],['#24341c','#38502c','#647c3c'],['#382c1c','#5c4024','#8c5c2c']];
