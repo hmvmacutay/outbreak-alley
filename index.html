@@ -1242,21 +1242,6 @@ function paintMutant(S,pose,step){S.soft=true;const walk=step!==undefined,ph=wal
  S.cap(cx+22,gy-116+b,2.4,cx+44,gy-142+b,2.4,'#6c4c30');S.poly([[cx+14,gy-118+b],[cx+22,gy-106+b],[cx+28,gy-114+b],[cx+22,gy-122+b]],'#8c8488');bleed(S,cx+20,gy-112+b,8,4)}
 // W128 H176: the dead pharaoh
 // W84 H84: one swollen coil of the worm
-function paintRing(S,odd){S.soft=true;S.ell(32,32,28,24,odd?'#b86470':'#9c4c60');for(let i=-1;i<=1;i++){S.line(10,32+i*9,54,32+i*9+2,'#5c1c34',2);S.line(12,29+i*9,52,30+i*9,'#d8929c',1)}
- for(let x=14;x<52;x+=11){S.ell(x,30+(x%2)*7,3,2.6,'#d06c78');S.dot(x-1,29+(x%2)*7,'#f0dc90',2,2)}
- S.line(16,16,26,32,'#581838',1.4);S.line(26,32,22,46,'#581838',1.4);S.line(46,18,38,34,'#581838',1.4);
- if(odd)wound(S,40,38,9,8);else wound(S,22,30,7,9,true);
- for(const s of [-1,1])S.poly([[32+s*25,22],[32+s*33,15],[32+s*28,28]],'#d8c0a0');bleed(S,32+(odd?-12:12),22,9,5)}
-// W112 H112: its head, mouth turned to the right
-function paintMaw(S,pose){S.soft=true;S.ell(56,58,46,44,'#c87480');S.ell(46,44,30,24,'#d8909a');for(const [x,y] of [[24,26],[38,16],[56,13],[74,16]]){S.ell(x,y+4,6,5,'#8c1c2c');S.poly([[x-5,y+4],[x-8,y-11],[x+5,y]],'#d8c0a0');bleed(S,x,y+8,5,2)}
- for(const [a,b,c,d] of [[16,50,30,66],[30,66,26,86],[40,30,30,44],[20,72,36,92]])S.line(a,b,c,d,'#581838',1.6);
- for(const [x,y] of [[34,30],[52,24],[72,28]]){S.ell(x,y,5,5,'#4c1018');S.ell(x,y,3,3,'#ffe040');S.dot(x,y-2,'#181018',1,4);bleed(S,x,y+6,4,1)}
- wound(S,24,58,9,12,true);wound(S,40,84,10,7);
- // the lips are flayed into flaps
- for(let i=0;i<8;i++){const a=i*.785+.4;S.ell(70+Math.cos(a)*30,64+Math.sin(a)*29,8,7,i&1?'#a83444':'#c85460')}
- S.ell(70,64,31,30,'#7c1c30');S.ell(72,65,24,23,'#3c0810');S.ell(74,66,13,13,'#10040a');
- for(const [r,n,len] of [[26,11,10],[15,8,6]])for(let i=0;i<n;i++){const a=i/n*6.283+pose*.3,x=72+Math.cos(a)*r,y=65+Math.sin(a)*r;S.poly([[x-Math.sin(a)*3.4,y+Math.cos(a)*3.4],[x-Math.cos(a)*len,y-Math.sin(a)*len],[x+Math.sin(a)*3.4,y-Math.cos(a)*3.4]],'#f0e8c8')}
- bleed(S,62,88,15,8);bleed(S,90,80,9,4);for(let i=0;i<3;i++){S.line(58+i*13,88,60+i*13,101+i*2,i&1?'#a0e040':'#b01420',2)}}
 function dot(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,Math.max(.5,r),0,7);g.fill()}
 // a round slug: dark edge so it reads against anything, bright body, a glint
 function bullet(x,y,r,col){dot(x,y,r+1,'#14080c');dot(x,y,r,col);dot(x-r*.25,y-r*.25,r*.45,'#fffbe8')}
@@ -1646,16 +1631,67 @@ function eruption(b,cm){const x=b.x-cm+30,w=b.w;if(b.dying)return;
   rocks(x,k,22,1)}
  else if(w>=228)rocks(x,w-228,14,.6)}
 let quaked=false;
+// its head, turned to the right: lopsided, with the face peeled back into three hooked flaps. open: 0 shut to 1.5 gaping
+function paintGorge(S,open){S.soft=true;const tooth=(x,y,a,len,w,col)=>S.poly([[x-Math.sin(a)*w,y+Math.cos(a)*w],[x+Math.cos(a)*len,y+Math.sin(a)*len],[x+Math.sin(a)*w,y-Math.cos(a)*w]],col);
+ // a lumpy, swollen skull, bruised in patches
+ for(const [x,y,rx,ry,c] of [[54,66,36,34,'#8a4a54'],[42,54,24,22,'#9c5a60'],[34,78,20,18,'#6c344c'],[66,42,22,18,'#a8626a'],[28,48,13,15,'#74385a'],[58,94,20,13,'#7c3c48'],[46,36,15,12,'#b47478']])S.ell(x,y,rx,ry,c);
+ for(const [x,y,rx,ry] of [[30,64,6,5],[52,86,8,5],[40,42,5,4],[62,32,6,4]]){S.ell(x,y,rx,ry,'#5c2c4c');S.ell(x-1,y-1,rx-3,ry-2,'#c4868c')}
+ // the scalp split open down to the bone
+ S.poly([[28,38],[40,24],[56,22],[52,32],[60,38],[44,40],[38,48]],'#5c0814');S.poly([[34,36],[42,28],[53,26],[47,33],[52,36],[42,37]],'#d8ccaa');S.line(40,30,46,36,'#7c6c50',1);S.line(46,27,48,32,'#7c6c50',1);
+ for(const [x,y,c,d] of [[24,56,40,70],[40,70,34,88],[48,48,60,52],[20,74,30,90],[56,28,70,34]]){S.line(x,y,(x+c)/2+4,(y+d)/2-3,'#4c1430',1.6);S.line((x+c)/2+4,(y+d)/2-3,c,d,'#4c1430',1)}
+ // the three flaps, each with a hook inside its tip
+ const flap=(pts,hx,hy,ha)=>{S.poly(pts,'#a03a48');S.poly(pts.map(([x,y])=>[x*.86+84*.14,y*.86+68*.14]),'#c8626a');tooth(hx,hy,ha,13,4,'#e8d8a0')};
+ const o=open;
+ flap([[64,44],[84,30-o*12],[108,22-o*16],[116,30-o*12],[102,42-o*6],[92,54]],108,27-o*15,1.9);
+ flap([[70,88],[92,98+o*10],[112,100+o*15],[118,90+o*12],[102,86+o*5],[96,78]],109,96+o*13,-1.9);
+ flap([[92,54],[108,56-o*3],[122,66],[124,74+o*2],[108,78+o*3],[94,76]],117,68,3.3);
+ // the gullet, and rows of teeth nobody arranged
+ const ry=13+o*13,rx=14+o*7;S.ell(84,68,rx+7,ry+7,'#6c1426');S.ell(84,68,rx+2,ry+2,'#a42838');S.ell(85,68,rx,ry,'#38040c');S.ell(88,69,rx*.55,ry*.55,'#0c0206');
+ for(let i=0;i<19;i++){const u=i/19*6.283+rnd(i*5,10)/40,x=84+Math.cos(u)*(rx+2),y=68+Math.sin(u)*(ry+2),len=5+rnd(i*7,9)+o*2;tooth(x,y,u+Math.PI+(rnd(i,7)-3)/9,len,1.6+rnd(i*3,3)*.8,i%5===2?'#b89c60':i%7===3?'#f0c0b0':'#eee4c0')}
+ for(let i=0;i<9;i++){const u=i*.7+.3;tooth(86+Math.cos(u)*rx*.55,68+Math.sin(u)*ry*.55,u+Math.PI,3+rnd(i,4),1.4,'#c8b888')}
+ // eyes of every size where no eyes should be: one clouded, one burst
+ for(const [x,y,r,kind] of [[62,46,7,0],[50,58,3.5,0],[72,37,4,1],[46,74,4.5,2],[66,57,2.6,0],[36,62,2.4,1]]){S.ell(x,y,r+2,r+1.5,'#48101c');S.ell(x,y,r,r*.9,kind===1?'#d8d4c4':kind===2?'#7c0814':'#f0d030');
+  if(kind===0){S.ell(x+r*.25,y,Math.max(1,r*.24),r*.7,'#180808');S.dot(x-r*.4,y-r*.5,'#fff8d0',2,2)}if(kind===2){S.line(x,y+r,x+2,y+r+9,'#b01420',2);S.ell(x+2,y+r+10,2,2,'#e8c860')}}
+ wound(S,32,70,7,11,true);wound(S,58,88,9,6);bleed(S,70,96+o*6,16,8);bleed(S,96,88+o*5,10,6);bleed(S,46,44,8,4);
+ for(const [x,l] of [[74,14],[86,22],[96,11]]){S.line(x,68+ry+1,x+2,68+ry+l+o*4,'#a8c850',1.6);S.ell(x+2,68+ry+l+o*4+1,2,2.5,'#c8e070')}}
+// the body is one long writhing thing: a curve from the burrow to the head, swelling as it swallows
 function drawWorm(b,cm){
- const x=b.x-cm+30,fl=b.flash||(b.dying&&(t>>2)&1),jx=b.dying?(t%3-1)*2:0,l=lunge(b),face=l?b.face:p.x<b.x+20?-1:1;
- const bent=i=>{if(!l)return[0,0];const f=Math.pow(1-i/7,1.7);return[l.dx*f,l.dy*f-Math.sin(f*3.14)*Math.max(0,l.dx*b.face)*.3]};
+ const x=b.x-cm+30,fl=!!(b.flash&&(t&2)||(b.dying&&(t>>2)&1)),jx=b.dying?(t%3-1)*3:0,l=lunge(b),face=l?b.face:p.x<b.x+20?-1:1;
  // cracked ground shows where it is
  for(let k=-3;k<=3;k++)R(x+k*9-4,FLOOR-2-((t>>2)+k&1)*(b.y>FLOOR-20?4:1),8,4,'#6c4c38');
  if(b.y>=FLOOR)return;
- g.save();g.beginPath();g.rect(0,-60,W,FLOOR+61);g.clip();
- for(let i=6;i>0;i--){const y=b.y+20+i*13,sway=Math.sin(t/14+i*.8)*4,[ox,oy]=bent(i);blit('ring'+(i&1),84,84,s=>{s.k=1.3;paintRing(s,i&1)},x+jx+sway+ox,y+21+oy,false,fl)}
- const hx=x+jx+(l?l.dx:0)+(l&&l.warn?(t&2)-1:0),hy=b.y+24+(l?l.dy:0),pose=(t>>3)&3;blit('maw'+pose,112,112,s=>paintMaw(s,pose),hx,hy+27,face<0,fl);
- g.restore()}
+ const hx=x+jx+(l?l.dx:Math.sin(t/23)*7)+(l&&l.warn?(t&2)-1:0),hy=b.y+26+(l?l.dy:Math.sin(t/11)*3),P=[[x+jx,FLOOR+16],[x-face*12+Math.sin(t/17)*13,FLOOR-24+(b.y-FLOOR+96)*.5],
+  [hx-face*26+Math.sin(t/13+2)*7,hy+(l&&!l.warn?-34:30)],[hx-face*8,hy+4]];
+ const at=u=>{const v=1-u,k=[v*v*v,3*v*v*u,3*v*u*u,u*u*u];return[0,1].map(j=>P.reduce((a,q,i)=>a+q[j]*k[i],0))},N=30,S_=[];
+ for(let i=0;i<=N;i++){const u=i/N,[sx,sy]=at(u),[ax,ay]=at(Math.min(1,u+.02)),[zx,zy]=at(Math.max(0,u-.02)),m=Math.hypot(ax-zx,ay-zy)||1,
+   r=25-u*9+Math.sin(u*15-t/6)*2.4+(rnd(i*11,5)-2)*.6;let nx=-(ay-zy)/m,ny=(ax-zx)/m;if(nx*face<0){nx=-nx;ny=-ny}S_.push({x:sx,y:sy,r,nx,ny,tx:(ax-zx)/m,ty:(ay-zy)/m})}
+ const col=c=>fl?'#fff':c;
+ g.save();g.beginPath();g.rect(0,-60,W,FLOOR+64);g.clip();
+ // ragged bristles and hooks down its back
+ S_.forEach((q,i)=>{if(i%2||i>N-3)return;const len=q.r+5+rnd(i*7,11),bx=q.x-q.nx*(q.r-4),by=q.y-q.ny*(q.r-4),ex=q.x-q.nx*len-q.tx*(3+rnd(i,6)),ey=q.y-q.ny*len-q.ty*(3+rnd(i,6));
+  for(let k=0;k<=5;k++){const u=k/5,w=Math.max(1,4-k*.7);R(bx+(ex-bx)*u-w/2-1,by+(ey-by)*u-w/2-1,w+2,w+2,'#14040a')}
+  for(let k=0;k<=5;k++){const u=k/5,w=Math.max(1,4-k*.7);R(bx+(ex-bx)*u-w/2,by+(ey-by)*u-w/2,w,w,col(k>3?'#e8d8b0':k>1?'#a89070':'#6c4438'))}});
+ for(const q of S_)disc(q.x,q.y,q.r+2,'#14040a');
+ // dark back, raw flank, pale swollen belly
+ for(const q of S_)disc(q.x,q.y,q.r,col('#5c2840'));
+ for(const q of S_)disc(q.x+q.nx*3,q.y+q.ny*3,q.r-4,col('#8c4450'));
+ for(const q of S_)disc(q.x+q.nx*q.r*.45,q.y+q.ny*q.r*.45,q.r*.46,col('#b8787c'));
+ for(const q of S_)disc(q.x+q.nx*q.r*.58,q.y+q.ny*q.r*.58,q.r*.22,col('#d4a498'));
+ if(!fl)S_.forEach((q,i)=>{const at_=(a,c)=>[q.x+q.nx*q.r*a+q.tx*c,q.y+q.ny*q.r*a+q.ty*c];
+  // sagging creases, never two alike
+  if(i%3===1){const wide_=.55+rnd(i*5,40)/100;for(let a=-wide_;a<=.92;a+=.11){const [px,py]=at_(a,Math.sin(a*3+i)*2.6-Math.cos(a*1.6)*3);R(px-1,py-1,2.5,2.5,'#3c1028');if(a>.2)R(px-1+q.tx*2.5,py-1+q.ty*2.5,2,1.5,'#e0b4a8')}}
+  if(i%5===2)for(let k=0;k<6;k++){const [px,py]=at_(-.6+k*.17+Math.sin(k*2+i)*.07,k*2.2-5);R(px,py,2,2,'#38184c')}
+  // boils that throb
+  if(i%6===3&&i<N-2){const [px,py]=at_(rnd(i,9)/10-.35,0),r=3.4+rnd(i*3,3)+Math.sin(t/8+i)*.9;disc(px,py,r+1,'#3c0c1c');disc(px,py,r,'#c87860');disc(px-1,py-1,r*.55,'#e8d070');R(px-1,py-2,2,2,'#fff4c0')}
+  // flesh torn back off the ribs
+  if(i===9||i===20){const [px,py]=at_(.12,0);disc(px,py,10,'#3c040c');disc(px,py,8,'#a01420');for(let k=-1;k<=1;k++)for(let j=-6;j<=6;j+=2){R(px+q.tx*k*5+q.nx*j,py+q.ty*k*5+q.ny*j+Math.abs(j)*.3,2.5,2,j<0?'#b8a888':'#e8dcc0')}
+   for(let k=0;k<3;k++)R(px-5+k*5,py+7,2,3+(t+k*11+i*4>>3)%7,'#b01020')}});
+ // the head tips the way it is heading
+ const tip=l&&!l.warn?Math.min(.8,Math.max(0,l.dy)/70):l?-.3:Math.sin(t/19)*.08,open=l?(l.warn?.5:1.5):[0,.35,.9,.35][(t>>3)&3];
+ g.translate(hx,hy);g.scale(face*1.25,1.25);g.rotate(tip);blit('gorge'+open,128,128,S=>paintGorge(S,open),4,30,false,fl);
+ g.restore();
+ // earth and gore heaped round where it broke through
+ for(let k=0;k<12;k++){const dx=(k-5.5)*5+rnd(k,5)-2,r=2.5+rnd(k*7,4),y=FLOOR+4-rnd(k*3,3)+Math.abs(dx)*.04;disc(x+dx,y,r+1,'#140c08');disc(x+dx,y,r,k%5===2?'#7c1420':k&1?'#5c4028':'#7c5434');disc(x+dx-1,y-1,r*.45,k%5===2?'#c02830':'#a88060')}}
 // mid-somersault: the gun arm stays out toward the aim while the rest of him tumbles
 function airGun(x,y,ax,ay,C,hand,k){g.save();g.translate(Math.round(x),Math.round(y));g.rotate(Math.atan2(ay,ax));if(ax<-.01)g.scale(1,-1);
  const o='#0a0810',steel='#6c7080',len=hand?5:11,j=k>2?-1:0;
