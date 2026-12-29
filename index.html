@@ -3646,7 +3646,9 @@ function breakout(n){const two=S.length>1?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=
   survivor(i,sx(x),GY-2,run(i)>0?1+((n>>2)%6):0)}
  if(n===20)beep(140,.4,60,'square');if(n===leave(0)||two>1&&n===leave(1))beep(200,.12,500);if(n===lands(0)-J||two>1&&n===lands(1)-J)beep(200,.12,500);if(n===lands(two-1)+10)beep(70,.9,160,'sawtooth');
  if(n>40&&n<200)txt('A service hatch, far from the facility.',54,10,'#e8e0d0');
- if(n>230&&n<lands(two-1))txt('The old port. There\'s a speedboat!',54,10,'#e8e0d0');
+ // spotted: said out loud, the bubble staying with the first one down the pier
+ if(n>220&&n<lands(0)+30){const say='"THERE\'S A BOAT!"',seat=PORT.boat+SEAT[0]*1.2,x=Math.max(50,Math.min(W-50,n<lands(0)-J?sx(at(0)):n<lands(0)?sx(PORT.edge+(seat-PORT.edge)*(n-lands(0)+J)/J):sx(seat)));
+  g.font='bold 8px monospace';const w=g.measureText(say).width+10,y=92;g.textAlign='center';R(x-w/2-1,y-1,w+2,17,'#3c6cd8');R(x-w/2,y,w,15,'#100c18');R(x-2,y+16,4,3,'#3c6cd8');g.fillStyle='#f4f0e0';g.fillText(say,x,y+10)}
  if(n>ENDING.sail-24){g.globalAlpha=Math.min(1,(n-ENDING.sail+24)/24);R(0,0,W,330,'#000');g.globalAlpha=1}}
 function ending(n){const two=S.length>1?2:1,sail=n-ENDING.sail,hy=142;
  // dawn: night at the top, gold along the water
