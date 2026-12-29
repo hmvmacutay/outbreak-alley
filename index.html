@@ -261,7 +261,7 @@ function quakeStep(){if(!city()||state!=='play'||sw||climb||climbed)return;
 function quakeTalk(cm){if(!city()||state!=='play'||climbed)return;const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  // the cave-in takes the power with it
  if(climb){const n=climb.n;if(n>=55&&n<170)say(two?1:me,two?['"THE POWER\'S GONE!','GET YOUR LIGHT ON!"']:['"THE POWER\'S GONE...','LIGHT ON."']);return}
- if(boss.on&&boss.reach){if(boss.reach>15&&boss.reach<110)say(me,two?['"HE\'S DOWN!','COME ON!"']:['"HE\'S DOWN...','GO!"']);return}
+ if(boss.on&&boss.reach){if(boss.reach>15&&boss.reach<110)say(me,two?['"HE\'S DOWN!','COME ON!"']:['"ALRIGHT, HE\'S DOWN.','GOTTA KEEP MOVING."']);return}
  if(blk===null||modAt!==null&&t-modAt<240)return;const n=t-blk;
  if(n>=12&&n<110)say(me,['"WHAT\'S HAPPENING?!"']);
  else if(n>=125&&n<225)say(me,['"...DID YOU HEAR THAT?"']);
