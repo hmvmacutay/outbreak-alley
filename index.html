@@ -104,7 +104,7 @@ const PICK=17,ITEM_LIFE=600,ITEM_WARN=420; // frames after landing: gone at 10s,
 const SINK=[];
 const YARD=[[[340,18,20],[620,32,18],[1000,18,28],[1440,26,22],[1960,32,24],[2320,18,20],[2900,32,22],[3300,18,28]],
  SINK, // nothing has given way yet: the tremors open them as you go
- [[260,160,64],[460,150,80],[720,160,48],[1080,155,96],[1200,118,56],[1618,164,48],[1850,150,70],[2420,150,56],[2670,164,48],[2740,162,32],[2780,122,56],[3180,150,64]]];
+ [[250,156,72],[456,152,84],[716,156,68],[1076,154,92],[1184,118,68],[1612,156,72],[1840,152,82],[2418,154,92],[2650,156,74],[2740,120,68],[3150,152,84]]];
 // the neighborhood: a flat, open street. no obstacles, holes or ledges until they are designed
 const HOOD=[[],[],[]];
 // the stretch of highway where the Warden catches up
@@ -260,7 +260,10 @@ function splat(x,y,n=22,cols=['#d81828','#a00c1c','#f03838','#6c0810']){fx.push(
 function boom(x,y){fx.push([++fxId,0,x|0,y|0]);for(let i=0;i<26;i++)gore.push({x,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.65)*6,s:2+Math.random()*4|0,n:20+Math.random()*25|0,c:['#ffe060','#e06018','#f4f0e0','#a06828','#787888'][i%5]});
  blasts.push({x,y,n:0});beep(200,.35,30,'sawtooth')}
 function hit(ax,ay,aw,ah,bx,by,bw,bh){return ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by}
+// up on a crypt
+const roof=()=>grave()&&p.on&&p.y+33<FLOOR-20&&plats.some(([x,y,w])=>p.x+15>x&&p.x+3<x+w&&Math.abs(p.y+33-y)<2);
 function aimVec(){let x=K.r-K.l,y=K.d-K.u;
+ if(p.prone&&roof())return[p.dir*.8,.6];
  if(p.prone)return[p.dir,0];if(!x&&!y)return[p.dir,0];const m=Math.hypot(x,y);return[x/m,y/m]}
 function box(){if(ride())return p.prone?[p.x-2,p.y+20,28,13]:[p.x+2,p.y+5,18,28];return p.prone?[p.x-6,p.y+21,30,12]:[p.x+3,p.y+3,12,30]}
 // only MAX_SHOTS of a player's shots can be on screen at once (a spread blast counts as one)
@@ -1237,9 +1240,23 @@ function yardBack(cm){
    else if(k===2){for(let j=0;j<22;j+=2)R(x+j*.45,FLOOR-j-2,14,2,'#2c3448')}}
   // fence, torn open in places
   for(let x=0;x<n;x+=12){if(x%240<60)continue;R(x,FLOOR-13,2,13,'#101018');R(x-1,FLOOR-15,4,3,'#101018');R(x,FLOOR-9,12,2,'#101018')}
+  plats.forEach(([x,y,w],i)=>crypt(x,y,w,i));
   R(0,FLOOR,n,40,'#18381c');R(0,FLOOR,n,5,'#2c7030');for(let x=0;x<n;x+=8){R(x,FLOOR-3,2,4,'#2c7030');R(x+4,FLOOR-1,2,2,'#489048')}},0,d)});
- ruin(cm);
- for(const [x,y,w] of plats){R(x-cm,y,w,8,'#585c70');R(x-cm,y,w,2,'#9ca0b4');for(let k=8;k<w;k+=16)R(x-cm+k,y+2,2,6,'#30323c');R(x-cm,y-1,8,2,'#38983c')}}
+ ruin(cm);}
+// a family crypt. the flat slab on top is the ledge, so it is drawn brightest
+function crypt(x,y,w,i){const h=FLOOR-y,wall='#4a4c60',dk='#2a2c3c',lt='#767a92',mid=x+(w>>1);
+ R(x+2,y+7,w-4,h-7,'#0e0e16');R(x+3,y+8,w-6,h-8,wall);
+ for(let j=y+17,row=0;j<FLOOR-4;j+=9,row++){R(x+3,j,w-6,1,dk);for(let k=x+3+(row%2)*9;k<x+w-4;k+=18)R(k,j-8,1,8,dk)}
+ // columns, and an iron gate over the dark
+ for(const px of [x+5,x+w-12]){R(px-1,y+8,9,h-8,'#15151f');R(px,y+11,7,h-14,lt);R(px+2,y+11,1,h-14,dk);R(px-1,y+8,9,3,'#9296ac');R(px-1,FLOOR-4,9,4,'#9296ac')}
+ const dh=Math.min(h-14,30),dy=FLOOR-dh;R(mid-10,dy,20,dh,'#06060c');disc(mid,dy,10,'#06060c');for(let k=-7;k<=7;k+=4)R(mid+k,dy-4,1,dh+4,'#5c5c6c');R(mid-10,dy+dh*.4,20,1,'#5c5c6c');
+ if(i%3===1){R(mid-4,dy+6,2,2,'#ff3820');R(mid+3,dy+6,2,2,'#ff3820')}
+ if(h>60){R(mid-2,y+16,4,18,dk);R(mid-7,y+21,14,4,dk)}
+ crack(x+16+rnd(i,w-34),y+9,14+rnd(i,14),'#171722');
+ if(i%2){specks(x+w-22,y+h*.45,10,9,22,i*5);handprint(x+w-22,y+h*.4)}
+ // the roof slab, with moss along it
+ R(x-2,y-1,w+4,10,'#0e0e16');R(x-1,y,w+2,8,'#8a8ea8');R(x-1,y,w+2,2,'#cdd0e0');R(x-1,y+6,w+2,2,dk);
+ for(let k=x+3;k<x+w-4;k+=13+rnd(k,9)){R(k,y,6,2,'#4c8c48');R(k+1,y+2,2,2+rnd(k,4),'#38703c')}}
 // a suburban street the night it all went wrong: low bungalows, gardens, cars left in the drives
 function tri(x,y,w,h,col){for(let k=0;k<h;k++){const i=Math.round(k*w/2/h);R(x+i,y-k-1,w-i*2,1,col)}}
 function pane(x,y,w,h,kind){R(x-2,y-2,w+4,h+4,'#0a080c');R(x-1,y-1,w+2,h+2,'#8c8494');
@@ -1482,7 +1499,8 @@ function hero(x,y){
  const tip=(dist,oy)=>flare(x+9+ax*dist-ax*15+(Math.abs(ay)>.9?p.dir*5:0),oy+ay*dist-ay*15,ax,ay);
  if(ride()){const low=p.prone?6:0;body(7,p.prone?0:dir,x+9,y+34+low);bike(x,y,PAL);
   blit('seat'+who,40,40,s=>{s.cap(12,8,6,28,16,5,PAL.pants);s.cap(28,16,4.5,24,32,3.5,PAL.pants);s.cap(23,33,3,30,34,2.5,PAL.boot)},x+12,y+34,false);body(8,p.prone?0:dir,x+9,y+34+low);tip(16,y+(p.prone?21:15)+bump);return}
- if(p.prone){blit('prone'+who+bump,104,40,s=>paintProne(s,PAL,bump,hand),x+9,y+34,!f);flare(x+9+p.dir*9,y+28+bump,p.dir,0);return}
+ if(p.prone){const lean=roof()?p.dir*.16:0;g.save();g.translate(x+9,y+34);g.rotate(lean);g.translate(-x-9,-y-34);
+  blit('prone'+who+bump,104,40,s=>paintProne(s,PAL,bump,hand),x+9,y+34,!f);flare(x+9+p.dir*9,y+28+bump,p.dir,0);g.restore();return}
  if(!p.on){g.save();g.translate(Math.round(x+9),Math.round(y+19));g.rotate(p.dir*((t>>2)&3)*Math.PI/2);blit('tuck'+who,40,40,s=>paintTuck(s,PAL),0,10,!f);g.restore();
   if(K.b||p.kick)airGun(x+9,y+19,ax,ay,PAL,hand,k);return}
  body(p.vx?1+((t>>2)%6):0,dir,x+9,y+34);tip(hand?11:16,y+15+bump)}
