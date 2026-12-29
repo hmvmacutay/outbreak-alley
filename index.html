@@ -3354,9 +3354,10 @@ function labRoom(n){const hash=(i,m)=>Math.abs((i*7919+i*i*131)%m);
  // shelving and specimen jars against the wall
  for(let x=330;x<n;x+=520){R(x,78,66,84,'#0e141c');for(let j=0;j<3;j++){R(x+2,102+j*26,62,3,'#4c5866');for(let k=0;k<5;k++){const h=8+hash(k+j*5+x,9);R(x+6+k*12,102+j*26-h,7,h,['#2c7c68','#5c6c38','#6c3848','#38587c'][hash(k+j+x,4)]);R(x+7+k*12,102+j*26-h,1,h,'#a8d8d0');R(x+5+k*12,100+j*26-h,9,2,'#788494')}}}
  for(let x=200;x<n;x+=450)emblem(x,92,14);
+ chamber(END-430,n);
  R(0,FLOOR,n,40,'#343e48');R(0,FLOOR,n,3,'#94a4ac');for(let x=0;x<n;x+=28)R(x,FLOOR+3,1,37,'#20282e');R(0,FLOOR+20,n,1,'#20282e');
  // tables against the wall, set back and dim so they do not read as cover
- for(let i=0,x=90;x<n;i++,x+=215){const tip=i%4===3,y=FLOOR-26;
+ for(let i=0,x=90;x<n&&x<END-500;i++,x+=215){const tip=i%4===3,y=FLOOR-26;
   if(tip){poly([[x,FLOOR-1],[x+6,FLOOR-5],[x+52,FLOOR-30],[x+56,FLOOR-25],[x+10,FLOOR]],'#56636f');R(x+44,FLOOR-22,3,22,'#3c4650');R(x+20,FLOOR-10,3,10,'#3c4650');continue}
   R(x,y,62,5,'#0e141c');R(x+1,y+1,60,2,'#8494a0');R(x+1,y+3,60,2,'#56636f');for(const k of [4,55])R(x+k,y+5,3,21,'#46525e');R(x+4,y+17,54,2,'#3c4650');
   if(i%2){R(x+34,y-16,20,14,'#0e141c');R(x+36,y-14,16,10,i%4===1?'#1c5c58':'#141c24');if(i%4===1)for(let j=0;j<3;j++)R(x+38,y-12+j*3,6+hash(j+i,8),1,'#60e0b0');R(x+42,y-2,4,2,'#46525e')}
@@ -3376,6 +3377,32 @@ function labRoom(n){const hash=(i,m)=>Math.abs((i*7919+i*i*131)%m);
   if(i%9===4){poly([P(-9,-6),P(9,-6),P(9,7),P(-9,7)],'#b08c4c');R(px-6,y-3,5,1,'#54401c')}
   poly([P(-5,-6),P(5,-6),P(5,6),P(-5,6)],i%5===0?'#a8aca4':'#e0e0d4');for(let v=-3;v<4;v+=3){const [ax,ay]=P(-3,v),[bx]=P(2+hash(i+v,3),v);R(ax,ay,bx-ax,1,'#6c7078')}
   if(i%11===0)R(px-1,y-1,3,2,'#8c2030')}}
+// where he was grown: wall to wall holding tubes, a dim row behind and a tall lit row in front of it,
+// some already empty and smashed. kept darker than the fighters so they still read against it
+function chamber(x0,n){if(n<=x0)return;const hash=(i,m)=>Math.abs((i*7919+i*i*131)%m);
+ R(x0,48,n-x0,FLOOR-48,'#0c161c');
+ // the far row, small and murky
+ for(let i=0,x=x0+20;x<n;i++,x+=26){R(x,66,17,72,'#05090c');R(x+1,70,15,64,'#0f3430');R(x+2,70,2,64,'#1c5048');R(x-1,66,19,5,'#242e38');R(x-1,132,19,6,'#242e38');
+  if(i%5!==3){R(x+6,88,6,7,'#08201c');R(x+4,95,10,18,'#08201c');R(x+5,113,3,14,'#08201c');R(x+10,113,3,14,'#08201c')}}
+ // pipes feeding everything
+ for(const [y,h,c] of [[50,6,'#2c3844'],[58,3,'#46342c'],[142,4,'#2c3844']]){R(x0,y,n-x0,h,c);R(x0,y,n-x0,1,'#64788a');for(let x=x0+14;x<n;x+=44)R(x,y-1,5,h+2,'#161e26')}
+ // the near row
+ for(let i=0,x=x0+34;x<n;i++,x+=56){const broke=i%4===2,y=76,h=FLOOR-12-y;
+  R(x+13,54,6,y-54,'#161e26');R(x+15,54,1,y-54,'#46586a');
+  if(!broke){g.globalAlpha=.12;R(x-4,y-4,40,h+12,'#40e8b0');g.globalAlpha=1}
+  R(x,y,32,h,'#04080a');R(x+2,y,28,h,broke?'#0a1214':'#146050');
+  if(broke){for(let k=2;k<30;k+=5){const a=5+hash(i+k,14),b=6+hash(i*k+3,20);poly([[x+k,y],[x+k+5,y],[x+k+2,y+a]],'#4c8c84');poly([[x+k,y+h],[x+k+5,y+h],[x+k+3,y+h-b]],'#4c8c84')}
+   R(x-6,FLOOR-4,44,4,'#1c5c48')}
+  else{R(x+2,y,28,6,'#1c7860');const c='#0a3028',d=hash(i,5);
+   // something in each, curled or hanging, no two quite alike
+   disc(x+16+(d-2),y+22+d,7,c);R(x+10,y+28+d,13,24,c);R(x+6,y+30+d,4,18+d*2,c);R(x+23,y+30+d,4,22-d,c);R(x+11,y+52+d,4,18,c);R(x+18,y+52+d,4,16,c);
+   if(i%3===1){disc(x+22,y+32,6,c);R(x+15,y+22,1,1,'#ff5040');R(x+19,y+22,1,1,'#ff5040')}
+   for(let k=0;k<7;k++)R(x+5+hash(i*9+k,22),y+10+hash(i+k*13,h-20),1+k%2,1+k%2,'#70e8c0')}
+  R(x+5,y,2,h,broke?'#2c4c50':'#70e0c0');R(x+25,y,1,h,broke?'#203840':'#48b098');
+  R(x-3,y-7,38,9,'#3c4854');R(x-3,y-7,38,2,'#8494a4');R(x-3,FLOOR-13,38,13,'#3c4854');R(x-3,FLOOR-13,38,2,'#8494a4');
+  R(x+2,FLOOR-8,5,3,broke?'#ff4030':'#50f090');R(x+10,FLOOR-8,18,3,'#141c24')}
+ // the way in
+ R(x0,48,14,FLOOR-48,'#2c3844');R(x0+11,48,3,FLOOR-48,'#05090c');for(let y=52;y<FLOOR;y+=12){R(x0+2,y,8,6,'#d0a818');R(x0+2,y+6,8,6,'#14140c')}}
 // the holding tanks. whoever is in there is waiting for you to get close
 const TANK_AT=100;
 function tankDraw(x,i,broke){if(x<-60||x>W+30)return;const top=FLOOR-78,near=W-TANK_AT;
