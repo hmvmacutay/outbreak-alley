@@ -2312,35 +2312,47 @@ function third(x,feet,pose,flip,flash,size=THIRD){const open=eyesOpen();g.save()
  blit('w3rd'+pose+(open?'o':''),380,340,s=>paintSecond(s,pose,true,open,190,338),x,feet,flip,flash);g.restore()}
 function clawTip(x,y){blit('claw3',90,90,s=>{s.soft=true;talonHand(s,45,34,1.57,1.3,'#9a729c','#e0d4bc')},x,y+22.5,false,false)}
 // one of the back limbs, stretched from (ax,ay) to (bx,by): an elbow cocked high, a spur on it, veins standing up
-function reach(ax,ay,bx,by,bow=40){const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math.min(ay,by)-bow,wy=by-10;g.lineCap='round';g.lineJoin='round';
+function reach(ax,ay,bx,by,bow=40,hand=1){const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math.min(ay,by)-bow,wy=by-10;g.lineCap='round';g.lineJoin='round';
  const seg=(x0,y0,x1,y1,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()};
  for(const [x0,y0,x1,y1,w] of [[ax,ay,ex,ey,15],[ex,ey,bx,wy,11]]){const nx=(y0-y1),ny=(x1-x0),m=Math.hypot(nx,ny)||1,o=(d,a,b)=>seg(x0+nx/m*d,y0+ny/m*d,x1+nx/m*d,y1+ny/m*d,a,b);
   o(0,w+2.5,'#0b080e');o(0,w,'#7c547c');o(-1.5,w*.55,'#9a729c');o(-2.5,w*.16,'#b494b4');
   for(let k=0;k<6;k++)seg(x0+(x1-x0)*k/6+(k&1?2:-2),y0+(y1-y0)*k/6,x0+(x1-x0)*(k+1)/6+(k&1?-2:2),y0+(y1-y0)*(k+1)/6,1,'#5c2c70');
   R(x0+(x1-x0)*.55-2,y0+(y1-y0)*.55-1,4,4,'#8c0c18')}
  disc(ex,ey,8,'#0b080e');disc(ex,ey,6.5,'#8c648c');poly([[ex-5,ey-4],[ex+(bx<ax?5:-5),ey-18],[ex+5,ey-3]],'#e0d4bc');
- clawTip(bx,by-6)}
+ g.save();g.translate(bx,wy);g.scale(hand,hand);g.translate(-bx,-wy);clawTip(bx,by-6);g.restore()}
 // ---- hangar 6 ends with him: through the roof, the swarm gone, the change, and the floor giving way ----
-const HELP={drop:60,land:92,line:120,turn:360,grown:460,slam:[505,535,562,588],fall:625},rescuing=()=>bay()&&!!boss&&boss.on&&boss.res>0;
+const HELP={drop:60,land:92,white:130,reset:162,line:195,turn:295,grown:560,slam:[640,670,697,723],fall:760},rescuing=()=>bay()&&!!boss&&boss.on&&boss.res>0;
 function rescue(b){const n=++b.res,x=b.x+24;
  if(n<HELP.drop){if(n%12===0){flash=1;beep(60,.3,30,'square');splat(x+(n%24?14:-14),30,8,['#8c8490','#57505c','#c8b0a0','#38303c'])}b.y=-300;return}
  if(n<=HELP.land){const k=(n-HELP.drop)/(HELP.land-HELP.drop);b.y=-150+(FLOOR+54)*k*k;
   if(n===HELP.drop)beep(200,.6,40,'sawtooth');
   if(n===HELP.land){b.y=FLOOR-96;flash=12;beep(45,1.2,25,'sawtooth');beep(100,.9,35,'square');for(let i=0;i<9;i++)boom(x-64+i*16,FLOOR-6-i%3*12);
    for(const f of foes){splat(f.x+wide(f)/2,f.y+14,18);boom(f.x+wide(f)/2,f.y+18)}foes=[];birds=[];shots=[];drones=[]}return}
- if(n===HELP.line+110){beep(70,1.1,120,'sawtooth')}
- if(n>=HELP.turn&&n<HELP.grown&&n%14===0){flash=2;beep(50+n-HELP.turn,.25,40,'square');splat(x+(n%28?12:-12),FLOOR-60-(n%42),12)}
- if(n===HELP.grown){flash=10;beep(55,1.4,25,'sawtooth');beep(130,1,45,'sawtooth');splat(x,FLOOR-70,44)}
+ if(n===HELP.reset){b.x=cam+190;b.y=FLOOR-96;foes=[];shots=[];drones=[];gore=[];blasts=[];each(()=>{p.x=cam+100-cur*25;p.y=FLOOR-33;p.vy=0;p.on=true;p.prone=false;p.dir=1;p.gen=++gen;S[cur].pos=null},true)}
+ if(n===HELP.white){beep(300,1,1600,'triangle')}
+ if(n===HELP.turn){beep(70,1.1,120,'sawtooth')}
+ if(n>=HELP.turn&&n<HELP.grown&&n%24===0){beep(50+(n-HELP.turn>>2),.3,40,'square');splat(b.x+24+(n%48?12:-12),FLOOR-60-(n%42),8)}
+ if(n===HELP.grown){flash=10;beep(55,1.4,25,'sawtooth');beep(130,1,45,'sawtooth');splat(b.x+24,FLOOR-70,44)}
  HELP.slam.forEach((at,i)=>{if(n===at){flash=7;beep(50,.6,30,'square');const sx=x+(i&1?1:-1)*(52+i*12);for(let k=0;k<3;k++)boom(sx-20+k*16,FLOOR-4)}});
  if(n>=HELP.fall){flash=12;beep(45,2,22,'sawtooth');beep(80,1.6,30,'square');for(let i=0;i<14;i++)boom(cam+i*24,FLOOR-2);
   each(a=>{p.vy=0;p.inv=0;p.on=false},true);dropped=S.map((q,i)=>i);state='exit';ph=0}}
+// after the white, the camera closes on him, then eases back as he outgrows it
+function closeUp(cm){if(!rescuing()||state!=='play'&&state!=='pause')return null;const n=boss.res;if(n<HELP.reset||n>HELP.grown+70)return null;
+ const up=v=>Math.max(0,Math.min(1,v)),z=n<HELP.grown+40?1.45-.37*up((n-HELP.turn)/(HELP.grown-HELP.turn)):1.08-.08*up((n-HELP.grown-40)/30);
+ return{z,left:Math.max(0,Math.min(W-W/z,boss.x-cm+24-(W/2+50)/z))}}
+function whiteOut(){if(!rescuing()||state!=='play'&&state!=='pause')return;const n=boss.res,a=n<HELP.white?0:n<HELP.reset?(n-HELP.white)/(HELP.reset-6-HELP.white):1-(n-HELP.reset-6)/30;
+ if(a>0){g.globalAlpha=Math.min(1,a);R(0,0,W,300,'#fff');g.globalAlpha=1}}
 function drawHelp(b,cm){const n=b.res,x=Math.round(b.x-cm+24),feet=b.y+97;if(n<HELP.drop)return;
  let flip=false;let near=null;each(()=>{if(!near&&!p.dead)near=p},true);if(near)flip=near.x+9<b.x+24;
  if(n<HELP.turn){const jx=n>HELP.line+110?(t&2)-1:0,f=x,fy=feet;g.save();g.translate(f,fy);g.scale(.9,.9);g.translate(-f,-fy);
   blit('w1'+(n<HELP.land?4:(t>>4)&1),280,240,s=>paintForm(s,1,n<HELP.land?4:(t>>4)&1,true),x+jx,feet,flip,false);g.restore();return}
- if(n<HELP.grown){const k=(n-HELP.turn)/(HELP.grown-HELP.turn),jx=((t>>1)%3-1)*(1+k*2);
-  if((t>>2)%10<k*10)third(x+jx,feet,2,flip,(t&4)>0&&k>.5,.7+.5*k);
-  else{g.save();g.translate(x,feet);g.scale(.9+k*.25,.9+k*.3);g.translate(-x,-feet);blit('w12',280,240,s=>paintForm(s,1,2,true),x+jx,feet,flip,(t&4)>0&&k>.5);g.restore()}return}
+ if(n<HELP.grown){const k=(n-HELP.turn)/(HELP.grown-HELP.turn),up=v=>Math.max(0,Math.min(1,v)),swell=.9+.28*up(k/.62),out=up((k-.14)/.5),over=up((k-.62)/.3),
+  jx=((t>>2)%3-1)*(k*1.6);
+  // the two new limbs push out of his back first and keep lengthening
+  if(out>0&&over<1)for(const d of [-1,1])reach(x+d*14,feet-108*swell,x+d*(18+86*out),feet-96-70*out*(d<0?.8:1),34*out,.35+.65*out);
+  if(over<1){g.save();g.translate(x,feet);g.scale(swell*(1+.02*k*Math.sin(t/5)),swell*(1+.05*k*Math.sin(t/7)));g.translate(-x,-feet);blit('w12',280,240,s=>paintForm(s,1,2,true),x+jx,feet,flip,false);g.restore()}
+  // then the rest of him rises through the old shape
+  if(over>0){g.globalAlpha=over;third(x+jx,feet,(t>>4)&1,flip,false,THIRD*(.9+.1*up((k-.62)/.38)));g.globalAlpha=1}return}
  let pose=4;for(const at of HELP.slam)if(n>=at-6&&n<at+14)pose=5;
  third(x,feet,n<HELP.slam[0]-20?(t>>3)&1:pose,flip,false)}
 // W300 H116: the Warden flat on his back, out cold. head to the right, face to the sky
@@ -3231,12 +3243,12 @@ function highTalk(cam){if(state==='title')sniped=bombed=null;
   else if(n>=90&&n<200)say(me,['"HE\'S LOSING IT!"']);
   else if(n>=210&&n<340)say(two?1:me,['"THE CEILING!','WATCH OUT!"']);
   else if(n>=360&&n<490&&jam)say(me,['"THE EXIT!','IT\'S CAVING IN!"'])}}
-function helpTalk(cm){const b=boss;if(!rescuing()||state!=='play')return;const n=b.res,two=S.length>1,x=i=>(cur===i?p:S[i].p).x-cm+9,
-  say=(i,y,l)=>says(x(i),y,l,i?'#d83c48':'#3c6cd8'),a=S[0].out?1:0,z=two&&!S[1].out?1:a;
- if(n>HELP.line&&n<HELP.line+100)say(a,96,two?['"DID HE JUST... SAVE US?"']:['"DID HE JUST... SAVE ME?"']);
- else if(n>HELP.line+120&&n<HELP.turn-10)say(z,96,['"I DON\'T THINK HE\'S','HERE TO HELP."']);
- else if(n>HELP.turn+10&&n<HELP.grown)say(a,96,['"HE\'S CHANGING AGAIN!"']);
- else if(n>HELP.slam[1])say(z,96,['"THE FLOOR! HOLD ON!"'])}
+function helpTalk(cm){const b=boss;if(!rescuing()||state!=='play')return;const n=b.res,two=S.length>1,c=closeUp(cm),
+  x=i=>{const v=(cur===i?p:S[i].p).x-cm+9;return c?(v-c.left)*c.z:v},say=(i,l)=>says(x(i),88,l,i?'#d83c48':'#3c6cd8'),a=S[0].out?1:0,z=two&&!S[1].out?1:a;
+ if(n>HELP.line&&n<HELP.line+90)say(a,two?['"DID HE JUST... SAVE US?"']:['"DID HE JUST... SAVE ME?"']);
+ else if(n>HELP.turn+10&&n<HELP.turn+110)say(z,['"I DON\'T THINK HE\'S','HERE TO HELP."']);
+ else if(n>HELP.turn+135&&n<HELP.grown-20)say(a,['"HE\'S CHANGING AGAIN!"']);
+ else if(n>HELP.slam[1])say(z,['"THE FLOOR! HOLD ON!"'])}
 // stage 7 starts in the dark with no sign of him. now and then he lets them know he is near
 const STALK=[[800,'"WHAT WAS THAT?"'],[1700,null],[2500,'"HE\'S FOLLOWING US."']];
 let under7=null,heard7=[];
@@ -3385,6 +3397,7 @@ function draw(){
  if(amp){R(0,vy-8,W,VH+16,'#000');g.translate(sx,sy)}
  const up=amp>3;if(up&&!quaked)navigator.vibrate?.([60,40,120]);quaked=up;
  g.imageSmoothingEnabled=false;
+ const near=closeUp(cm);if(near){g.translate(0,FLOOR+(near.z-1)*24);g.scale(near.z,near.z);g.translate(-near.left,-FLOOR)}
  const scene=theme()+(ride()?10:0);if(scene!==painted){for(const k in LAY){LAY[k].width=0;delete LAY[k]}painted=scene}
  if(under())deepBack(cm);else if(ride())rideBack(cm);else if(station())stationBack(cm);else if(city()||road())cityBack(cm);else if(grave())yardBack(cm);else hoodBack(cm);
  if(ride()&&boss&&boss.dying&&state!=='title')hangar(170-(travel(WR.hit)-travel(boss.dying))/1.15);
@@ -3535,6 +3548,7 @@ function draw(){
  }
  g.setTransform(2,0,0,2,0,-60);
  if(digging()){const at=trip<UP?UNDER:TOP,a=1-Math.abs(trip-at)/30;if(a>0){g.globalAlpha=Math.min(1,a*1.2);R(0,0,W,300,'#000');g.globalAlpha=1}}
+ whiteOut();
  // under the dialogue and captions, over everything else
  if(letter){R(0,30,W,letter,'#000');R(0,30+VH-letter,W,letter,'#000')}
  if(state==='title'){txt('OUTBREAK',78,30,'#d83c48');txt('ALLEY',106,30,'#d83c48');const note=netText();if(note)txt(note,130,11,'#f0c030');
