@@ -259,7 +259,7 @@ function quakeTalk(cm){if(!city()||state!=='play'||blk===null||climb||climbed||m
  else if(n>=125&&n<225)say(two?1:me,two?['"THE POWER\'S GONE!','GET YOUR LIGHT ON!"']:['"THE POWER\'S GONE...','LIGHT ON."']);
  else if(n>=245&&n<345)say(me,['"...DID YOU HEAR THAT?"']);
  if(known===null){if(boss.on&&n>=360)known=t;return}
- const k=t-known;if(k>=8&&k<100)say(me,['"NO WAY... IS THAT','THE WARDEN?!"']);
+ const k=t-known;if(k>=8&&k<100)say(me,['"NO WAY...','IT\'S STILL ALIVE?"']);
  else if(k>=112&&k<215)say(two?1:me,two?['"HE FOLLOWED US DOWN.','KEEP MOVING!"']:['"HE FOLLOWED ME','DOWN HERE..."'])}
 function moduleStep(){if(!city()||state!=='play'||sw||climb||climbed)return;
  if(sniffAt===null&&cam>=SNIFF_AT&&!boss.on&&!talking()){sniffAt=t;beep(900,.2,1800,'triangle');beep(2000,.12,300,'sawtooth')}
@@ -679,7 +679,8 @@ function pipeStep(n,i,x){if(!n){each(()=>{if(!lamps[i]&&p.x+9>x-70&&p.x+9<x+10){
  if(n<0||n>=PIPE_DONE)return;lamps[i]=++n;
  if(n<FUSE){if(n%12===0)beep(700+n*12,.06,400,'square');return}
  if(n===FUSE){for(let k=0;k<7;k++)boom(x+(k%3-1)*14,FLOOR-10-k*22);splat(x,FLOOR-60,26,['#c88840','#8c5424','#ffe060','#585c68']);flash=6;beep(60,.9,25,'sawtooth');beep(40,.7,30,'square')}
- if(n<FUSE+12){each(()=>{if(touch(x-30,FLOOR-110,60,110))hurt()});for(const f of foes)if(f.hp>0&&hit(x-30,FLOOR-110,60,110,f.x,f.y,wide(f),tall(f))){f.hp=0;splat(f.x+9,f.y+12)}}}
+ if(n<FUSE+12){each(()=>{if(touch(x-30,FLOOR-110,60,110))hurt()});for(const f of foes)if(f.hp>0&&hit(x-64,FLOOR-130,128,136,f.x,f.y,wide(f),tall(f))){f.hp=0;splat(f.x+9,f.y+12,30);boom(f.x+9,f.y+14)}
+  for(const v of birds)if(!v.done&&hit(x-64,FLOOR-160,128,160,v.x,v.y,21,12)){v.done=1;splat(v.x+10,v.y+6,16)}}}
 // streetlights wobble, then topple toward whoever is coming
 function traps(){if(!city())return;
  lamps.forEach((n,i)=>{const x=LAMPS[i];
