@@ -405,12 +405,12 @@ const award=(n,pts)=>{const q=S[n]||S[0];q.score=(q.score||0)+pts},leader=()=>Ma
 function retry(){const n=stage,m=mark,left=tries;reset();stage=n;tries=left;({riding,owed}=m);restore(m.tally);begin()}
 // the Warden is dead: same guns and lives, onto the bikes
 // the sewer climbs straight out into the fight on the highway: same stage, no card, no fade
-function surface(){const off=cam;topside=true;climbed=false;climb=null;tomb=null;cam=0;flash=8;crushed=0;scars=[];SURF=[];
+function surface(){const off=cam;topside=true;climbed=false;climb=null;tomb=null;cam=0;crushed=0;scars=[];SURF=[];
  foes=[];birds=[];shots=[];drones=[];blasts=[];gore=[];fx=[];falls=[];lamps=LAMPS.map(()=>0);layout();
- items=[{x:150,y:150,k:'S'}];const hp=BOSS_HP[4];bangs=[];
+ items=[{x:150,y:-40,vy:0,k:'S'}];const hp=BOSS_HP[4];bangs=[];
  // a quiet stretch of road to walk before he finds you again
  boss={x:-999,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:1,cool:60,flash:0,w:0,rise:0,on:false};lurk=1;
- each(()=>{p.x=Math.max(70,Math.min(180,p.x-off));p.y=FLOOR-33;p.vy=0;p.on=true;p.prone=false;p.inv=Math.max(p.inv,90);p.gen=++gen;S[cur].pos=null},true);
+ each(()=>{p.x=Math.max(0,Math.min(W-18,p.x-off));const on=HWAY[0].find(([x,w])=>p.x+15>x&&p.x+3<x+w);p.y=FLOOR-33-(on?on[2]:0);p.vy=0;p.on=true;p.prone=false;p.inv=Math.max(p.inv,90);p.gen=++gen;S[cur].pos=null},true);
  beep(70,1.2,25,'sawtooth')}
 function toTitle(){dropped=[];use(0);S=[{keys,prevA:1}];K=keys;prevA=1;cam=0;stage=1;go('title')}
 function choose(i){if(i===0&&tries>0){tries--;retry()}else toTitle()}
@@ -1432,7 +1432,8 @@ function climbStep(){climb.n++;if(tomb)tombStep();
  const goal=n&&top===n?HIGH:Math.min(hi,lo+20)-10;if(goal>climb.lift)climb.lift=Math.min(goal,climb.lift+3);
  if(climb.lift>=HIGH){// at the top: this becomes the new street level, out of sight of everything below
   each(()=>{p.y+=HIGH;p.gen=++gen;S[cur].pos=null},true);for(const list of [birds,drones,items,shots])for(const e of list){e.y+=HIGH;if(e.base!==undefined)e.base+=HIGH}
-  foes=[];gore=[];tomb=null;climb=null;climbed=true;layout()}}
+  foes=[];gore=[];tomb=null;climb=null;climbed=true;layout();
+  let down=0;each(()=>{if(p.dead)down++},true);if(!down)surface()}}
 // has this player pressed fire again since we last looked?
 function tapped(k){const n=k.n|0,hit=p.tap!==undefined&&n!==p.tap;p.tap=n;return hit}
 function step(){
@@ -1483,7 +1484,7 @@ function step(){
  },true);
  if(state!=='play')return;
  let lead=-1e9,tail=1e9;each(()=>{lead=Math.max(lead,p.x);tail=Math.min(tail,p.x)});
- if(lead>-1e9&&!ride()&&!opening())cam=Math.max(cam,Math.min(lead-125,S.length>1?tail-8:END,city()&&!climbed?CAVE:END,END-W,station()&&!sunk?SPLIT-W:1e9,grave()?[DIG,CATA_END,1e9][zone]:1e9));
+ if(lead>-1e9&&!ride()&&!opening())cam=Math.max(cam,Math.min(road()&&topside?cam+2:1e9,lead-125,S.length>1?tail-8:END,city()&&!climbed?CAVE:END,END-W,station()&&!sunk?SPLIT-W:1e9,grave()?[DIG,CATA_END,1e9][zone]:1e9));
  if(city()&&!climbed&&!climb&&cam>=CAVE)caveIn();
  if(climb)climbStep();
  if(ride())rideStep();
@@ -1603,7 +1604,7 @@ function step(){
   each(()=>{if(touch(b.x+6,b.y+9,48,87))hurt()});
   }
  // once you are up on the road, he follows
- if(city()&&climbed){let down=0;each(()=>{if(p.dead)down++},true);if(!down&&++topT>40){surface();return}}
+ if(city()&&climbed){let down=0;each(()=>{if(p.dead)down++},true);if(!down&&++topT>1){surface();return}}
  // at the police station he only goes down
  if((station()||bay())&&boss.on&&boss.hp<=0){const b=boss;b.y=FLOOR-BT();b.w=0;if(b.flash)b.flash--;
   if(!b.dying++){each(n=>award(n,Math.max(0,lives)*1000),true);each(n=>award(n,4000),true);foes=[];shots=[];beep(80,1,30,'sawtooth')}
@@ -2235,13 +2236,17 @@ function sewerBack(cm){
   layer('w3',1,cm,n=>{R(0,FLOOR,n,40,'#2c3430');R(0,FLOOR,n,4,'#8c9890');for(let x=0;x<n;x+=40){R(x,FLOOR+4,2,36,'#1a201e');R(x+10,FLOOR+10+(x%3)*7,14,3,'#3c7c24')}
    for(let i=0,x=0;x<n;i++,x+=9)R(x+rnd(i,7),FLOOR-1+rnd(i*3,30),2+rnd(i*5,6),1+rnd(i,3),['#c8d0c0','#8c6434','#10161a','#587844','#b8a048','#5c0808'][rnd(i*11,6)]);
    for(let i=0,x=70;x<n;i++,x+=131){g.globalAlpha=.85;R(x,FLOOR,18+rnd(i,20),3,'#6c0c0c');R(x+5,FLOOR+3,8+rnd(i*3,10),2,'#5c0808');g.globalAlpha=1}},0,d)})}
+function ledgeBar(x,y,w,s){R(x,y,w,8,s?'#43584c':'#4c4450');R(x,y,w,2,s?'#90a898':'#98808c');for(let k=4;k<w;k+=8)R(x+k,y+3,3,4,s?'#0c1210':(k>>3)&1?'#a86018':'#18141c')}
+// the highway as you will find it, dy below (or above) its usual place: road, ledges and parked cars
+function roadAhead(dy){highway(0,dy);for(const [x,y,w] of HWAY[2])ledgeBar(x,y+dy,w,true);for(const [x,w,h] of HWAY[0])car(x,FLOOR-h+dy,w,h,x/20|0)}
 function cityBack(cm){
- if(road()||climbed){highSky(cm);highway(cm,0)}
+ if(road()){highSky(cm);highway(cm,0)}
+ else if(climbed){highSky(0);roadAhead(0)}
  else{sewerBack(cm);sewerLamps(cm);
   // climbing: the road and the burning skyline come into view from above
-  if(climb){const edge=FLOOR-HIGH+lift();if(edge>vy-8){g.save();g.beginPath();g.rect(0,vy-8,W,edge-vy+8);g.clip();highSky(cm);g.restore()}highway(cm,lift()-HIGH)}}
+  if(climb){const edge=FLOOR-HIGH+lift();if(edge>vy-8){g.save();g.beginPath();g.rect(0,vy-8,W,edge-vy+8);g.clip();highSky(0);g.restore()}roadAhead(lift()-HIGH)}}
  ruin(cm);
- for(const [x,y,w] of plats){const s=x<CAVE;R(x-cm,y,w,8,s?'#43584c':'#4c4450');R(x-cm,y,w,2,s?'#90a898':'#98808c');for(let k=4;k<w;k+=8)R(x-cm+k,y+3,3,4,s?'#0c1210':(k>>3)&1?'#a86018':'#18141c')}}
+ if(!climbed)for(const [x,y,w] of plats)ledgeBar(x-cm,y,w,x<CAVE)}
 // a stone sarcophagus, its lid knocked askew
 function coffin(x,y,w,h){R(x-1,y+3,w+2,h-3,'#0c0a10');R(x,y+4,w,h-4,'#6c6478');for(let k=4;k<w-4;k+=8){R(x+k,y+7,4,h-10,'#4c4458');R(x+k,y+7,4,1,'#2c2834')}
  R(x-2,y-1,w+3,6,'#0c0a10');R(x-1,y,w+1,4,'#a49cb0');R(x-1,y,w+1,1,'#d0c8d8');R(x+w-7,y+1,4,2,'#38703c')}
@@ -2563,7 +2568,7 @@ function chopper(y,n=t%1500){if(n>620)return;const x=Math.round(W+40-n*.68);
   R(x-12,y,24,9,'#08080c');R(x+10,y+2,20,3,'#08080c');R(x+28,y-4,3,9,'#08080c');R(x-9,y+2,7,4,'#50607c');R(x-10,y+11,22,1,'#08080c');R(x-(t&2?24:12),y-3,t&2?48:24,1,'#8c8c98');if(t&16)R(x+29,y-5,2,2,'#ff3020')}
 // the only sign of how close the source is: the air turns redder. the chopper belongs to the story on your street
 const rot=x=>ride()?.92:bay()?Math.max(0,x/END-.3):under()?(duct()?.42:.55)+.2*Math.min(1,x/END):Math.min(1,(theme()+Math.min(1,x/(road()?520:END)))/5);
-function ruin(cm){if(climb)return;if(theme()===0&&!opening())chopper(vy+26);const k=road()?0:rot(cm+W/2);if(k>=.3){g.globalAlpha=(k-.3)*.09;R(0,0,W,FLOOR,'#8c0028');g.globalAlpha=1}}
+function ruin(cm){if(climb)return;if(theme()===0&&!opening())chopper(vy+26);const k=road()||climbed?0:rot(cm+W/2);if(k>=.3){g.globalAlpha=(k-.3)*.09;R(0,0,W,FLOOR,'#8c0028');g.globalAlpha=1}}
 function car(x,y,w,h,i){const c=['#a83838','#386890','#b08828','#607048','#785080'][i%5],o='#101018';
  R(x+8,y,w-18,9,o);R(x,y+7,w,h-11,o);R(x+9,y+1,w-20,8,c);R(x+1,y+8,w-2,h-13,c);
  R(x+11,y+2,10,6,'#90c0d8');R(x+23,y+2,w-35,6,'#90c0d8');R(x+14,y+3,2,4,o);R(x+1,y+10,4,3,'#ffe060');R(x+w-5,y+10,4,3,'#f03030');
@@ -3032,14 +3037,14 @@ function draw(){
  if(amp){R(0,vy-8,W,VH+16,'#000');g.translate(sx,sy)}
  const up=amp>3;if(up&&!quaked)navigator.vibrate?.([60,40,120]);quaked=up;
  g.imageSmoothingEnabled=false;
- const scene=theme()+(ride()?10:0)+(topside?20:0);if(scene!==painted){for(const k in LAY){LAY[k].width=0;delete LAY[k]}painted=scene}
+ const scene=theme()+(ride()?10:0);if(scene!==painted){for(const k in LAY){LAY[k].width=0;delete LAY[k]}painted=scene}
  if(under())deepBack(cm);else if(ride())rideBack(cm);else if(station())stationBack(cm);else if(city()||road())cityBack(cm);else if(grave())yardBack(cm);else hoodBack(cm);
  if(ride()&&boss&&boss.dying&&state!=='title')hangar(boss.dying);
  const up2=lift();g.translate(0,up2);
  if(state!=='title'){
   if(climb)for(const [lx,y,w] of LEDGES){const x=lx-cm,c=['#43584c','#90a898'];R(x,y,w,8,c[0]);R(x,y,w,2,c[1]);for(let k=8;k<w;k+=14)R(x+k,y+3,2,5,'#201820')}
   if(road()&&!riding)for(const [sx,big] of scars)roadScar(Math.round(sx-cm),big);
-  for(const [bx,w,h] of blocks){const x=bx-cm,y=FLOOR-h;if(x+w<-20||x>W+8)continue;
+  for(const [bx,w,h] of climbed?[]:blocks){const x=bx-cm,y=FLOOR-h;if(x+w<-20||x>W+8)continue;
    if(bay()||duct()){cargo(x,y,w,h);continue}if(lab()){deskOrCabinet(x,y,w,h);continue}
    if(station()){if(bx<SPLIT){deskOrCabinet(x,y,w,h);continue}
     car(x,y,w,h,bx/20|0);if(crates.some(c=>c.k==='c'&&c.open&&c.x===bx)){g.globalAlpha=.72;R(x,y,w,h,'#000');g.globalAlpha=1;
@@ -3051,7 +3056,7 @@ function draw(){
    if(hood()||road()){if(w>30)car(x,y,w,h,bx/20|0);else bin(x,y,w,h);continue}
    R(x,y+3,w,h-3,'#14141c');R(x+2,y,w-4,4,'#14141c');R(x+1,y+4,w-2,h-4,'#6c7488');R(x+3,y+1,w-6,4,'#6c7488');R(x+3,y+1,w-6,1,'#b0b8c8');R(x+1,y+4,2,h-4,'#9098ac');R(x+w-4,y+4,3,h-4,'#4c5266');
    R(x+w/2-1,y+5,3,10,'#30323c');R(x+w/2-4,y+8,9,3,'#30323c');R(x+1,y+h-4,w-2,4,'#2c6c30');R(x+3,y+h-6,3,2,'#38983c')}
-  for(const [hx,w,deep] of holes){const x=hx-cm;if(x+w<-30||x>W+8)continue;const h=deep?40:20;if(city()){if(hx<CAVE)sludge(x,w);else manhole(x,w);continue}
+  for(const [hx,w,deep] of climbed?[]:holes){const x=hx-cm;if(x+w<-30||x>W+8)continue;const h=deep?40:20;if(city()){if(hx<CAVE)sludge(x,w);else manhole(x,w);continue}
    if(grave()){pit(x,w,hx,deep,hx>=CATA?FLAG:SOD);continue}
    if(station()){crater(x,w,deep);continue}
    if(deep){R(x,FLOOR-3,w,h+3,'#000');lips(x,w,true)}
