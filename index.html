@@ -405,17 +405,19 @@ function upgrades(cm){if(!station()&&!city()&&!road()&&!under()){worn.length=0;r
   const x=Math.max(34,Math.min(W-34,p.x-cm+9)),y=Math.max(4,p.y-54-n*4);holo(x,y,66,34);gunArt(x-6,y+10,w.gun);
   holoWords(x,y+30,w.gun==='M'?'RAPID FIRE':GUNS[w.gun].name+(p.lvl>1?' LV2':''))},true)}
 function briefScene(cm){if(!briefing()||state!=='play')return;const n=scan,two=S.length>1&&!S[0].out&&!S[1].out;
- each(()=>{if(p.dead)return;const gx=p.x-cm+9+p.dir*13,gy=p.y+15;
+ // how far the player's height on screen is from their height in the world, so this sits on the gun
+ const drop=Math.round(vy)-lift()+Math.round(g.getTransform().f/2);
+ each(()=>{if(p.dead)return;const gx=p.x-cm+9+p.dir*13,gy=p.y+14-drop;
   if(n>12&&n<190){const r=3+(t&3)+(n<130?3:0);disc(gx,gy,2,'#fff');R(gx-r,gy,r*2,1,'#90f4ff');R(gx,gy-r,1,r*2,'#90f4ff')}
   // a broken screen stutters out of the gun before it settles
-  if(n>18&&n<128&&[1,1,0,1,0,0,1,1,1,0,1,0][(n>>2)%12]){const hx=Math.max(30,Math.min(W-30,p.x-cm+9+((n>>2)%3-1)*3)),hy=p.y-30;holo(hx,hy,54,26);
+  if(n>18&&n<128&&[1,1,0,1,0,0,1,1,1,0,1,0][(n>>2)%12]){const hx=Math.max(30,Math.min(W-30,p.x-cm+9+((n>>2)%3-1)*3)),hy=p.y-30-drop;holo(hx,hy,54,26);
    for(let r=0;r<3;r++)for(let c=0;c<9;c++)if((c*7+r*5+(n>>2)*3)%5>1)R(hx-22+c*5+((r+(n>>3))&1),hy+5+r*7,2+(c+r)%3,3,'#c8fcff')}},true);
  const who=S[0].out?1:0,q=(who===cur?p:S[who].p)||p,x=Math.max(62,Math.min(W-62,q.x-cm+40)),y=38;
- if(n>130){const k=Math.min(1,(n-130)/14);g.globalAlpha=.25*k;const gx=q.x-cm+9+q.dir*13;for(let i=0;i<=10;i++)R(gx+(x-gx)*i/10-i*2,q.y+15+(y+42-q.y-15)*i/10,i*4+2,2,'#90f4ff');g.globalAlpha=1;
+ if(n>130){const k=Math.min(1,(n-130)/14);g.globalAlpha=.25*k;const gx=q.x-cm+9+q.dir*13;for(let i=0;i<=10;i++)R(gx+(x-gx)*i/10-i*2,q.y+14-drop+(y+42-q.y-14+drop)*i/10,i*4+2,2,'#90f4ff');g.globalAlpha=1;
   holo(x,y,118*k,42);if(k===1){holoWords(x,y+15,'WEAPON UPGRADE');holoWords(x,y+27,'NEARBY','#fff06c',11);for(let i=0;i<4;i++)if(i<((t>>3)&3)+1)R(x+38+i*4,y+27-i*3,3,4+i*3,'#fff06c');holoWords(x-42,y+28,'>>>','#90f4ff',8)}}
  // and player two's can finally be read
  if(two&&n>200){const o=(cur===1?p:S[1].p)||p,ox=Math.max(40,Math.min(W-40,o.x-cm+9)),oy=86;holo(ox,oy,72,26);holoWords(ox,oy+11,'USER 2');holoWords(ox,oy+21,'REGISTERED','#fff06c')}
- const say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,two&&n>130?118:100,l,i?'#d83c48':'#3c6cd8');
+ const say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,two&&n>130?118:n<130?90:100,l,i?'#d83c48':'#3c6cd8');
  if(n>32&&n<84)say(who,['"WHOA! MY GUN\'S','FLICKERING!"']);
  else if(two&&n>=88&&n<140)say(1,['"MINE TOO?!"']);
  else if(n>=150&&n<250)say(who,['"WAIT... JONES\' GUN','IS TALKING?"']);
