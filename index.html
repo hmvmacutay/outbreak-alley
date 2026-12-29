@@ -1630,6 +1630,8 @@ function yardTalk(cam){if(state==='title'){armed=praised=null;briefed=met=false}
  if(praised===null&&sum-armed>=600&&!boss.on&&!tremor)praised=t;
  if(praised===null||boss.on)return;
  const n=t-praised,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
+ // said once a game. the clock starts over on a retry, which must not count as the line being fresh again
+ if(n<0||n>=380){praised=-1e9;return}
  if(n<190)say(me,['"WHOA... JONES KEPT THIS','THING IN PERFECT SHAPE."']);
  else if(two&&n>205&&n<380)say(1,['"YOUR BUDDY KNEW HIS GUNS.','MAKE EVERY SHOT COUNT."'])}
 function hoodTalk(cam){if(!hood()||state!=='play'){if(state!=='pause')seenWall=shrugged=null;return}
