@@ -111,7 +111,9 @@ const YARD=[[[340,18,20],[620,32,18],[1000,18,28],[1440,26,22],[2700,34,18],[323
 // the camera stops at each join, and the screen goes dark while you are carried across
 const DIG=1800,CATA=2300,CATA_END=3500,STAIRS=3730,GARDEN=3900,PITS=[[2770,32,1],[2990,32,0],[3180,30,1],[3450,32,1]];
 const RISE=[[2560,2595],[2690,2815],[2945,3045],[3120,3215],[3290,3400],[3540,3600]],RISING=46;
-const FALL=110,UNDER=170,TALKED=470,UP=1000,TOP=1090;
+const FALL=110,UNDER=170,TALKED=470,UP=1000,TOP=1090,OUT=TOP+425;
+// the rusted ladder below, and the hatch it comes up through
+const LADDER=STAIRS+40,HATCH=GARDEN+50;
 let zone=0,trip=0;
 const digging=()=>trip>0&&grave(),below=()=>grave()&&zone===1;
 // the neighborhood: a flat, open street. no obstacles, holes or ledges until they are designed
@@ -221,16 +223,20 @@ function dig(){if(!grave()||boss.on)return;
   if(trip===UNDER){zone=1;cam=CATA;SINK.length=0;SINK.push(...PITS);gore=[];blasts=[];items=[];ci=0;S.forEach((q,i)=>{const a=i===cur?p:q.p;a.x=cam+120-i*34;a.y=-30-i*30;a.vy=1;a.vx=0;a.on=false;a.dir=1})}
   if(trip>=TALKED)trip=0}
  else{
-  if(trip===TOP){zone=2;cam=GARDEN;SINK.length=0;foes=[];shots=[];S.forEach((q,i)=>{const a=i===cur?p:q.p;a.x=cam+60-i*30;a.y=FLOOR-33;a.vy=a.vx=0;a.on=true;a.dir=1})}
-  if(trip>=TOP+50)trip=0}}
+  if(trip===TOP){zone=2;cam=GARDEN;SINK.length=0;birds=[];foes=[];shots=[];S.forEach((q,i)=>{const a=i===cur?p:q.p;a.x=HATCH-9;a.y=FLOOR+1;a.vy=a.vx=0;a.on=true;a.dir=1})}
+  if(trip===TOP+36){beep(130,.55,60,'sawtooth');beep(600,.08,180,'square')}
+  if(trip>=OUT)trip=0}}
 // nobody steers while that happens
 function haul(){p.inv=0;p.safe=60;p.prone=false;p.kick=0;
  if(trip<UP){p.vx=0;
   if(trip<FALL){p.y=Math.min(FLOOR-33,p.y+4);p.on=true}
   else if(trip<UNDER){p.vy+=.3;p.y+=p.vy;p.on=false}
   else if(!p.on){p.vy=Math.min(6,p.vy+.3);p.y+=p.vy;if(p.y>=FLOOR-33){p.y=FLOOR-33;p.vy=0;p.on=true;splat(p.x+9,FLOOR-2,6,['#8c8490','#57505c','#c8b0a0'])}}}
- else if(trip<TOP){p.dir=1;p.vx=1.2;p.on=true;p.x+=p.vx;p.y=FLOOR-33-Math.max(0,Math.min(96,(p.x+9-STAIRS-14)*.8))}
- else{p.vx=0;p.on=true}}
+ // to the foot of the ladder, then up it and out of sight
+ else if(trip<TOP){const d=LADDER-9-p.x;p.on=true;if(Math.abs(d)>1.6){p.dir=Math.sign(d);p.vx=1.6*p.dir;p.x+=p.vx;p.y=FLOOR-33}else{p.x+=d;p.vx=0;p.dir=1;p.y-=1.7}}
+ // out of the hatch one after the other, then a few steps clear of it
+ else{const first=cur===(S[0].out?1:0),k=trip-TOP-(first?56:106),to=GARDEN+(first?112:80);p.on=true;p.dir=1;p.vx=0;
+  if(k<34){p.x=HATCH-9;p.y=FLOOR+1-34*Math.max(0,k)/34}else{p.y=FLOOR-33;if(p.x<to){p.vx=1.2;p.x+=p.vx}}}}
 function each(fn,all){for(let i=0;i<S.length;i++){use(i);if(!S[i].out&&(all||!p.dead))fn(i)}use(0)}
 let gen=0,vy=48;
 function newP(x){return{gen:++gen,x,y:40,vy:0,vx:0,on:false,dir:1,up:false,cool:0,buf:0,coy:0,inv:180,gun:stage===1?'P':'N',lvl:1,rapid:false,dead:0}}
@@ -1293,7 +1299,7 @@ function step(){
   if(f.vy!==undefined||deep&&deep[2]&&f.y>=FLOOR-(tall(f))-1){f.vy=(f.vy||0)+.25;f.y+=f.vy;if(f.flash)f.flash--;if(f.y>FLOOR+40){f.hp=0;beep(160,.25,40)}continue}
   if(!spitting(f)){if(scramble(f))continue;leap(f);if(f.jv!==undefined)continue;f.x+=f.vx*Math.min(1.3,1+.1*(stage-1))}const fh=tall(f),top=ground(f.x+(wide(f)/2))-fh;f.y+=Math.max(-4,Math.min(4,top-f.y));if(f.flash)f.flash--;
   each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()})}
- if(!over&&!caving()&&!opening()&&(hood()||grave()||city())&&--bt<=0){const left=Math.random()<.35,y=65+Math.random()*50;
+ if(!over&&!caving()&&!opening()&&!digging()&&(hood()||grave()||city())&&--bt<=0){const left=Math.random()<.35,y=65+Math.random()*50;
   birds.push({x:left?cam-14:cam+W+4,y,base:y,vx:(left?1:-1)*(city()?.8:1.1),age:0});bt=(city()?300:380)+Math.random()*140;const l=lift();birds[birds.length-1].y-=l;birds[birds.length-1].base-=l;beep(900,.08,500,'sawtooth')}
  for(const v of birds){v.age++;v.x+=v.vx;v.y=v.base+Math.max(0,Math.sin(v.age/(city()?44:32)))*((city()?162:172)-lift()-v.base);
   each(()=>{if(!v.done&&touch(v.x,v.y,21,12,2)){v.done=1;hurt()}})}
@@ -1914,9 +1920,11 @@ function catacombs(cm){
    R(0,FLOOR,n,40,'#241c20');R(0,FLOOR,n,4,'#7c7078');for(let x=0;x<n;x+=26){R(x,FLOOR+4,1,36,'#140e12');R(x+8,FLOOR+9+(x%5)*5,9,2,'#a89c90');if(x%78===0){disc(x+16,FLOOR-2,3,'#c8c0b0');R(x+14,FLOOR-3,2,2,'#141014')}}
    // stone tombs you can climb onto
    plats.forEach(([x,y,w],i)=>{if(x>=CATA)crypt(x,y,w,i)});
-   // the way out, with daylight at the top of it
-   const sx=STAIRS+14;R(sx+96,48,54,FLOOR-48,'#08060a');R(sx+104,56,38,FLOOR-104,'#c86830');R(sx+110,62,26,FLOOR-116,'#f0b860');
-   for(let i=0;i<15;i++){const x=sx+i*9,y=FLOOR-(i+1)*7;R(x,y,n-x,7,'#3c3444');R(x,y,n-x,2,'#8c8498')}},0,d)});
+   // the way out: a shaft with a rusted ladder in it and a little moonlight at the top
+   R(LADDER-17,0,34,FLOOR,'#08060a');R(LADDER-20,0,3,FLOOR,'#3c3444');R(LADDER+17,0,3,FLOOR,'#3c3444');
+   g.fillStyle='rgba(150,170,220,.16)';g.beginPath();g.moveTo(LADDER-9,0);g.lineTo(LADDER+9,0);g.lineTo(LADDER+17,FLOOR);g.lineTo(LADDER-17,FLOOR);g.fill();
+   for(const x of [LADDER-11,LADDER+8]){R(x,0,3,FLOOR,'#8c5424');R(x,0,1,FLOOR,'#c07838')}
+   for(let y=6;y<FLOOR-4;y+=11){R(LADDER-11,y,22,3,'#6c3c1c');R(LADDER-11,y,22,1,'#b0703c')}},0,d)});
  // torches, flickering
  for(let x=2360;x<3720;x+=190){const sx=x-cm+40;if(sx<-30||sx>W+30)continue;const f=(t>>2)%3;R(sx,128,3,16,'#4c3424');g.globalAlpha=.16;disc(sx+1,124,24+f*2,'#f0a030');g.globalAlpha=1;R(sx-2,118+f,7,10-f,'#f07820');R(sx-1,120,4,6,'#ffe060')}
  ruin(cm)}
@@ -1927,6 +1935,25 @@ function garden(n){
   R(x,FLOOR-20,62,20,'#10241c');R(x+1,FLOOR-19,60,19,'#1c4430');for(let k=3;k<58;k+=5){disc(x+k,FLOOR-19-rnd(k+i,3),5,'#1c4430');R(x+k,FLOOR-18+rnd(k*3+i,12),2,2,'#3c7c4c')}
   if(i%2){const fx=x+92;R(fx-22,FLOOR-12,44,12,'#14141c');R(fx-20,FLOOR-10,40,8,'#8c90a4');R(fx-20,FLOOR-10,40,2,'#c8ccd8');R(fx-18,FLOOR-12,36,2,'#701018');R(fx-3,FLOOR-34,6,24,'#8c90a4');R(fx-11,FLOOR-36,22,4,'#b0b4c4');R(fx-1,FLOOR-44,2,8,'#90c0d8');for(const d of [-1,1])for(let k=1;k<9;k++)R(fx+d*k*2,FLOOR-43+Math.round(k*k*.45),2,2,'#90c0d8')}
   else{const lx=x+96;R(lx,FLOOR-66,3,66,'#20202c');R(lx-5,FLOOR-74,13,10,'#14141c');R(lx-3,FLOOR-72,9,6,'#ffd878')}}}
+// the mark of whoever built under the town. it turns up again in the laboratory
+function emblem(x,y,r){disc(x,y,r,'#14202a');disc(x,y,r*.84,'#7ca8a0');disc(x,y,r*.62,'#14202a');
+ for(let k=0;k<3;k++){const a=k*2.094-1.571;disc(x+Math.cos(a)*r*.45,y+Math.sin(a)*r*.45,r*.24,'#7ca8a0')}disc(x,y,r*.16,'#c8e0d8')}
+// the station, seen across the garden as you come out
+function skyline(cm){const x=Math.round(236-(cm-GARDEN)*.8);if(x<-100||x>W)return;
+ R(x,86,88,110,'#161424');R(x+30,70,28,18,'#161424');R(x+43,58,2,12,'#3c3850');R(x-4,86,96,5,'#2a2740');
+ for(let j=0;j<4;j++)for(let i=0;i<6;i++)if(rnd(i+j*7,3))R(x+8+i*13,98+j*20,6,9,rnd(i*5+j,4)?'#0a0814':'#e8a848');
+ R(x+19,72,50,12,'#0c0a14');g.font='bold 9px monospace';g.textAlign='center';g.fillStyle=(t>>4)%7?'#78a8f8':'#30486c';g.fillText('POLICE',x+44,81)}
+// a rusted bunker hatch in the long grass. shut until you knock on it from below
+function bunker(cm){const x=Math.round(HATCH-cm);if(x<-80||x>W+40)return;
+ const open=digging()&&trip>=TOP?Math.max(0,Math.min(1,(trip-TOP-36)/18)):1;
+ R(x-22,FLOOR-8,44,8,'#20222a');R(x-19,FLOOR-10,38,3,'#5c5048');R(x-15,FLOOR-9,30,7,'#040306');
+ for(let k=-20;k<=18;k+=7)R(x+k,FLOOR-6,2,2,'#8c6040');
+ g.save();g.translate(x-17,FLOOR-9);g.rotate(-open*1.85);R(0,-5,34,6,'#6c3c24');R(0,-5,34,2,'#a86838');for(let k=4;k<32;k+=8)R(k,-2,2,2,'#d09058');R(24,-8,6,3,'#484c58');
+ // the underside, stencilled, faces you once it is up
+ if(open>.9){g.translate(17,-2);g.rotate(1.85);emblem(0,0,8)}g.restore()}
+function longGrass(cm){const x0=HATCH-cm;if(x0<-90||x0>W+90)return;
+ for(let k=0;k<70;k++){const x=Math.round(x0-44+k*1.9+rnd(k,3)),near=Math.abs(x-x0)<16,h=(near?4:9)+rnd(k*7,near?4:12),sway=Math.round(Math.sin(t/34+k*.7)*1.6);
+  R(x,FLOOR+4-h*.55,2,h*.55,'#1c4c24');R(x+sway,FLOOR+4-h,1,h*.55,k%3?'#2c7030':'#489048')}}
 function yardBack(cm){
  if(zone===1){catacombs(cm);return}
  skies(['#0c0818','#160a1c','#240c1c','#38101a','#541818','#702016']);
@@ -1936,6 +1963,7 @@ function yardBack(cm){
 
  street(d=>{
  layer('y2',.55,cm,n=>{for(let x=14,i=1;x<n;x+=46,i++)tallTree(x+rnd(i,17),i);R(0,FLOOR-6,n,6,'#0e0c18')},0,d);
+ if(zone===2)skyline(cm);
  layer('y3',1,cm,n=>{
   for(let i=0;i*78<n;i++){const x=i*78+20,k=i%4;if(x>GARDEN-80)break;
    if(k===0){const c='#2c2030';R(x+8,FLOOR-62,6,62,c);R(x-4,FLOOR-48,14,3,c);R(x-4,FLOOR-58,3,12,c);R(x+12,FLOOR-56,16,3,c);R(x+25,FLOOR-68,3,14,c)}
@@ -2087,7 +2115,9 @@ function digTalk(cam){if(!digging()||state!=='play')return;
   if(trip>12&&trip<FALL+20)say(me,two?['"THE GROUND! HOLD ON!"']:['"THE GROUND...','IT\'S GIVING WAY!"']);
   else if(trip>UNDER+60&&trip<UNDER+180)say(me,two?['"THE WHOLE GROUND JUST','GAVE OUT. YOU OKAY?"']:['"THE WHOLE GROUND','JUST GAVE OUT..."']);
   else if(trip>UNDER+180&&trip<TALKED-5)say(two?1:me,two?['"YEAH... ARE WE UNDER','THE CEMETERY?"']:['"AM I... UNDER','THE CEMETERY?"'])}
- else if(trip<TOP-10)say(me,['"STAIRS! THIS WAY UP!"'])}
+ else if(trip<TOP-10)say(me,['"A LADDER! THIS WAY UP!"']);
+ else if(trip>TOP+180&&trip<TOP+290)say(me,['"AN OLD BUNKER... IT COMES','UP RIGHT BY THE STATION."']);
+ else if(trip>TOP+300&&trip<TOP+415)say(two?1:me,['"WHO BUILT THIS','UNDER A CEMETERY?"'])}
 function yardTalk(cam){if(state==='title'){armed=praised=null;briefed=met=false}
  if(!grave()||state!=='play'||trip)return;
  const sum=S.reduce((a,q)=>a+(q.score||0),0);if(armed===null)armed=sum;
@@ -2463,7 +2493,9 @@ function deepBack(cm){
   R(0,FLOOR,n,40,'#343a34');R(0,FLOOR,n,3,'#7c8478');for(let x=0;x<n;x+=16){R(x,FLOOR+4,2,36,'#1c201c');R(x+4,FLOOR+10+(x%3)*8,8,1,'#586058')}});
  if(lab()){layer('l1',1,cm,n=>{
   R(0,0,n,240,'#1c2834');for(let x=0;x<n;x+=32){R(x,46,1,FLOOR-46,'#141c26')}for(let y=62;y<FLOOR;y+=20)R(0,y,n,1,'#141c26');R(0,0,n,48,'#0e141c');for(let x=30;x<n;x+=90){R(x,50,44,4,'#c8f0f8')}
-  R(0,FLOOR,n,40,'#3c4854');R(0,FLOOR,n,3,'#a8b8c0');for(let x=0;x<n;x+=28){R(x,FLOOR+3,1,37,'#242c34');}});
+  R(0,FLOOR,n,40,'#3c4854');R(0,FLOOR,n,3,'#a8b8c0');for(let x=0;x<n;x+=28){R(x,FLOOR+3,1,37,'#242c34');}
+  // the same mark that was stencilled inside the hatch in the cemetery
+  for(let x=200;x<n;x+=450)emblem(x,92,14)});
   for(const [i,tx] of TANKS.entries()){const x=Math.round(tx-cm);if(x<-50||x>W+20)continue;const broke=tx<=cm+W-60;
    R(x-8,62,36,10,'#48505c');R(x-8,FLOOR-10,36,10,'#48505c');R(x-6,70,32,2,'#0c1018');
    if(broke){for(let k=0;k<30;k+=5){R(x-5+k,72,3,6+(k*7+i*5)%16,'#70c8b0');R(x-5+k,FLOOR-10-(4+(k*11+i*3)%18),3,4+(k*11+i*3)%18,'#70c8b0')}R(x-9,FLOOR-2,40,3,'#58c890')}
@@ -2675,7 +2707,7 @@ function draw(){
    if((t>>2)&1)for(let i=4;i<w;i+=11)R(x+i,FLOOR-6-(t+i)%6,2,2,'#a89084')}
   if(under())for(const [px,y,w] of plats)catwalk(px-cm,y,w);
   if(hood()){if(boss.on&&boss.intro>SMASH.smash){const k=t&3;art('mutantw'+k,152,168,s=>paintMutant(s,0,k),false,false)} // one walk frame per tick, ahead of need
-    if(boss.on&&boss.intro>SMASH.smash)blit('mutant'+((t>>3)&1),152,168,s=>paintMutant(s,(t>>3)&1),boss.x-cm+30+(boss.intro%30>22?(t&2)-1:0),boss.y+97,false,false);gate(cm)}if(grave())precinct(cm);if(station())cell(cm);if(bay())hatch(cm);
+    if(boss.on&&boss.intro>SMASH.smash)blit('mutant'+((t>>3)&1),152,168,s=>paintMutant(s,(t>>3)&1),boss.x-cm+30+(boss.intro%30>22?(t&2)-1:0),boss.y+97,false,false);gate(cm)}if(grave()){precinct(cm);if(zone===2)bunker(cm)}if(station())cell(cm);if(bay())hatch(cm);
   if(ride())for(const x of BARS)if(x-cm>-20&&x-cm<W+4)barrier(x-cm);
   if(city())LAMPS.forEach((x,i)=>{if(x-cm>-20&&x-cm<W+80)(x<CAVE?pipeTrap:streetlight)(x-cm,lamps[i]||0)});
   curtainDraw(cm);
@@ -2736,8 +2768,10 @@ function draw(){
   else if((state==='exit'||state==='clear')&&(station()||bay())&&p.y>FLOOR-33){// down the hole: clipped at the floor, then gone
    if(p.y<FLOOR+8){g.save();g.beginPath();g.rect(0,0,W,FLOOR);g.clip();hero(p.x-cm,p.y);g.restore()}}
   else if(indoors()){}
+  else if(digging()&&zone===2&&p.y>FLOOR-33){if(p.y<FLOOR-2){g.save();g.beginPath();g.rect(0,0,W,FLOOR-6);g.clip();hero(p.x-cm,p.y);g.restore()}}
   else if(!(p.inv&&(t>>2)&1)||cutscene()||caving()){if(hidden()){g.save();g.beginPath();g.rect(0,0,W,FLOOR+20);g.clip();hero(p.x-cm,p.y+14);g.restore()}else hero(p.x-cm,p.y)}
   },true);
+  if(grave()&&zone===2)longGrass(cm);
   // in front of whoever is behind them
   if(station()){for(const c of cover)if(c.x-cm>-40&&c.x-cm<W+10)drawCover(c,cm);
    // smoke: it swells, lifts and thins out
