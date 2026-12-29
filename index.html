@@ -172,7 +172,8 @@ const lift=()=>climb?Math.round(climb.lift):0;
 let blocks=YARD[0],holes=YARD[1],plats=YARD[2],SURF=[],lamps=[];
 // a car that has blown up is a burnt shell you go straight through
 // on the highway, a car he has landed on is gone (one bit each), and the road keeps the marks
-let crushed=0,scars=[],lurk=0,walkFrom=0;
+let crushed=0,scars=[],lurk=0,walkFrom=0,mounted=0; // mounted: one bit per player on a bike
+const farewell=()=>road()&&!riding&&boss&&boss.on&&boss.hp<=0,bikeAt=i=>cam+W-58-i*48;
 const standing=()=>road()&&!riding?blocks.filter((e,i)=>!(crushed>>i&1)):station()?blocks.filter(([x])=>!crates.some(c=>c.k==='c'&&c.open&&c.x===x)):blocks;
 function layout(){END=ride()?1e6:station()?SPLIT+1500:road()?520:city()?4140+STRETCH:bay()?3600:duct()||lab()?3400:grave()?4800:3800;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;
  SURF=[...plats,...standing().map(([x,w,h])=>[x,FLOOR-h,w]),...climb?[...LEDGES,TOP_FLOOR]:[]]}
@@ -384,7 +385,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){mounted=0;crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -405,7 +406,7 @@ const award=(n,pts)=>{const q=S[n]||S[0];q.score=(q.score||0)+pts},leader=()=>Ma
 function retry(){const n=stage,m=mark,left=tries;reset();stage=n;tries=left;({riding,owed}=m);restore(m.tally);begin()}
 // the Warden is dead: same guns and lives, onto the bikes
 // the sewer climbs straight out into the fight on the highway: same stage, no card, no fade
-function surface(){const off=cam;topside=true;climbed=false;climb=null;tomb=null;cam=0;crushed=0;scars=[];SURF=[];
+function surface(){const off=cam;topside=true;climbed=false;climb=null;tomb=null;cam=0;mounted=0;crushed=0;scars=[];SURF=[];
  foes=[];birds=[];shots=[];drones=[];blasts=[];gore=[];fx=[];falls=[];lamps=LAMPS.map(()=>0);layout();
  items=[{x:150,y:-40,vy:0,k:'S'}];const hp=BOSS_HP[4];bangs=[];
  // a quiet stretch of road to walk before he finds you again
@@ -541,6 +542,8 @@ function upgrades(cm){if(!station()&&!city()&&!road()&&!under()){worn.length=0;r
  each(n=>{const key=p.gun+(p.lvl||1)+(p.rapid?'r':''),w=worn[n]||(worn[n]={key,at:-999});if(state!=='play'){w.key=key;w.at=-999;return}
   if(w.key!==key){const was=w.key;w.key=key;w.gun=p.rapid&&!was.endsWith('r')?'M':p.gun;w.at=p.gun==='N'&&!p.rapid?-999:t}
   const age=t-w.at;if(age<0||age>100||p.dead||briefing()||city()&&modAt!==null&&t-modAt<110)return;
+  if(line||news&&news.at!==null&&t-news.at<240){w.at=t;return}
+  bannerAt=t;
   const x=Math.max(34,Math.min(W-34,p.x-cm+9)),y=Math.max(4,p.y-54-n*4);holo(x,y,66,34);gunArt(x-6,y+10,w.gun);
   holoWords(x,y+30,w.gun==='M'?'RAPID FIRE':GUNS[w.gun].name+(p.lvl>1?' LV2':''))},true)}
 function briefScene(cm){if(!briefing()||state!=='play')return;const n=scan,two=S.length>1&&!S[0].out&&!S[1].out;
@@ -568,9 +571,9 @@ let told={},news=null;
 function moduleTalk(cm){if(state==='title'){told={};news=null;return}
  const m=MODULES[stage];if(!m||state!=='play'||cutscene()||caving()||stage===5&&!ride()||stage===4&&(modAt===null||t-modAt<250))return;
  if(!news||news.stage!==stage){if(told[stage])return;told[stage]=1;news={stage,wait:0,at:null}}
- if(news.at===null){if(stage===4||++news.wait>90&&!talking())news.at=t;return}
+ if(news.at===null){if(!line&&!waiting.length&&(stage===4||++news.wait>90&&!talking()))news.at=t;return}
  const n=t-news.at;if(n<0||n>=240)return;
- holo(W/2,38,128,42);if(m[0]==='X'||m[0]==='F'){g.save();g.translate(W/2-55,53);chip(m[0]);g.restore()}else gunArt(W/2-55,56,m[0]);holoWords(W/2+6,53,'NEW MODULE');holoWords(W/2+6,66,m[1],'#fff06c',11);
+ bannerAt=t;holo(W/2,38,128,42);if(m[0]==='X'||m[0]==='F'){g.save();g.translate(W/2-55,53);chip(m[0]);g.restore()}else gunArt(W/2-55,56,m[0]);holoWords(W/2+6,53,'NEW MODULE');holoWords(W/2+6,66,m[1],'#fff06c',11);
  const two=S.length>1&&!S[0].out&&!S[1].out,i=two?(stage===6?1:0):S[0].out?1:0,q=(i===cur?p:S[i].p)||p;
  if(n>30)says(q.x-cm+9,118,m[2],i?'#d83c48':'#3c6cd8')}
 // ---- stage 1 opens at your own front door. frames count up; -1 once it has played ----
@@ -992,7 +995,7 @@ function precinct(cm){const x=Math.round(END-166-cm),top=FLOOR-140;if(x>W)return
  const on=(t>>4)&1;for(const [i,c] of [[20,on?'#4880ff':'#203058'],[136,on?'#582030':'#ff4050']]){R(x+i,top-9,9,9,'#0c0a10');R(x+i+1,top-8,7,7,c)}
  R(x+46,FLOOR-3,72,3,'#8890a0')}
 // the wounded officer gets his last words out, then the strain takes him. CUT frames, counting down
-const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||dropping()||epilogue()||mourning()||digging()||wormDying()||briefing()||opening()||landing();
+const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||dropping()||epilogue()||mourning()||digging()||wormDying()||briefing()||opening()||landing()||farewell();
 // the gravekeeper does not blow apart. he was somebody. frames count up from the last shot
 const mourning=()=>hood()&&!!boss&&boss.on&&boss.dying>0,// with two of you it runs longer: player two has to find the spare
   pair=()=>S.length>1&&!S[0].out&&!S[1].out,SPARE=240,MOURN={fall:60,drop:96,walk:110,tag:330,pick:900,get end(){return pair()?1440+SPARE:1440},get done(){return this.end+160}};
@@ -1449,6 +1452,12 @@ function step(){
  if(state==='exit'&&(station()||bay())){let left=0;each(()=>{if(p.dead)return;p.prone=false;const d=MH()-9-p.x;if(Math.abs(d)>1.5){p.dir=Math.sign(d);p.vx=1.6*p.dir;p.x+=p.vx;p.y=Math.min(FLOOR-33,p.y+3);left++}else{p.vx=0;p.x+=d;p.on=false;if(!dropped.includes(cur))dropped.push(cur);if(p.y<FLOOR+8){p.y+=1.6;left++}}},true);if(!left)go('clear');return}
  // into the station: walk to the open doors from either side
  if(state==='exit'&&grave()){let left=0;each(()=>{if(p.dead)return;p.on=true;p.prone=false;const d=DOORS()-9-p.x;if(Math.abs(d)>1.5){p.dir=Math.sign(d);p.vx=1.4*p.dir;p.x+=p.vx;left++}else{p.vx=0;p.x+=d}p.y=Math.min(FLOOR-33,p.y+3)},true);if(!left&&ph>30)go('clear');return}
+  // to the bikes, then away down the road once everyone is aboard
+ if(state==='exit'&&road()&&!riding){let left=0,all=true;each(n=>{if(!(mounted>>n&1))all=false},true);
+  each(n=>{p.prone=false;p.on=true;p.y=Math.min(FLOOR-33,p.y+3);
+   if(!(mounted>>n&1)){const d=bikeAt(n)-p.x;left++;if(Math.abs(d)>2){p.dir=Math.sign(d);p.vx=1.6*p.dir;p.x+=p.vx}else{p.x+=d;p.vx=0;p.dir=1;mounted|=1<<n;ph=0;beep(70,.6,190,'sawtooth')}}
+   else{p.dir=1;if(all&&ph>30){if(!p.vx)beep(90,1.2,320,'sawtooth');p.vx=Math.min(6,p.vx+.14);p.x+=p.vx}else p.vx=0;if(p.x<=cam+W+40)left++}},true);
+  if(!left)go('clear');return}
  if(state==='exit'){let left=0;each(()=>{p.on=true;p.prone=false;p.dir=1;p.vx=ride()?3:1.4;p.x+=p.vx;p.y=Math.min(FLOOR-33,p.y+3);if(p.x<=cam+W+14)left++},true);if(!left)go('clear');return}
  if(state==='clear'){if(ph>60){if(stage>=8){go('ending');if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}else nextStage()}return}
  if(state==='ending'){if(press&&ph>560)toTitle();return}
@@ -1624,7 +1633,8 @@ function step(){
    if(d===BOOM){flash=12;beep(50,1.6,25,'sawtooth');beep(120,1.2,30,'square');for(let i=0;i<6;i++)boom(b.x+4+(i%3)*20,b.y+4+(i>>1)*16);for(let i=0;i<6;i++)splat(b.x+24,b.y+30,40)}
    if(d>BOOM&&d<BOOM+80&&d%6===0)splat(cam+20+Math.random()*(W-40),FLOOR-90+Math.random()*60,9)}
   let down=0;each(()=>{if(p.dead)down++},true);
-  if(b.dying>=(lab()?320:road()?200:260)&&!down){state='exit';shots=[];each(()=>p.inv=0,true)}
+  if(road()&&b.dying===1){bangs=[];shots=[]}
+  if(b.dying>=(lab()?320:road()?450:260)&&!down){state='exit';shots=[];each(()=>p.inv=0,true)}
   return}
  if(hood()&&boss.on&&boss.hp<=0){mourn(boss);return}
  if(grave()&&boss.on&&boss.hp<=0){wormFalls(boss);return}
@@ -1743,7 +1753,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
   for(let n=0;n<5;n++)for(const mad of [false,true])add('strain'+n+(mad?'m':''),160,140,s=>paintStrain(s,n,mad),[true,false],[false,true]);
   for(let n=0;n<4;n++)add('brute#4c4434'+n,80,100,s=>paintBrute(s,{...FOLK[0],skin:'#a8806c',shirt:'#4c4434'},n),[true],[false,true]);
   add('straindown',180,70,paintStrainDown);add('officer',48,64,paintOfficer,[false])}
- if(city()){for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(let n=0;n<2;n++)add('w0'+n,280,240,s=>paintForm(s,0,n,true),[false,true],[false,true])}
+ if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(let n=0;n<2;n++)add('w0'+n,280,240,s=>paintForm(s,0,n,true),[false,true],[false,true])}
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
  if(duct()||lab()||road()||city()){const form=road()||city()?1:duct()?2:3;for(let n=0;n<6;n++)add('w'+form+n,280,240,s=>paintForm(s,form,n,true),city()?[true,false]:[true]);
   add('fallen'+form,300,116,s=>paintFallen(s,form),[true,false])}
@@ -2239,6 +2249,11 @@ function sewerBack(cm){
 function ledgeBar(x,y,w,s){R(x,y,w,8,s?'#43584c':'#4c4450');R(x,y,w,2,s?'#90a898':'#98808c');for(let k=4;k<w;k+=8)R(x+k,y+3,3,4,s?'#0c1210':(k>>3)&1?'#a86018':'#18141c')}
 // the highway as you will find it, dy below (or above) its usual place: road, ledges and parked cars
 function roadAhead(dy){highway(0,dy);for(const [x,y,w] of HWAY[2])ledgeBar(x,y+dy,w,true);for(const [x,w,h] of HWAY[0])car(x,FLOOR-h+dy,w,h,x/20|0)}
+function spareBikes(cm){if(!farewell()&&!(road()&&!riding&&(state==='exit'||state==='clear')))return;
+ S.forEach((q,i)=>{if(q.out||mounted>>i&1)return;const PAL=i?HP2:HP,x=bikeAt(i)-cm;blit('bike'+PAL.t+0,108,76,s=>paintBike(s,0,PAL),x+11,FLOOR+2,false,false)})}
+function farewellTalk(cm){if(!farewell()||state!=='play')return;const n=boss.dying,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
+ if(n>50&&n<200)say(me,['"HOPEFULLY THAT THING','STAYS DEAD."']);
+ else if(n>=230&&n<430)two?say(1,['"LOOK, BIKES! GRAB ONE.','LET\'S MOVE!"']):say(me,['"A MOTORBIKE! THAT\'S','MY WAY OUT OF HERE."'])}
 function cityBack(cm){
  if(road()){highSky(cm);highway(cm,0)}
  else if(climbed){highSky(0);roadAhead(0)}
@@ -2780,7 +2795,7 @@ function hero(x,y){
  const hand=p.gun==='P',who=(cur?'b':'a')+(hand?'p':''),dir=Math.max(-2,Math.min(2,Math.round(Math.atan2(ay,Math.abs(ax))*4/Math.PI)));
  const body=(pose,aim,cx,feet)=>blit('h'+who+pose+','+aim+','+bump,64,80,s=>paintHero(s,PAL,pose,aim,bump,hand),cx,feet,!f);
  const tip=(dist,oy)=>flare(x+9+ax*dist-ax*15+(Math.abs(ay)>.9?p.dir*5:0),oy+ay*dist-ay*15,ax,ay);
- if(ride()){const low=p.prone?6:0;body(7,p.prone?0:dir,x+9,y+34+low);bike(x,y,PAL);
+ if(ride()||road()&&mounted>>cur&1){const low=p.prone?6:0;body(7,p.prone?0:dir,x+9,y+34+low);bike(x,y,PAL);
   blit('seat'+who,40,40,s=>{s.cap(12,8,6,28,16,5,PAL.pants);s.cap(28,16,4.5,24,32,3.5,PAL.pants);s.cap(23,33,3,30,34,2.5,PAL.boot)},x+12,y+34,false);body(8,p.prone?0:dir,x+9,y+34+low);tip(16,y+(p.prone?21:15)+bump);return}
  if(p.prone){g.save();
   blit('prone'+who+bump,104,40,s=>paintProne(s,PAL,bump,hand),x+9,y+34,!f);flare(x+9+p.dir*9,y+28+bump,p.dir,0);g.restore();return}
@@ -2923,16 +2938,25 @@ function wardenTalk(cam){const b=boss;if(state!=='play'||!(duct()||lab())||!b||!
 let bubbles=[],captions=[],held=new Map();
 function says(x,y,lines,col){g.font='bold 8px monospace';const w=Math.max(...lines.map(l=>g.measureText(l).width))+10,h=lines.length*10+5;
  bubbles.push({x:Math.max(w/2+3,Math.min(W-w/2-3,x)),y,w,h,lines,col,key:lines.join('|')})}
-function speak(){const taken=captions.slice(),now=new Map(),top=32+letter;
- // the ones already on screen keep their places first
- for(const b of bubbles.sort((a,c)=>held.has(c.key)-held.has(a.key))){
-  const hits=y=>taken.filter(q=>Math.abs(q.x-b.x)<(q.w+b.w)/2+3&&y<q.y+q.h+3&&q.y<y+b.h+3);
-  let y=held.has(b.key)?held.get(b.key):b.y;
-  if(hits(y).length){const free=[b.y,...taken.flatMap(q=>[q.y-b.h-4,q.y+q.h+4])].filter(v=>v>=top&&v+b.h<=222-letter&&!hits(v).length);
-   if(free.length)y=free.sort((a,c)=>Math.abs(a-b.y)-Math.abs(c-b.y))[0]}
-  now.set(b.key,y);taken.push({x:b.x,y,w:b.w,h:b.h});
-  const {x,w,h}=b;g.font='bold 8px monospace';g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,b.col);R(x-w/2,y,w,h,'#100c18');g.fillStyle='#f4f0e0';b.lines.forEach((l,i)=>g.fillText(l,x,y+10+i*10))}
- held=now;bubbles=[]}
+// one thing on screen at a time. lines wait their turn in a queue, and hold while a banner or an alert is up
+let line=null,waiting=[],heard=new Set(),lineAt=0,lineStage=0,bannerAt=-9;
+const banner=()=>t-bannerAt<2&&t>=bannerAt;
+function speak(){const top=32+letter;
+ if(state!=='play'&&state!=='pause'&&state!=='exit'&&state!=='clear'||lineStage!==stage){line=null;waiting=[];heard=new Set();lineStage=stage}
+ const dt=state==='pause'?0:Math.max(0,Math.min(6,t-lineAt));lineAt=t;
+ const now=new Map(bubbles.map(b=>[b.key,b]));bubbles=[];
+ for(const [k,b] of now)if(!heard.has(k)&&line?.key!==k&&!waiting.some(q=>q.key===k))waiting.push({...b,wait:0});
+ if(state!=='pause')heard=new Set(now.keys());
+ const busy=banner()||captions.length>0&&state==='play';
+ // a line stays long enough to read, longer if nothing else is waiting to be said
+ if(line){const live=now.get(line.key);if(live){line.x=live.x;line.y=live.y}if(!busy)line.age+=dt;
+  if(line.age>=320||!live&&line.age>=(waiting.length?60:90)||waiting.length&&line.age>=150)line=null}
+ for(const q of waiting){const live=now.get(q.key);if(live){q.x=live.x;q.y=live.y}else q.wait+=dt}
+ waiting=waiting.filter(q=>q.wait<420); // too old to still make sense
+ if(!line&&waiting.length&&!busy)line={...waiting.shift(),age:0};
+ if(!line||busy)return;
+ const {x,w,h,lines,col}=line,y=Math.max(top,Math.min(222-letter-h,line.y));
+ g.font='bold 8px monospace';g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,col);R(x-w/2,y,w,h,'#100c18');g.fillStyle='#f4f0e0';lines.forEach((l,i)=>g.fillText(l,x,y+10+i*10))}
 // a wounded officer slumped against the wall of his own station
 function paintOfficer(S){const gy=58;leg(S,24,gy-6,1.5,.1,'#1c2440','#181418',5,13);leg(S,22,gy-5,1.75,.5,'#283050','#201c20',5,13);
  S.cap(16,gy-30,8,22,gy-8,7,'#2c4488');S.ell(20,gy-26,2,2.4,'#f0c030');heroHead(S,17,gy-40,{skin:'#d8a080',hair:'#605448'});
@@ -3072,6 +3096,7 @@ function draw(){
   if(hood()){if(boss.on&&boss.intro>SMASH.smash){const k=t&3;art('mutantw'+k,152,168,s=>paintMutant(s,0,k),false,false)} // one walk frame per tick, ahead of need
     if(boss.on&&boss.intro>SMASH.smash)blit('mutant'+((t>>3)&1),152,168,s=>paintMutant(s,(t>>3)&1),boss.x-cm+30+(boss.intro%30>22?(t&2)-1:0),boss.y+97,false,false);gate(cm)}if(grave()){precinct(cm);if(zone===2)bunker(cm)}if(station())cell(cm);if(bay())hatch(cm);
   if(ride())for(const x of BARS)if(x-cm>-20&&x-cm<W+4)barrier(x-cm);
+  spareBikes(cm);
   if(city())LAMPS.forEach((x,i)=>{if(x-cm>-20&&x-cm<W+80)(x<CAVE?pipeTrap:streetlight)(x-cm,lamps[i]||0)});
   curtainDraw(cm);
   if(station()&&!sunk)WINDOWS.forEach(([x,k],i)=>{if(x-cm>-60&&x-cm<W+20){if(wrecked>>i&1)ruined(x-cm,k);else casement(x-cm,foes.find(f=>f.win&&f.x===x+4),k)}});
@@ -3195,7 +3220,7 @@ function draw(){
   S.forEach((q,i)=>{const n=i===cur?lives:q.lives,x=W/2-20,y=164+i*20,col=i?'#f04854':'#5c8cf8';g.textAlign='left';g.font='bold 14px monospace';
    if(q.out){g.textAlign='center';g.fillStyle=col;g.fillText('GAME OVER',W/2,y+12);return}herb(x,y-1,i?'#d83c48':'#3c6cd8',15);g.textAlign='left';g.font='bold 14px monospace';g.fillStyle='#fff';g.fillText('× '+n,x+20,y+12)});
   if(ph<30){g.globalAlpha=1-ph/30;R(0,0,W,300,'#000');g.globalAlpha=1}}
- if(state==='play'&&items.some(i=>i.k==='C'))txt('PICK UP THE CARBINE',96,13,'#f0c030');
+ if(state==='play'&&!line&&items.some(i=>i.k==='C'))txt('PICK UP THE CARBINE',96,13,'#f0c030');
  if(state==='play'&&wormDying()&&boss.dying>DEATH.flat+10){const two=!!S[1],x=(S[0].p&&cur?S[0].p.x:p.x)-cam;
   says(x,96,two&&boss.dying>DEATH.flat+80?['"IT\'S NOT MOVING.','GET INSIDE!"']:two?['"TELL ME THAT THING','IS DEAD."']:['"IT\'S FINALLY STILL...','GET INSIDE."'],two&&boss.dying>DEATH.flat+80?'#d83c48':'#3c6cd8')}
  if(state==='play'&&grave()&&cutscene()&&!trip&&!wormDying()){const n=boss.intro,x=S[0].p&&cur?S[0].p.x-cam:p.x-cam;
@@ -3208,10 +3233,10 @@ function draw(){
  digTalk(cam);
  hoodTalk(cam);
  yardTalk(cam);sewerTalk(cm);quakeTalk(cm);findTalk(cm);armedTalk(cam);darkTalk(cam);upgradeTalk(cam);retroTalk(cam);nadeTalk(cam);
- wardenTalk(cam);pleadTalk(cam);highTalk(cam);
+ wardenTalk(cam);pleadTalk(cam);highTalk(cam);farewellTalk(cm);
  if(state==='play'&&station()&&cutscene()&&!briefing()){const n=boss.intro,x=OFFICER()-cam;if(n>TURN+10)says(x,78,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
- if(state==='play'&&station()&&!briefing()&&crates[0]&&!crates[0].open&&cm<160)pointAt(crates[0],cm);
+ if(state==='play'&&station()&&!briefing()&&crates[0]&&!crates[0].open&&cm<160&&!line)pointAt(crates[0],cm);
  briefScene(cm);moduleTalk(cm);curtainTalk(cm);upgrades(cm);
  if(bay()&&boss&&boss.on&&boss.dying>130&&state==='play'){txt('THE FLOOR GAVE WAY',88,14,'#f0c030')}
  if(lab()&&boss&&boss.dying>BOOM+110&&state!=='title')txt('GET TO THE BOAT!',88,18,'#f0c030');
@@ -3307,7 +3332,7 @@ const n0=v=>Math.round(v);
 function pack(){if(state==='title')return{g:mate,st:'title'};
  const all=S.map((q,i)=>{const live=[];use(i);live.push(n0(p.x),n0(p.y),+p.vx.toFixed(1),p.dir,+p.on,+p.prone,p.dead,+!!p.pit,p.inv,K.l|K.r<<1|K.u<<2|K.d<<3|K.b<<4,lives,+!!q.out,p.gen,p.gun,p.lvl,+p.rapid,p.kick|0);return live});use(0);
  const b=boss;fx=fx.slice(-10);
- const o={g:mate,st:state,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,cs:crushed,sc2:scars,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),fl:flash,sc:S.map(q=>q.score||0),p:all,
+ const o={g:mate,st:state,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,cs:crushed,sc2:scars,mt:mounted,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),fl:flash,sc:S.map(q=>q.score||0),p:all,
   f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.win==='s'?10:f.win==='b'?11:f.nade?9:f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.swat?(f.hp>2?5:6):f.tough?7:f.suit?12:0,idOf(f)]),hz:haz,
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
@@ -3323,7 +3348,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
   if(!keep)Object.assign(p,{x:a[0],y:a[1],vx:a[2],vy:0,dir:a[3],on:!!a[4],prone:!!a[5]});
   Object.assign(p,{dead:a[6],pit:!!a[7],inv:a[8],gen:a[12],gun:a[13],lvl:a[14],rapid:!!a[15]});if(!mine)p.kick=a[16];
   if(!mine){const m=a[9];Object.assign(K,{l:m&1,r:m>>1&1,u:m>>2&1,d:m>>3&1,b:m>>4&1})}lives=a[10];S[i].out=!!a[11]});use(0);
- state=o.st;[zone,trip]=o.zn||[0,0];[tremor,tremors]=o.tm||[0,0];SINK.length=0;SINK.push(...o.tm&&o.tm[2]||[]);cracks=o.tm&&o.tm[3]||[];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;topside=!!o.ts;if(crushed!==(o.cs|0)){crushed=o.cs|0;SURF=[]}scars=o.sc2||[];riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
+ state=o.st;[zone,trip]=o.zn||[0,0];[tremor,tremors]=o.tm||[0,0];SINK.length=0;SINK.push(...o.tm&&o.tm[2]||[]);cracks=o.tm&&o.tm[3]||[];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;topside=!!o.ts;if(crushed!==(o.cs|0)){crushed=o.cs|0;SURF=[]}scars=o.sc2||[];mounted=o.mt|0;riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
  foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,nade:a[8]===9,win:a[8]===10?'s':a[8]===11?'b':undefined,swat:a[8]===5||a[8]===6||a[8]===9,tough:a[8]===7,suit:a[8]===12,id:a[9],hp:a[8]===5?6:2,spit:(city()||lab())&&a[7]>0}));
  birds=o.v.map(a=>({x:a[0],y:a[1],vx:a[2],age:a[3],id:a[4]}));drones=o.q.map(a=>({x:a[0],y:a[1],age:a[2],id:a[3]}));
  haz=o.hz||[];hazCam=o.c;
