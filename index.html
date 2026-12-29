@@ -2232,7 +2232,7 @@ function talonHand(S,x,y,aim,k,skin,bone){const at=(o,a,d)=>[o[0]+Math.cos(a)*d*
  for(const d of [-.48,.06,.62]){const q=at(palm,aim+d,11);S.line(x-Math.cos(aim)*13*k,y-Math.sin(aim)*13*k,...q,'#5c3c70',1.4)}}
 // the second mutation is the Stage 3 Warden gone further: the same purple skin, veins and blue uniform, far bulkier,
 // his capped head sunk into his own chest and a new one pushing out of the shoulders. pose follows the attack arm
-function paintSecond(S,pose,third,open,cx=140,gy=238){S.soft=true;const walk=pose<2,bob=walk&&pose===1?3:0,
+function paintSecond(S,pose,third,open,cx=140,gy=238,mouth=0){S.soft=true;const walk=pose<2,bob=walk&&pose===1?3:0,
   skin='#9a729c',pale='#b494b4',shade='#7c547c',shirt='#2c4488',dark='#1c2c5c',pants='#283050',far=mix(skin,'#201028',.3),bone='#e0d4bc',hy=gy-78+bob,
   P=(x,y)=>[cx+x,gy+y+bob];
 
@@ -2292,7 +2292,12 @@ function paintSecond(S,pose,third,open,cx=140,gy=238){S.soft=true;const walk=pos
  {const x=cx+2+(walk&&pose===1?2:0),y=gy-187+bob;ragged(S,cx-8,gy-161+bob,22,10,'#6c2838');S.cap(cx-9,gy-160+bob,13,x-2,y+9,9,shade);S.ell(x,y,14,14.5,skin);S.ell(x-4,y-7,7,5,pale);
   S.dot(x+4,y-3,'#ff3020',5,4);S.dot(x+11,y-3,'#ff3020',3,4);S.line(x+1,y-6,x+14,y-4,'#4c2830',2);S.poly([[x,y+4],[x+16,y+3],[x+12,y+13],[x+4,y+12]],'#3c0c14');
   for(const a of [2,6,10,13]){S.dot(x+a,y+4,'#e8e0c0',2,3);S.dot(x+a,y+9,'#e8e0c0',1.5,2)}
-  S.line(x-9,y+3,x-3,y+13,'#6c3850',1.6);S.line(x-12,y+10,cx-24,gy-158+bob,pale,2);S.line(x+10,y+13,cx+20,gy-152+bob,pale,2)}
+  S.line(x-9,y+3,x-3,y+13,'#6c3850',1.6);S.line(x-12,y+10,cx-24,gy-158+bob,pale,2);S.line(x+10,y+13,cx+20,gy-152+bob,pale,2);
+  // screaming: the jaw drops most of the way to his chest, fangs top and bottom, the tongue out
+  if(mouth){const d=mouth*11;S.poly([[x-5,y+1],[x+19,y],[x+18,y+10+d],[x+9,y+16+d],[x-3,y+11+d]],'#2c0810');S.ell(x+7,y+8+d,8,3+mouth,'#c03048');S.line(x+7,y+7+d,x+7,y+11+d,'#70101c',1.2);
+   for(let i=0;i<6;i++){S.poly([[x-4+i*4,y+1],[x-i%2+i*4,y+1],[x-2+i*4,y+6+(i%2)*2+mouth]],'#f4ecd0');if(i<5)S.poly([[x-1+i*4,y+12+d],[x+3+i*4,y+12+d],[x+1+i*4,y+7+d-(i%2)*2-mouth]],'#e0d8b8')}
+   S.cap(x-6,y+2,2.4,x-3,y+13+d,2,skin);S.cap(x+20,y+1,2.4,x+18,y+11+d,2,skin);S.cap(x-3,y+13+d,3,x+9,y+18+d,3.4,shade);S.cap(x+9,y+18+d,3.4,x+18,y+11+d,3,shade);
+   S.line(x+2,y+5,x+3,y+9+d,'#e8b0b8',.8)}}
  // the near arm: resting, drawn back, thrown, raised, slammed. his gun has grown into the forearm
  if(!third){const A=[[[62,-104],[64,-64]],[[62,-104],[64,-64]],[[16,-112],[-26,-134]],[[62,-102],[86,-94]],[[64,-168],[48,-190]],[[68,-96],[64,-52]]][pose],sh=P(34,-142),el=P(...A[0]),fi=P(...A[1]),
   mid=(a,c,k)=>[a[0]+(c[0]-a[0])*k,a[1]+(c[1]-a[1])*k],g1=mid(el,fi,.3),aim=Math.atan2(fi[1]-el[1],fi[0]-el[0]),g2=[g1[0]+Math.cos(aim-.55)*34,g1[1]+Math.sin(aim-.55)*34];
@@ -2308,8 +2313,8 @@ function paintSecond(S,pose,third,open,cx=140,gy=238){S.soft=true;const walk=pos
  bleed(S,cx-6,gy-160+bob,12,6);bleed(S,cx+22,gy-120+bob,7,5)}
 // ---- the third form, drawn bigger than anything before it ----
 const THIRD=1.15,eyesOpen=()=>t%200<90;
-function third(x,feet,pose,flip,flash,size=THIRD){const open=eyesOpen();g.save();g.translate(x,feet);g.scale(size,size);g.translate(-x,-feet);
- blit('w3rd'+pose+(open?'o':''),380,340,s=>paintSecond(s,pose,true,open,190,338),x,feet,flip,flash);g.restore()}
+function third(x,feet,pose,flip,flash,size=THIRD,mouth=0){const open=eyesOpen();g.save();g.translate(x,feet);g.scale(size,size);g.translate(-x,-feet);
+ blit('w3rd'+pose+(open?'o':'')+mouth,380,340,s=>paintSecond(s,pose,true,open,190,338,mouth),x,feet,flip,flash);g.restore()}
 function clawTip(x,y){blit('claw3',90,90,s=>{s.soft=true;talonHand(s,45,34,1.57,1.3,'#9a729c','#e0d4bc')},x,y+22.5,false,false)}
 // one of the back limbs, stretched from (ax,ay) to (bx,by): an elbow cocked high, a spur on it, veins standing up
 function reach(ax,ay,bx,by,bow=40,hand=1){const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math.min(ay,by)-bow,wy=by-10;g.lineCap='round';g.lineJoin='round';
@@ -2321,7 +2326,7 @@ function reach(ax,ay,bx,by,bow=40,hand=1){const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math
  disc(ex,ey,8,'#0b080e');disc(ex,ey,6.5,'#8c648c');poly([[ex-5,ey-4],[ex+(bx<ax?5:-5),ey-18],[ex+5,ey-3]],'#e0d4bc');
  g.save();g.translate(bx,wy);g.scale(hand,hand);g.translate(-bx,-wy);clawTip(bx,by-6);g.restore()}
 // ---- hangar 6 ends with him: through the roof, the swarm gone, the change, and the floor giving way ----
-const HELP={drop:60,land:92,white:130,reset:162,line:195,turn:295,grown:560,shoot:612,roar:700,slam:[782,812,839,865],fall:902},rescuing=()=>bay()&&!!boss&&boss.on&&boss.res>0;
+const HELP={drop:60,land:92,white:130,reset:162,line:195,turn:295,grown:560,shoot:612,roar:716,slam:[798,828,855,881],fall:918},rescuing=()=>bay()&&!!boss&&boss.on&&boss.res>0;
 function rescue(b){const n=++b.res,x=b.x+24;
  if(n<HELP.drop){if(n%12===0){flash=1;beep(60,.3,30,'square');splat(x+(n%24?14:-14),30,8,['#8c8490','#57505c','#c8b0a0','#38303c'])}b.y=-300;return}
  if(n<=HELP.land){const k=(n-HELP.drop)/(HELP.land-HELP.drop);b.y=-150+(FLOOR+54)*k*k;
@@ -2356,7 +2361,7 @@ function drawHelp(b,cm){const n=b.res,x=Math.round(b.x-cm+24),feet=b.y+97;if(n<H
   // then the rest of him rises through the old shape
   if(over>0){g.globalAlpha=over;third(x+jx,feet,(t>>4)&1,flip,false,THIRD*(.9+.1*up((k-.62)/.38)));g.globalAlpha=1}return}
  const roaring=n>=HELP.roar&&n<HELP.roar+60;let pose=4;for(const at of HELP.slam)if(n>=at-6&&n<at+14)pose=5;
- third(x+(roaring?(t&2)-1:0),feet,roaring?4:n<HELP.slam[0]-20?(t>>3)&1:pose,flip,false);
+ third(x+(roaring?(t&2)-1:0),feet,roaring?4:n<HELP.slam[0]-20?(t>>3)&1:pose,flip,false,THIRD,n>HELP.roar&&n<HELP.fall?(n>HELP.roar+6?(t>>2)%2?2:1.6:1):0);
  if(roaring){ // the sound of it, going out in rings from his mouth
   const mx=x+(flip?-6:6),my=feet-112;for(let i=0;i<3;i++){const r=((n-HELP.roar)*3+i*34)%102;g.globalAlpha=.7*(1-r/102);g.strokeStyle='#f4e8ff';g.lineWidth=2;for(const a of [0,Math.PI]){g.beginPath();g.arc(mx,my,14+r,a-.6,a+.6);g.stroke()}}g.globalAlpha=1}
  // everything you have, and it does not so much as rock him
@@ -3260,6 +3265,8 @@ function helpTalk(cm){const b=boss;if(!rescuing()||state!=='play')return;const n
  if(n>HELP.line&&n<HELP.line+90)say(a,two?['"DID HE JUST... SAVE US?"']:['"DID HE JUST... SAVE ME?"']);
  else if(n>HELP.turn+10&&n<HELP.turn+110)say(z,['"I DON\'T THINK HE\'S','HERE TO HELP."']);
  else if(n>HELP.turn+135&&n<HELP.grown-20)say(a,['"HE\'S CHANGING AGAIN!"']);
+ else if(n>HELP.shoot+26&&n<HELP.roar)say(a,['"WHAT THE F-"']);
+ else if(n>HELP.roar&&n<HELP.slam[0]+10){const wx=b.x-cm+24;says(wx-(wx>x(a)?58:-58),66,['"AAARRRGHHHHH!"'],'#a040c0')}
  else if(n>HELP.slam[1])say(z,['"THE FLOOR! HOLD ON!"'])}
 // stage 7 starts in the dark with no sign of him. now and then he lets them know he is near
 const STALK=[[800,'"WHAT WAS THAT?"'],[1700,null],[2500,'"HE\'S FOLLOWING US."']];
