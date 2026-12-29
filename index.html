@@ -284,7 +284,7 @@ const BRIEF=480,CRATE_AT=[[196,FLOOR,'S'],[560,FLOOR],[1400,FLOOR],[1900,FLOOR],
 // empty wooden crates: nothing inside, they just break (and soak up a shot)
 const EMPTY=[300,700,720,1040,1200,1560,1580,1740,2080,2220,2600,2760,2780,3220];
 // sandbags: [x, whose]. a low shot stops at any of them; the second kind is where the armed ones dig in
-const BAG_W=44,BAG_H=12,bags=()=>[470,960,1490,1990,2390,2990,...GUNMEN.map(x=>x-13)];
+const BAG_W=44,BAG_H=12,bags=()=>[470,960,1490,1990,2390,2990,END-300,END-220,...GUNMEN.map(x=>x-13)];
 const bagged=(x,y)=>station()&&(y>FLOOR-BAG_H&&bags().some(b=>x>=b&&x<=b+BAG_W)||y>FLOOR-18&&CARS.some(c=>x>=c+4&&x<=c+40));
 const cbox=c=>c.k==='c'?[c.x+2,c.y-22,40,22]:c.k==='0'?[c.x,c.y-16,18,16]:[c.x,c.y-22,24,22];
 let scan=0,briefed=false,crates=[];
@@ -603,9 +603,24 @@ function gunning(f){const q=nearest(f.x);
  if(q&&!ride())f.vx=q.x<f.x?-.1:.1;
  if(f.wait){f.wait--;return}
  if(q&&f.x>cam+4&&f.x<cam+W-18&&Math.abs(q.x-f.x)>30){f.charge=70;f.vx=q.x<f.x?-.1:.1}}
+// stage 3 meets him early in the infection: a few inches taller, swollen with muscle, still a cop with a gun
+const BT=()=>station()?60:96,STRAIN={aim:36,end:100};
+function strain(b){b.y=FLOOR-BT();const q=nearest(b.x+24);if(!q)return;const gap=q.x+9-(b.x+24),fast=b.hp<b.max/2;
+ if(!b.w||b.w<24)b.face=+(gap<0);const d=b.face?-1:1;
+ if(!b.w){const far=Math.abs(gap);if(far>130)b.x+=d*(fast?1:.7);else if(far<70)b.x-=d*.5;b.x=Math.max(cam+20,Math.min(END-56,b.x));
+  if(b.cool)b.cool--;else{b.w=1;b.volley=(b.volley||0)+1;beep(90,.5,50,'sawtooth')}}
+ else{const n=++b.w-STRAIN.aim,k=b.volley%3,x=b.x+24+d*24,y=FLOOR-26;
+  // one: a flat stream. two: walked down onto wherever you are. three: sprayed every which way
+  if(n>=0&&n<=48){const fire=vy=>shots.push({x,y,vx:d*3,vy,bad:true});
+   if(k===1){if(n%6===0){fire(0);beep(700,.06,110,'square')}}
+   else if(k===2){if(n%7===0){fire(Math.max(0,Math.min(1.6,(q.y+(q.prone?27:16)-y)*3/Math.max(30,Math.abs(q.x+9-x)))));beep(650,.06,100,'square')}}
+   else if(n%12===0){for(const vy of [-.55,0,.6])fire(vy);beep(500,.09,90,'square')}}
+  if(b.w>=STRAIN.end){b.w=0;b.cool=fast?26:48}}
+ each(()=>{if(touch(b.x+8,FLOOR-54,32,54))hurt()})}
 // the Warden: a slow giant in broken riot plate who swings one chained arm. On the highway he has mutated and can leap
 function waves(b){for(const s of [-1,1])shots.push({x:b.x+24+s*26,y:FLOOR-6,vx:s*2,vy:0,bad:true});beep(60,.6,25,'sawtooth')}
 function warden(b){if(b.flash)b.flash--;
+ if(station())return strain(b);
  if(b.rise){b.rise--;b.y=FLOOR+8-Math.max(0,Math.min(1,(70-b.rise)/50))*104;
   if(b.rise===70){beep(60,.9,25,'sawtooth');beep(110,.6,200,'sawtooth');for(let i=0;i<4;i++)boom(b.x+i*16,FLOOR-6-i%2*14)}
   if(b.rise%8===0&&b.rise>30)splat(b.x+24,FLOOR-4,6,['#8c8490','#57505c','#c8b0a0','#38303c']);return}
@@ -636,7 +651,7 @@ function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;b.vx=1;b.w++;
 function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,w:0,x:cam-24,stag:45});
  flash=6;beep(70,1,200,'sawtooth');beep(45,.8,30,'square');for(let i=0;i<5;i++)boom(cam+8+i*7,FLOOR-20-i*19)}}
 // how each boss makes an entrance. intro counts down, and nothing can hurt either side until it is over
-function arrive(){const b=boss;b.on=true;if(bay()){Object.assign(b,{x:-999,w:150,hp:HOLD,max:HOLD});flash=8;beep(880,.5,440,'square');beep(660,1.4,330,'sawtooth')}if(duct()||lab()){b.intro=lab()?LAST.len:AGAIN.len;b.y=-300;foes=[];shots=[]}if(hood()){b.intro=SMASH.len;b.x=END-106;b.y=FLOOR-96;b.sx=b.x;foes=[];shots=[];birds=[]}else if(grave()){b.intro=FOUND.len;b.x=END-150;b.y=FLOOR+4;foes=[];shots=[];birds=[]}else if(station()){b.intro=CUT;b.x=OFFICER()-24;b.y=FLOOR-96;b.vx=-1;b.w=0;foes=[];shots=[];birds=[]}}
+function arrive(){const b=boss;b.on=true;if(bay()){Object.assign(b,{x:-999,w:150,hp:HOLD,max:HOLD});flash=8;beep(880,.5,440,'square');beep(660,1.4,330,'sawtooth')}if(duct()||lab()){b.intro=lab()?LAST.len:AGAIN.len;b.y=-300;foes=[];shots=[]}if(hood()){b.intro=SMASH.len;b.x=END-106;b.y=FLOOR-96;b.sx=b.x;foes=[];shots=[];birds=[]}else if(grave()){b.intro=FOUND.len;b.x=END-150;b.y=FLOOR+4;foes=[];shots=[];birds=[]}else if(station()){b.intro=CUT;b.x=OFFICER()-24;b.y=FLOOR-BT();b.face=1;b.vx=-1;b.w=0;foes=[];shots=[];birds=[]}}
 // he batters the cemetery gate from behind, bursts through it and leaps to the middle of the screen
 // frames count down: rams until smash, a roar until leap, airborne until land, then he squares up
 const SMASH={len:290,smash:180,leap:130,land:80};
@@ -675,7 +690,7 @@ const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood
 // the gravekeeper does not blow apart. he was somebody. frames count up from the last shot
 const mourning=()=>hood()&&!!boss&&boss.on&&boss.dying>0,// with two of you it runs longer: player two has to find the spare
   pair=()=>S.length>1&&!S[0].out&&!S[1].out,SPARE=240,MOURN={fall:60,drop:96,walk:110,tag:330,pick:900,get end(){return pair()?1440+SPARE:1440},get done(){return this.end+160}};
-function breakOut(b){const n=--b.intro,x=OFFICER();b.y=FLOOR-96;b.w=0;
+function breakOut(b){const n=--b.intro,x=OFFICER();b.y=FLOOR-BT();b.w=0;
  if(n===TURN){beep(90,.5,40,'sawtooth')}
  if(n<TURN&&n>BURST&&n%30===0){flash=2;beep(60+(TURN-n),.25,40,'square');splat(x+(n%60?8:-8),FLOOR-24-(TURN-n)/5,8)}
  if(n===BURST){flash=10;beep(60,1,25,'sawtooth');beep(100,.8,30,'square');splat(x,FLOOR-40,40);boom(MH(),FLOOR-6)}
@@ -736,7 +751,48 @@ function cover(x){R(x-7,FLOOR-17,34,17,'#14100c');R(x-6,FLOOR-16,32,15,'#8c6440'
 function drawDog(f,x){const flip=f.vx<0,pose=(t>>2)&3;
  if(f.hound)blit('hound'+pose,204,124,s=>paintHound(s,pose),x+30,f.y+tall(f)+1,false,f.flash||(f.charge&&(t>>2)&1));
  else blit('dog'+pose,72,48,s=>paintDog(s,pose,1,'#6c5040'),x+13,f.y+22,flip,f.flash)}
-function drawWarden(b,cm){const d=b.vx<0,w=b.w|0,form=road()?1:duct()?2:lab()?3:0,m=form>0,fl=!!(b.flash||(lab()&&b.dying&&(t>>2)&1)),jx=lab()&&b.dying?(t%3-1)*2:0;
+// W160 H140, facing right. pose 0-1 walking, 2 gun level, 3 kicking back
+function paintStrain(S,pose){S.soft=true;const cx=76,gy=136,walk=pose<2,k=pose===3?3:0,bob=walk&&pose===1?2:0;
+ const skin='#b49c90',pale='#a08478',shirt='#2c4488',dark='#1c2c5c',pants='#283050',far=mix(skin,'#201028',.3),hy=gy-48+bob;
+ // the far arm, under the gun
+ S.cap(cx-8,gy-82+bob,10,cx+6,gy-62+bob,8,far);S.cap(cx+6,gy-62+bob,7,cx+30-k,gy-56+bob,5,far);
+ leg(S,cx-9,hy,walk?pose?-.28:.34:-.3,.15,mix(pants,'#100818',.3),'#181418',8,24);leg(S,cx+9,hy,walk?pose?.3:-.2:.36,.15,pants,'#201c20',8,24);
+ // a V of a chest that the uniform no longer holds
+ S.poly([[cx-24,gy-84+bob],[cx-12,gy-93+bob],[cx+14,gy-92+bob],[cx+27,gy-82+bob],[cx+20,gy-66+bob],[cx+12,hy],[cx-12,hy],[cx-18,gy-66+bob]],shirt);
+ S.poly([[cx-5,gy-90+bob],[cx+13,gy-89+bob],[cx+8,gy-68+bob],[cx+1,gy-66+bob]],skin);S.line(cx+5,gy-86+bob,cx+4,gy-68+bob,pale,2);S.line(cx-2,gy-74+bob,cx+12,gy-76+bob,pale,1.5);
+ for(const [a,b,c,d] of [[1,-86,-6,-76],[11,-80,16,-70],[0,-66,-5,-58]])S.line(cx+a,gy+b+bob,cx+c,gy+d+bob,'#6c2838',1.2);
+ S.cap(cx-12,hy-1,3.5,cx+12,hy-1,3.5,'#181418');S.dot(cx,hy-3,'#f0c030',5,5);S.dot(cx-12,hy-2,'#3c465c',6,8);
+ S.ell(cx-13,gy-76+bob,3.6,4.4,'#f0c030');S.dot(cx-14,gy-77+bob,'#fff0a0',2,2);
+ // head: the cap still on, eyes gone red
+ const x=cx+7,y=gy-103+bob;S.cap(x-2,y+8,7,x-3,y+13,9,skin);S.ell(x,y,9.5,10,skin);S.poly([[x-10,y-4],[x-6,y-13],[x+9,y-13],[x+12,y-5]],dark);S.cap(x+3,y-5,1.8,x+14,y-4,1.5,'#141820');S.dot(x+1,y-11,'#f0c030',4,4);
+ S.dot(x+3,y-1,'#ff3020',3,2.5);S.dot(x+8,y-1,'#ff3020',2,2.5);S.line(x+1,y-3,x+11,y-2,'#4c2830',1.5);S.poly([[x+1,y+4],[x+11,y+4],[x+8,y+8],[x+3,y+8]],'#3c0c14');for(const a of [3,6,9])S.dot(x+a-1,y+4,'#e8e0c0',1.5,1.5);
+ S.line(x-6,y+2,x-2,y+9,'#6c3850',1.2);bleed(S,x+5,y+9,4,3);
+ // the near arm: all of it bulge and vein, and the gun it will not let go of
+ const ex=cx-6-k,ey=gy-60+bob,hx=cx+20-k,gyy=gy-52+bob;
+ S.cap(cx-19,gy-83+bob,10,ex,ey,8,skin);S.ell(cx-17,gy-77+bob,9,8,skin);S.cap(cx-22,gy-87+bob,9,cx-15,gy-80+bob,8,shirt);S.cap(ex,ey,8,hx,gyy,5,skin);S.line(cx-17,gy-74+bob,ex+1,ey-3,'#6c4c78',1.2);S.line(ex+2,ey,hx-4,gyy-1,'#6c4c78',1);
+ S.cap(cx+6-k,gyy,5,cx+46-k,gyy,4,'#282830');S.cap(cx+38-k,gyy,2.4,cx+62-k,gyy,2,'#70747c');S.line(cx+8-k,gyy-4,cx+46-k,gyy-4,'#c8ccd4');S.cap(cx+26-k,gyy+3,3,cx+29-k,gyy+15,3,'#181418');S.cap(cx-2-k,gyy+1,3,cx+8-k,gyy,3.6,'#54381c');
+ S.ell(hx,gyy,4.5,4.5,skin);S.ell(cx+34-k,gyy+3,3.6,3.4,far);bleed(S,cx-6,gy-54+bob,5,4)}
+// W180 H70: down, on his back, the gun beside him
+function paintStrainDown(S){S.soft=true;const gy=66,skin='#b49c90',shirt='#2c4488',pants='#283050';
+ S.cap(48,gy-8,8,20,gy-4,5,mix(skin,'#201028',.3));
+ S.cap(96,gy-13,10,124,gy-11,8,pants);S.cap(124,gy-11,8,150,gy-8,6,pants);S.cap(150,gy-9,6,156,gy-20,5,'#181418');
+ S.cap(96,gy-9,10,126,gy-7,8,mix(pants,'#100818',.3));S.cap(126,gy-7,8,154,gy-4,6,mix(pants,'#100818',.3));S.cap(154,gy-5,6,162,gy-14,5,'#181418');
+ S.poly([[42,gy-6],[44,gy-24],[62,gy-30],[80,gy-25],[98,gy-20],[98,gy-3],[66,gy-2]],shirt);S.poly([[50,gy-24],[66,gy-29],[72,gy-20],[58,gy-16]],skin);S.cap(96,gy-18,3,97,gy-5,3,'#181418');S.ell(78,gy-20,3,3,'#f0c030');
+ S.cap(34,gy-12,8,44,gy-12,9,skin);S.ell(30,gy-13,10,9,skin);S.poly([[19,gy-22],[10,gy-18],[14,gy-6],[22,gy-8]],'#1c2c5c');S.line(27,gy-19,32,gy-19,'#4c2830',1.5);S.poly([[36,gy-16],[40,gy-12],[36,gy-8]],'#3c0c14');
+ S.cap(56,gy-20,10,74,gy-6,7,skin);S.cap(74,gy-6,7,100,gy-4,5,skin);S.ell(103,gy-4,4,4,skin);
+ S.cap(104,gy-2,3,150,gy-1,2.4,'#282830');S.cap(126,gy-1,2,129,gy+2,2,'#181418');
+ bleed(S,62,gy-20,7,4);bleed(S,30,gy-6,5,3)}
+function drawStrain(b,cm){const x=b.x-cm+24,left=!!b.face,dir=left?1:-1,w=b.w|0,fl=!!b.flash,n=w-STRAIN.aim;
+ if(b.dying>=26){R(x-44,FLOOR-1,88,4,'#4c040c');R(x-22,FLOOR+3,44,3,'#70080f');blit('straindown',180,70,paintStrainDown,x,FLOOR+3,!left,false);return}
+ const shooting=w&&n>=0&&n<=50,pose=shooting?(n%6<3?3:2):w?2:(t>>3)&1;
+ g.save();if(b.dying){const k=Math.min(1,b.dying/26);g.translate(x,FLOOR-k*6);g.rotate(dir*k*k*1.3);g.translate(-x,-FLOOR)}
+ blit('strain'+pose,160,140,s=>paintStrain(s,pose),x+(left?-2:2),FLOOR+2,left,fl);g.restore();
+ // muzzle flash, and the tell before he opens up
+ const mx=x+(left?-28:28),my=FLOOR-26;
+ if(shooting&&n%6<3){R(mx-4,my-3,8,6,'#e06018');R(mx-2,my-2,5,4,'#ffe060');R(mx-1,my-1,2,2,'#fff')}
+ else if(w&&n<0&&(t>>2)&1){disc(mx,my,3.5,'#ff3020');disc(mx,my,1.5,'#fff')}}
+function drawWarden(b,cm){if(station())return drawStrain(b,cm);
+ const d=b.vx<0,w=b.w|0,form=road()?1:duct()?2:lab()?3:0,m=form>0,fl=!!(b.flash||(lab()&&b.dying&&(t>>2)&1)),jx=lab()&&b.dying?(t%3-1)*2:0;
  const pose=city()||!w?(t>>3)&1:w>300?w<322?2:3:w>200?w<=260?4:5:w<40?2:w<60?3:w<100?0:w<140?4:5;
  const down=(station()||duct()||road())&&b.dying;
  // once he has toppled, he is drawn lying on his back with his head away from you
@@ -974,7 +1030,7 @@ function step(){
   for(const q of drones)if(!s.done&&!q.done&&at(q.x,q.y,29,18)){strike(q);if(!theirs)hitDrone(q)}
   for(const c of crates)if(!s.done&&!c.open&&!s.seen.includes(c)&&at(...cbox(c))){strike(c);if(!theirs)crack_(c)}
   if(!s.done&&grave()&&boss.on&&boss.hp>0&&boss.arms)boss.arms.forEach((a,i)=>{if(!s.done&&a.hp>0&&!s.seen.includes(a)&&armPts(a,Math.min(1,Math.max(0,a.n)/60)).some(([x,y,r])=>y<FLOOR-4&&at(x-r,y-r,r*2,r*2))){strike(a);if(!theirs)hitArm(i,s.dmg)}});
-  if(!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!s.seen.includes(boss)&&(at(boss.x,boss.y,hood()||grave()?60:48,96)||grave()&&biting(at))){strike(boss);if(s.k==='L')s.spent=true;if(!theirs)hitBoss(s.dmg)}
+  if(!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!s.seen.includes(boss)&&(at(boss.x,boss.y,hood()||grave()?60:48,BT())||grave()&&biting(at))){strike(boss);if(s.k==='L')s.spent=true;if(!theirs)hitBoss(s.dmg)}
  }
  drones=drones.filter(q=>!q.done&&q.x<cam+W+34);
  // pickups drop fast, fall down pits and stay where they land, so the camera (or the bike) leaves them behind
@@ -1005,7 +1061,7 @@ function step(){
  // the sewer stage ends once you are up on the road
  if(city()&&climbed){let down=0;each(()=>{if(p.dead)down++},true);if(!down&&++topT>70){state='exit';shots=[];each(()=>p.inv=0,true);return}}
  // at the police station he only goes down
- if((station()||bay())&&boss.on&&boss.hp<=0){const b=boss;b.y=FLOOR-96;b.w=0;if(b.flash)b.flash--;
+ if((station()||bay())&&boss.on&&boss.hp<=0){const b=boss;b.y=FLOOR-BT();b.w=0;if(b.flash)b.flash--;
   if(!b.dying++){each(n=>award(n,Math.max(0,lives)*1000),true);each(n=>award(n,4000),true);foes=[];shots=[];beep(80,1,30,'sawtooth')}
   if(b.dying===40){beep(50,.4,25,'square');flash=4}
   if(bay()&&b.dying>40&&b.dying<130&&b.dying%12===0){boom(MH()-30+Math.random()*60,FLOOR-4);beep(60,.3,30,'square')}
@@ -2119,6 +2175,17 @@ function ending(n){
  if(n>260&&n<420)txt('The government is erasing the evidence.',54,10,'#f0c030');
  if(n>470){R(0,0,W,330,'rgba(0,0,0,.5)');txt('YOU ESCAPED',76,26,'#f0c030');txt('THE END',106,16);scores(136,11,true);if(n>560)txt('Press A for the start screen',170,10,'#9a95b8')}
 }
+// he is still in there, just enough to be sure you are the enemy
+let pleaded=null;
+function pleadTalk(cam){const b=boss;if(!station()||!b||!b.on||state!=='play'||b.intro){if(state!=='pause')pleaded=null;return}
+ const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
+ if(b.dying){if(b.dying>45&&b.dying<135)say(me,['"I\'M SORRY, OFFICER..."']);return}
+ if(b.w>0&&b.w<70)says(b.x-cam+24,88,['"MUST KILL...','BAD GUYS..."'],'#a82030');
+ if(pleaded===null)pleaded=t;const n=t-pleaded;
+ if(n>10&&n<150)say(me,['"STOP!','STOP SHOOTING!"']);
+ else if(n>165&&n<310)say(two?1:me,two?['"WE\'RE NOT','THE BAD GUYS!"']:['"I\'M NOT ONE','OF THEM!"']);
+ else if(n>360&&n<500)say(me,['"IT\'S NO USE.','HE CAN\'T HEAR US."'].map(s=>two?s:s.replace('US','ME')));
+ else if(two&&n>515&&n<650)say(1,['"THEN WE HAVE TO','PUT HIM DOWN."'])}
 function wardenTalk(cam){const b=boss;if(state!=='play'||!(duct()||lab())||!b||!b.on)return;
  const x=(cur?S[0].p:p).x-cam,two=S.length>1;
  if(!b.dying){if(b.intro&&b.intro<=(lab()?LAST.hold+30:AGAIN.hold+20))says(x,96,lab()?['"HOW MANY TIMES DO '+(two?'WE':'I'),'HAVE TO KILL YOU UNTIL','YOU STAY DEAD?!"']:['"YOU\'RE STILL NOT DEAD?!"'],'#3c6cd8')}
@@ -2320,7 +2387,7 @@ function draw(){
  digTalk(cam);
  hoodTalk(cam);
  yardTalk(cam);armedTalk(cam);upgradeTalk(cam);retroTalk(cam);nadeTalk(cam);
- wardenTalk(cam);
+ wardenTalk(cam);pleadTalk(cam);
  if(state==='play'&&station()&&cutscene()&&!briefing()){const n=boss.intro,x=OFFICER()-cam;if(n>TURN+10)says(x,78,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
  if(state==='play'&&station()&&!briefing()&&crates[0]&&!crates[0].open&&cm<160)txt('SHOOT THE CRATE',96,11,'#f0c030');
@@ -2476,7 +2543,7 @@ function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.li
   for(const q of drones)land(3,q.id,q.x,q.y,29,18);
   crates.forEach((c,i)=>{if(!c.open)land(6,i,...cbox(c))});
   if(grave()&&boss&&boss.on&&boss.hp>0&&boss.arms)boss.arms.forEach((a,i)=>{if(a.hp>0)for(const [x,y,r] of armPts(a,Math.min(1,Math.max(0,a.n)/60)))if(y<FLOOR-4&&land(5,i,x-r,y-r,r*2,r*2))break});
-  if(boss&&boss.on&&boss.hp>0&&!boss.intro){const l=grave()&&lunge(boss);if((land(4,0,boss.x,boss.y,hood()||grave()?60:48,96)||l&&land(4,0,boss.x+30+l.dx-17,boss.y+24+l.dy-16,34,34))&&e.k==='L')e.spent=true}}
+  if(boss&&boss.on&&boss.hp>0&&!boss.intro){const l=grave()&&lunge(boss);if((land(4,0,boss.x,boss.y,hood()||grave()?60:48,BT())||l&&land(4,0,boss.x+30+l.dx-17,boss.y+24+l.dy-16,34,34))&&e.k==='L')e.spent=true}}
  myShots=state==='play'?myShots.filter(e=>{const q=beamTail(e);return e.life>0&&q.x>cam-8&&q.x<cam+W+8&&q.y>-8-lift()&&q.y<FLOOR}):[]}
 // the other player is gone: stop where we are, say so, and offer the way back
 const lostBox=document.getElementById('lost');let lost=0,lostWait=0,lostHeld=true;
