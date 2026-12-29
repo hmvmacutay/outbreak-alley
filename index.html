@@ -543,6 +543,7 @@ const worn=[];
 function upgrades(cm){if(ride()||!station()&&!city()&&!road()&&!under()){worn.length=0;return}
  each(n=>{const key=p.gun+(p.lvl||1)+(p.rapid?'r':''),w=worn[n]||(worn[n]={key,at:-999});if(state!=='play'){w.key=key;w.at=-999;return}
   if(w.key!==key){const was=w.key;w.key=key;w.gun=p.rapid&&!was.endsWith('r')?'M':p.gun;w.at=p.gun==='N'&&!p.rapid?-999:t}
+  if(rescuing()){w.at=-999;return} // nothing pops up over the big scene
   const age=t-w.at;if(age<0||age>100||p.dead||briefing()||city()&&modAt!==null&&t-modAt<110)return;
   if(line||news&&news.at!==null&&t-news.at<240||city()&&sniffAt!==null&&modAt===null&&t-sniffAt<230){w.at=t;return}
   bannerAt=t;
@@ -2337,7 +2338,7 @@ function rescue(b){const n=++b.res,x=b.x+24;
  if(n===HELP.white){beep(300,1,1600,'triangle')}
  if(n===HELP.turn){beep(70,1.1,120,'sawtooth')}
  if(n>=HELP.turn&&n<HELP.grown&&n%24===0){beep(50+(n-HELP.turn>>2),.3,40,'square');splat(b.x+24+(n%48?12:-12),FLOOR-60-(n%42),8)}
- if(n>=HELP.shoot&&n<HELP.shoot+64&&(n-HELP.shoot)%8===0){each(()=>{if(!p.dead)p.kick=6},true);beep(700,.05,120,'square')}
+ if(n>=HELP.shoot&&n<HELP.shoot+HAIL+8){let i=0;each(()=>{const a=n-HELP.shoot-i++*4;if(!p.dead&&a>=0&&a<HAIL&&a%gapOf()===0){p.kick=6;beep(p.gun==='L'?1400:p.gun==='F'?150:p.gun==='H'?320:700,.06,p.gun==='F'?60:120,'square')}},true)}
  if(n===HELP.roar){flash=3;beep(70,1.6,30,'sawtooth');beep(150,1.3,45,'sawtooth');beep(105,1.5,35,'square')}
  if(n===HELP.grown){flash=10;beep(55,1.4,25,'sawtooth');beep(130,1,45,'sawtooth');splat(b.x+24,FLOOR-70,44)}
  HELP.slam.forEach((at,i)=>{if(n===at){flash=7;beep(50,.6,30,'square');const sx=x+(i&1?1:-1)*(52+i*12);for(let k=0;k<3;k++)boom(sx-20+k*16,FLOOR-4)}});
@@ -2364,11 +2365,24 @@ function drawHelp(b,cm){const n=b.res,x=Math.round(b.x-cm+24),feet=b.y+97;if(n<H
  third(x+(roaring?(t&2)-1:0),feet,roaring?4:n<HELP.slam[0]-20?(t>>3)&1:pose,flip,false,THIRD,n>HELP.roar&&n<HELP.fall?(n>HELP.roar+6?(t>>2)%2?2:1.6:1):0);
  if(roaring){ // the sound of it, going out in rings from his mouth
   const mx=x+(flip?-6:6),my=feet-112;for(let i=0;i<3;i++){const r=((n-HELP.roar)*3+i*34)%102;g.globalAlpha=.7*(1-r/102);g.strokeStyle='#f4e8ff';g.lineWidth=2;for(const a of [0,Math.PI]){g.beginPath();g.arc(mx,my,14+r,a-.6,a+.6);g.stroke()}}g.globalAlpha=1}
- // everything you have, and it does not so much as rock him
- let i=0;each(()=>{if(p.dead)return;const lag=i++*4,mx=p.x-cm+22,my=p.y+14,tx=x-18;
-  for(let k=0;k<8;k++){const a=n-HELP.shoot-k*8-lag;if(a<0||a>18)continue;
-   if(a<8){const bx=mx+(tx-mx)*a/8;R(bx-6,my,8,2,'#f0a030');R(bx,my-1,4,4,'#fff0a0')}
-   else{const u=a-8;if(u<3)disc(tx,my+1,4-u,'#fff');for(let j=0;j<3;j++)R(tx-u*(1.4+j*.7),my-u*(1.6-j)+u*u*.16,2,2,j?'#c8c8d0':'#ffd040')}}},true)}
+ // everything you have, whatever you are holding, and it does not so much as rock him
+ let i=0;each(()=>{if(!p.dead)volleyAt(n-HELP.shoot-i*4,p.x-cm+22,p.y+14,x-18);i++},true)}
+// frames between shots, and how long the firing goes on
+const HAIL=64,gapOf=()=>Math.ceil(({S:12,F:7,H:13,L:16}[p.gun]||8)/(p.rapid?2:1));
+// the guns in this scene are only for show: each volley is worked out from the clock, so both screens agree
+function volleyAt(now,mx,my,tx){const k=p.gun,big=p.lvl>1,gap=gapOf(),spark=(x,y,u,c)=>{if(u<3)disc(x,y+1,4-u,'#fff');for(let j=0;j<3;j++)R(x-u*(1.4+j*.7),y-u*(1.6-j)+u*u*.16,2,2,j?c:'#ffd040')},
+  puff=(x,y,u)=>{g.globalAlpha=Math.max(0,.55-u*.035);disc(x-u*.5,y-u*.8,3+u*.5,'#8c8894');g.globalAlpha=1};
+ for(let v=0;v*gap<HAIL;v++){const a=now-v*gap;if(a<0||a>34)continue;
+  if(k==='S'){const fan=big?[-22,-8,8,22]:[-18,0,18];for(const h of fan){const hx=tx+Math.abs(h)*.3,hy=my+h*.7;
+    if(a<9){g.globalAlpha=.5;bullet(mx+(hx-mx)*a/9,my+(hy-my)*a/9,big?4:2.6,'#f02830');g.globalAlpha=1}else if(a<18){const u=a-9;if(u<2)disc(hx,hy,3,'#fff');g.globalAlpha=.8;bullet(hx-u*3,hy+h*u*.14+u*u*.12,1.6,'#f02830');g.globalAlpha=1}}}
+  else if(k==='F'){const s={vx:4,vy:0,life:24-Math.min(a,9)*1.6,big};
+   if(a<9){g.globalAlpha=.6;fireball(s,mx+(tx-mx)*a/9,my+Math.sin(a*.9+v)*3);g.globalAlpha=1}
+   else if(a<22){const u=a-9;g.globalAlpha=1-u/13;for(let j=0;j<5;j++){const q=j*1.26+v;disc(tx-u*.9+Math.cos(q)*u*.9,my-u*.5+Math.sin(q)*u*.8,Math.max(1,4-u*.3),j&1?'#f87818':'#ffd030')}g.globalAlpha=1;puff(tx,my-6,u)}}
+  else if(k==='H'){const hx=tx+6,hy=my-28-(v%3)*16,cx=(mx+hx)/2,cy=hy-44+(v&1)*70,at=q=>[(1-q)*(1-q)*mx+2*(1-q)*q*cx+q*q*hx,(1-q)*(1-q)*my+2*(1-q)*q*cy+q*q*hy];
+   if(a<18){const [x,y]=at(a/18),[x2,y2]=at(a/18+.05);for(let j=1;j<5;j++){const [px,py]=at(Math.max(0,(a-j*1.6)/18));g.globalAlpha=.3;disc(px,py,3.5-j*.5,'#b0acb8')}g.globalAlpha=.8;rocket({vx:x2-x,vy:y2-y,big},x,y);g.globalAlpha=1}
+   else{const u=a-18;if(u<6){disc(hx,hy,8-u,'#f87818');disc(hx,hy,5-u,'#fff0a0')}puff(hx,hy,u);spark(hx,hy,u,'#c8c8d0')}}
+  else if(k==='L'){if(a<8){g.globalAlpha=.7;for(const [z,c] of [[big?8:5,'#d81848'],[big?6:3,'#ff5878'],[2,'#fff']])R(mx,my-z/2,Math.min(tx-mx,a*14+14),z,c);g.globalAlpha=1;if(a>3){disc(tx,my,7-(a&1)*2,'#ff5878');disc(tx,my,3,'#fff')}}}
+  else{if(a<8){g.globalAlpha=.5;bullet(mx+(tx-mx)*a/8,my,big?4:2.6,'#eaa480');g.globalAlpha=1}else if(a<19)spark(tx,my,a-8,'#c8c8d0')}}}
 // W300 H116: the Warden flat on his back, out cold. head to the right, face to the sky
 function paintFallen(S,form){S.soft=true;const gy=108,m=form>0,two=form===1,flesh=two?'#9a729c':'#b08890',raw='#a8323c',cloth=two?'#2c4488':'#3c4438',torn=two?'#1c2c5c':'#2c322c',far=mix(flesh,'#301020',.35),bone='#d8ccb0',
   boil=(x,y,r)=>{S.ell(x,y,r,r*.9,'#c85c70');S.ell(x-1,y-1,r*.45,r*.4,'#e8d488')},claw=(x,y,dx,dy)=>S.poly([[x,y-3],[x+dx,y+dy],[x,y+3]],bone);
