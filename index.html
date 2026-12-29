@@ -376,7 +376,7 @@ const MH=()=>END-150;
 const BOSS_HP=[150,500,280,999,330,0,300,300]; // the worm only shows about half of its figure: 260 // the last Warden takes three times the punishment
 let topT=0,ci=0,hadLives=[],dropped=[]; // dropped: who went down the hole, first one first
 // picking something up: a bright two-note chime. it rides along with the effects so player two hears it too
-function chime(){beep(988,.09,988);setTimeout(()=>beep(1976,.22,1976),80)}
+function chime(){buzz(60,.2,.6);beep(988,.09,988);setTimeout(()=>beep(1976,.22,1976),80)}
 function powerUp(){fx.push([++fxId,2,0,0]);chime()}
 // the extra life jingle: a quick rising run that nothing else in the game sounds like
 const oneUp=()=>[660,784,1319,1047,1175,1568].forEach((f,i)=>setTimeout(()=>beep(f,.13,f),i*90));
@@ -755,7 +755,7 @@ function nuke(){flash=14;beep(900,1,30,'sawtooth');
  foes=foes.filter(f=>f.hp>0);birds=birds.filter(v=>!v.done);drones=drones.filter(q=>!q.done);shots=shots.filter(s=>!s.bad);
  if(boss.on){if(city())boss.stag=90;else if(!boss.rise&&!boss.intro&&!bay()&&!lab())boss.hp=0}}
 function splat(x,y,n=22,cols=['#d81828','#a00c1c','#f03838','#6c0810']){fx.push([++fxId,1,x|0,y|0,n,cols[0]==='#60d830'?1:cols[0]==='#8c8490'||cols[0]==='#8c6c54'?2:0]);for(let i=0;i<n;i++)gore.push({x,y,vx:(Math.random()-.5)*5,vy:-Math.random()*4-.5,s:2+Math.random()*3|0,n:30+Math.random()*25|0,c:cols[i&3]})}
-function boom(x,y){fx.push([++fxId,0,x|0,y|0]);for(let i=0;i<26;i++)gore.push({x,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.65)*6,s:2+Math.random()*4|0,n:20+Math.random()*25|0,c:['#ffe060','#e06018','#f4f0e0','#a06828','#787888'][i%5]});
+function boom(x,y){bang=1;fx.push([++fxId,0,x|0,y|0]);for(let i=0;i<26;i++)gore.push({x,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.65)*6,s:2+Math.random()*4|0,n:20+Math.random()*25|0,c:['#ffe060','#e06018','#f4f0e0','#a06828','#787888'][i%5]});
  blasts.push({x,y,n:0});beep(200,.35,30,'sawtooth')}
 function hit(ax,ay,aw,ah,bx,by,bw,bh){return ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by}
 // up on a crypt
@@ -4066,7 +4066,7 @@ function draw(){
  layout();
  const amp=quake(),sx=Math.round(Math.sin(t*2.7)*amp),sy=Math.round(Math.cos(t*3.9)*amp);
  if(amp){R(0,vy-8,W,VH+16,'#000');g.translate(sx,sy)}
- const up=amp>3;if(up&&!quaked)navigator.vibrate?.([60,40,120]);quaked=up;
+ const up=amp>3;if(up&&!quaked)buzz(220,1,.6);quaked=up;
  g.imageSmoothingEnabled=false;
  const near=closeUp(cm);if(near){g.translate(0,FLOOR+(near.z-1)*24);g.scale(near.z,near.z);g.translate(-near.left,-FLOOR)}
  const scene=theme()+(ride()?10:0);if(scene!==painted){for(const k in LAY){LAY[k].width=0;delete LAY[k]}painted=scene}
@@ -4566,6 +4566,19 @@ let padNote='',hadPad=false;
 // switch over by itself the moment a controller appears, by cable or bluetooth, and back when it goes
 function plugged(has){if(has===hadPad)return;hadPad=has;document.body.classList.toggle('gp',has);
  if(!has&&state==='play'&&!role)go('pause')}
+// ---- vibration: the controller if one is in use, otherwise the phone. quietly does nothing where neither can ----
+let bang=0,bangAt=0,rumbleAt=0,wasDead=0;
+function buzz(ms,strong,weak){try{if(document.body.classList.contains('gp')){
+  for(const q of navigator.getGamepads?.()||[])q?.vibrationActuator?.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak}).catch(()=>{})}
+ else navigator.vibrate?.(ms)}catch(e){}}
+// each device feels for its own player
+function feel(){const booms=bang;bang=0;if(state!=='play'&&state!=='exit'){wasDead=0;return}
+ const i=role==='guest'?1:0,me=S[i]&&(i===cur?p:S[i].p),dead=me&&me.dead?1:0,now=performance.now();
+ if(dead&&!wasDead){buzz(400,1,1);bangAt=now+400}wasDead=dead;
+ if(now<bangAt)return;
+ if(booms){buzz(70,.6,.4);bangAt=now+180}
+ // a low, rolling shudder while the ground is moving
+ else if(quake()>1&&now>rumbleAt){buzz(90,.35,.2);rumbleAt=now+160}}
 function pollPad(){let list=[],blocked=false;try{list=[...(navigator.getGamepads?.()||[])]}catch(e){blocked=true}
  padNote=!navigator.getGamepads?'No controller support in this browser':blocked||document.featurePolicy?.allowsFeature('gamepad')===false?'Controllers are blocked in this viewer':list.some(q=>q)?'Controller connected':'Controller? Press any button on it';
  const has=list.some(q=>q&&q.connected!==false),fresh=has&&!hadPad;plugged(has);
@@ -4630,7 +4643,7 @@ room=webRoom();
 // ask for focus straight away, since a controller is only reported to the focused page
 try{window.focus()}catch(e){}
 let last=0,acc=0;
-function loop(n){acc+=Math.min(100,n-(last||n));last=n;let ran=false;while(acc>=1000/60-2){tick();acc-=1000/60;ran=true}dbgBtn.hidden=state!=='title'||role==='guest';if(dbgBtn.hidden)dbg.hidden=true;pauseBtn.hidden=!!lost||role==='guest'||state!=='play'&&state!=='pause';if(ran)draw();if(ran){frames++;if(n-fpsAt>=1000){fps=fpsAt?Math.round(frames*1000/(n-fpsAt)):0;frames=0;fpsAt=n}}requestAnimationFrame(loop)}
+function loop(n){acc+=Math.min(100,n-(last||n));last=n;let ran=false;while(acc>=1000/60-2){tick();acc-=1000/60;ran=true}dbgBtn.hidden=state!=='title'||role==='guest';if(dbgBtn.hidden)dbg.hidden=true;pauseBtn.hidden=!!lost||role==='guest'||state!=='play'&&state!=='pause';if(ran){draw();feel()}if(ran){frames++;if(n-fpsAt>=1000){fps=fpsAt?Math.round(frames*1000/(n-fpsAt)):0;frames=0;fpsAt=n}}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
 
