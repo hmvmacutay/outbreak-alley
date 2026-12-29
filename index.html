@@ -2321,7 +2321,7 @@ function reach(ax,ay,bx,by,bow=40,hand=1){const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math
  disc(ex,ey,8,'#0b080e');disc(ex,ey,6.5,'#8c648c');poly([[ex-5,ey-4],[ex+(bx<ax?5:-5),ey-18],[ex+5,ey-3]],'#e0d4bc');
  g.save();g.translate(bx,wy);g.scale(hand,hand);g.translate(-bx,-wy);clawTip(bx,by-6);g.restore()}
 // ---- hangar 6 ends with him: through the roof, the swarm gone, the change, and the floor giving way ----
-const HELP={drop:60,land:92,white:130,reset:162,line:195,turn:295,grown:560,slam:[640,670,697,723],fall:760},rescuing=()=>bay()&&!!boss&&boss.on&&boss.res>0;
+const HELP={drop:60,land:92,white:130,reset:162,line:195,turn:295,grown:560,shoot:612,roar:700,slam:[782,812,839,865],fall:902},rescuing=()=>bay()&&!!boss&&boss.on&&boss.res>0;
 function rescue(b){const n=++b.res,x=b.x+24;
  if(n<HELP.drop){if(n%12===0){flash=1;beep(60,.3,30,'square');splat(x+(n%24?14:-14),30,8,['#8c8490','#57505c','#c8b0a0','#38303c'])}b.y=-300;return}
  if(n<=HELP.land){const k=(n-HELP.drop)/(HELP.land-HELP.drop);b.y=-150+(FLOOR+54)*k*k;
@@ -2332,6 +2332,8 @@ function rescue(b){const n=++b.res,x=b.x+24;
  if(n===HELP.white){beep(300,1,1600,'triangle')}
  if(n===HELP.turn){beep(70,1.1,120,'sawtooth')}
  if(n>=HELP.turn&&n<HELP.grown&&n%24===0){beep(50+(n-HELP.turn>>2),.3,40,'square');splat(b.x+24+(n%48?12:-12),FLOOR-60-(n%42),8)}
+ if(n>=HELP.shoot&&n<HELP.shoot+64&&(n-HELP.shoot)%8===0){each(()=>{if(!p.dead)p.kick=6},true);beep(700,.05,120,'square')}
+ if(n===HELP.roar){flash=3;beep(70,1.6,30,'sawtooth');beep(150,1.3,45,'sawtooth');beep(105,1.5,35,'square')}
  if(n===HELP.grown){flash=10;beep(55,1.4,25,'sawtooth');beep(130,1,45,'sawtooth');splat(b.x+24,FLOOR-70,44)}
  HELP.slam.forEach((at,i)=>{if(n===at){flash=7;beep(50,.6,30,'square');const sx=x+(i&1?1:-1)*(52+i*12);for(let k=0;k<3;k++)boom(sx-20+k*16,FLOOR-4)}});
  if(n>=HELP.fall){flash=12;beep(45,2,22,'sawtooth');beep(80,1.6,30,'square');for(let i=0;i<14;i++)boom(cam+i*24,FLOOR-2);
@@ -2353,8 +2355,15 @@ function drawHelp(b,cm){const n=b.res,x=Math.round(b.x-cm+24),feet=b.y+97;if(n<H
   if(over<1){g.save();g.translate(x,feet);g.scale(swell*(1+.02*k*Math.sin(t/5)),swell*(1+.05*k*Math.sin(t/7)));g.translate(-x,-feet);blit('w12',280,240,s=>paintForm(s,1,2,true),x+jx,feet,flip,false);g.restore()}
   // then the rest of him rises through the old shape
   if(over>0){g.globalAlpha=over;third(x+jx,feet,(t>>4)&1,flip,false,THIRD*(.9+.1*up((k-.62)/.38)));g.globalAlpha=1}return}
- let pose=4;for(const at of HELP.slam)if(n>=at-6&&n<at+14)pose=5;
- third(x,feet,n<HELP.slam[0]-20?(t>>3)&1:pose,flip,false)}
+ const roaring=n>=HELP.roar&&n<HELP.roar+60;let pose=4;for(const at of HELP.slam)if(n>=at-6&&n<at+14)pose=5;
+ third(x+(roaring?(t&2)-1:0),feet,roaring?4:n<HELP.slam[0]-20?(t>>3)&1:pose,flip,false);
+ if(roaring){ // the sound of it, going out in rings from his mouth
+  const mx=x+(flip?-6:6),my=feet-112;for(let i=0;i<3;i++){const r=((n-HELP.roar)*3+i*34)%102;g.globalAlpha=.7*(1-r/102);g.strokeStyle='#f4e8ff';g.lineWidth=2;for(const a of [0,Math.PI]){g.beginPath();g.arc(mx,my,14+r,a-.6,a+.6);g.stroke()}}g.globalAlpha=1}
+ // everything you have, and it does not so much as rock him
+ let i=0;each(()=>{if(p.dead)return;const lag=i++*4,mx=p.x-cm+22,my=p.y+14,tx=x-18;
+  for(let k=0;k<8;k++){const a=n-HELP.shoot-k*8-lag;if(a<0||a>18)continue;
+   if(a<8){const bx=mx+(tx-mx)*a/8;R(bx-6,my,8,2,'#f0a030');R(bx,my-1,4,4,'#fff0a0')}
+   else{const u=a-8;if(u<3)disc(tx,my+1,4-u,'#fff');for(let j=0;j<3;j++)R(tx-u*(1.4+j*.7),my-u*(1.6-j)+u*u*.16,2,2,j?'#c8c8d0':'#ffd040')}}},true)}
 // W300 H116: the Warden flat on his back, out cold. head to the right, face to the sky
 function paintFallen(S,form){S.soft=true;const gy=108,m=form>0,two=form===1,flesh=two?'#9a729c':'#b08890',raw='#a8323c',cloth=two?'#2c4488':'#3c4438',torn=two?'#1c2c5c':'#2c322c',far=mix(flesh,'#301020',.35),bone='#d8ccb0',
   boil=(x,y,r)=>{S.ell(x,y,r,r*.9,'#c85c70');S.ell(x-1,y-1,r*.45,r*.4,'#e8d488')},claw=(x,y,dx,dy)=>S.poly([[x,y-3],[x+dx,y+dy],[x,y+3]],bone);
@@ -2926,7 +2935,10 @@ function streetlight(x,n){const a=lean(n),sh=n&&n<30?(t&2)-1:0;
  const on=!n||(t>>2)&1&&n<56;R(-15,-LEN+1,9,5,on?'#fff0a0':'#585848');if(!n){g.globalAlpha=.1;R(-20,-LEN+6,19,LEN-6,'#ffe880');g.globalAlpha=1}
  g.restore();R(x-6,FLOOR-3,12,4,'#40404c');
  if(n&&n<30&&(t>>2)&1){R(x-22,FLOOR-LEN-22,10,12,'#ffe040');R(x-18,FLOOR-LEN-20,2,5,'#101018');R(x-18,FLOOR-LEN-13,2,2,'#101018')}}
-function quake(){const b=boss;if(city()&&blk!==null&&t-blk<75&&state==='play')return 3;if(dropping()&&sag<LAND+20&&state==='play')return 3;if(wormDying()&&state==='play'){const n=b.dying;return n<60?3:n<DEATH.out?1.5:n>=DEATH.slam&&n<DEATH.slam+16?5:0}if(grave()&&b&&b.on&&state==='play'&&!b.dying&&b.hp>0&&(b.talk?b.w<45:b.arms&&b.arms.some(a=>a.hp>0&&a.n<60)))return 2.5;if(digging()&&trip<UNDER&&state==='play')return 3;if(hood()&&b&&b.on&&state==='play'&&(b.intro>SMASH.smash-16&&b.intro<=SMASH.smash||b.intro>SMASH.land-14&&b.intro<=SMASH.land))return 3;if(b&&b.on&&state==='play'){if((station()||road())&&(b.w>=140&&b.w<158||b.w>=261&&b.w<276))return 3;if(road()&&b.rise>30&&b.rise<95)return 4;if(city()&&b.w<40)return 3}if(grave()&&tremor&&state==='play'&&!(b&&b.on))return 3*Math.min(1,tremor/40);if(caving()&&state==='play')return climb.n>CINE-50?1+3*(CINE-climb.n)/50:climb.n%60<22?5:2.5;if(!grave()||!b||!b.on||b.gone||b.w===undefined||state!=='play')return 0;const w=b.w;
+function quake(){const b=boss;if(rescuing()&&state==='play'){const n=b.res,since=at=>n-at;
+ if(n<HELP.drop)return 1;if(n>=HELP.land&&n<HELP.land+34)return 7*(1-since(HELP.land)/34)+1;if(n>HELP.turn&&n<HELP.grown)return n%24<8?1:0;
+ if(n>=HELP.roar&&n<HELP.roar+60)return 3;if(n>=HELP.slam[0])for(let i=HELP.slam.length-1;i>=0;i--)if(n>=HELP.slam[i])return since(HELP.slam[i])<18?4+i*.6:1.5;return 0}
+ if(city()&&blk!==null&&t-blk<75&&state==='play')return 3;if(dropping()&&sag<LAND+20&&state==='play')return 3;if(wormDying()&&state==='play'){const n=b.dying;return n<60?3:n<DEATH.out?1.5:n>=DEATH.slam&&n<DEATH.slam+16?5:0}if(grave()&&b&&b.on&&state==='play'&&!b.dying&&b.hp>0&&(b.talk?b.w<45:b.arms&&b.arms.some(a=>a.hp>0&&a.n<60)))return 2.5;if(digging()&&trip<UNDER&&state==='play')return 3;if(hood()&&b&&b.on&&state==='play'&&(b.intro>SMASH.smash-16&&b.intro<=SMASH.smash||b.intro>SMASH.land-14&&b.intro<=SMASH.land))return 3;if(b&&b.on&&state==='play'){if((station()||road())&&(b.w>=140&&b.w<158||b.w>=261&&b.w<276))return 3;if(road()&&b.rise>30&&b.rise<95)return 4;if(city()&&b.w<40)return 3}if(grave()&&tremor&&state==='play'&&!(b&&b.on))return 3*Math.min(1,tremor/40);if(caving()&&state==='play')return climb.n>CINE-50?1+3*(CINE-climb.n)/50:climb.n%60<22?5:2.5;if(!grave()||!b||!b.on||b.gone||b.w===undefined||state!=='play')return 0;const w=b.w;
  if(b.dying)return 2;
  if(w>=70&&w<115)return 1+6*(1-(w-70)/45);
  if(w>=45&&w<70)return 1+(w-45)/25*2;
@@ -3688,7 +3700,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  if(S[1])S[1].keys=keys;
  o.p.forEach((a,i)=>{use(i);if(!p)p=newP(0);const mine=i===1,keep=mine&&o.st==='play'&&p.gen===a[12]&&!a[6]&&!caving()&&!cutscene();
   if(!keep)Object.assign(p,{x:a[0],y:a[1],vx:a[2],vy:0,dir:a[3],on:!!a[4],prone:!!a[5]});
-  Object.assign(p,{dead:a[6],pit:!!a[7],inv:a[8],gen:a[12],gun:a[13],lvl:a[14],rapid:!!a[15]});if(!mine)p.kick=a[16];
+  Object.assign(p,{dead:a[6],pit:!!a[7],inv:a[8],gen:a[12],gun:a[13],lvl:a[14],rapid:!!a[15]});if(!mine||o.b?.[18])p.kick=a[16];
   if(!mine){const m=a[9];Object.assign(K,{l:m&1,r:m>>1&1,u:m>>2&1,d:m>>3&1,b:m>>4&1})}lives=a[10];S[i].out=!!a[11]});use(0);
  state=o.st;[zone,trip]=o.zn||[0,0];[tremor,tremors]=o.tm||[0,0];SINK.length=0;SINK.push(...o.tm&&o.tm[2]||[]);cracks=o.tm&&o.tm[3]||[];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;topside=!!o.ts;if(crushed!==(o.cs|0)){crushed=o.cs|0;SURF=[]}scars=o.sc2||[];rigs=(o.rg||[]).map(([id,x,gone])=>({id,x,gone}));mounted=o.mt|0;riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
  foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,rider:a[8]===13,leap:a[8]===14,nade:a[8]===9,win:a[8]===10?'s':a[8]===11?'b':undefined,swat:a[8]===5||a[8]===6||a[8]===9,tough:a[8]===7,suit:a[8]===12,id:a[9],hp:a[8]===5?6:2,spit:(city()||lab())&&a[7]>0}));
