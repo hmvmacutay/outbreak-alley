@@ -2037,9 +2037,7 @@ function idTag(){const x=W/2-66,y=46,ink='#20202c',faint='#5c6272';g.globalAlpha
 function eulogy(me,two,who){const n=boss.dying,M=MOURN,say=(i,l)=>says(who(i),n>=M.tag&&n<M.tag+270?118:96,l,i?'#d83c48':'#3c6cd8'); // under the tag while it is up
  if(n>=M.end){g.globalAlpha=Math.min(.82,(n-M.end)/30);R(0,0,W,330,'#000');g.globalAlpha=1;if(n>M.end+30)txt(two?'...OR SO THEY THOUGHT.':'...OR SO HE THOUGHT.',96,15,'#f03838');return}
  if(n>=M.tag&&n<M.tag+270)idTag();
- if(n>200&&n<M.tag)say(me,['"WAIT... HE\'S WEARING','AN ID TAG."']);
- else if(n>M.tag+30&&n<M.tag+150)say(me,['"NO... NO, NO, NO.','JONES?!"']);
- else if(n>=M.tag+150&&n<M.tag+290)say(me,['"THAT WAS YOU? I JUST...','OH GOD. I KILLED YOU."']);
+ if(n>M.tag+30&&n<M.tag+280)say(me,['"HIS ID TAG FELL...','WAIT... JONES?','NO, NO, NO... GOD..."']);
  else if(two&&n>=M.tag+300&&n<M.tag+390)say(1,['"YOU KNEW HIM?"']);
  else if(n>=M.tag+(two?395:310)&&n<M.pick-20)say(me,two?['"HE WAS MY BUDDY."']:['"YOU WERE MY BEST','FRIEND, JONES..."']);
  else if(n>=M.pick+40&&n<M.pick+200)say(me,['"YOU CAME OUT HERE TO STOP','THEM, DIDN\'T YOU?"']);
