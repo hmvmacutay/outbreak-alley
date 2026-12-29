@@ -178,7 +178,7 @@ function reset(){use(0);S=[{keys,prevA}];if(duo)S.push({keys:remote,prevA:0,p:ne
  riding=false;S.forEach(q=>Object.assign(q,{score:0,bonus:20000}));owed=0;begin()}
 // set the chosen stage up and show its card
 const MH=()=>END-150;
-const BOSS_HP=[250,500,270,999,280,0,300,450]; // the worm only shows about half of its figure: 260 // the last Warden takes three times the punishment
+const BOSS_HP=[170,500,270,999,280,0,300,450]; // the worm only shows about half of its figure: 260 // the last Warden takes three times the punishment
 let topT=0,ci=0,hadLives=[],dropped=[]; // dropped: who went down the hole, first one first
 // picking something up: a bright two-note chime. it rides along with the effects so player two hears it too
 function chime(){beep(988,.09,988);setTimeout(()=>beep(1976,.22,1976),80)}
@@ -654,6 +654,7 @@ function step(){
   if(s.k==='H'){let best,bd=160;for(const e of [...foes,...birds,...drones,...(boss.on&&boss.hp>0?[{x:boss.x+20,y:boss.y+35}]:[])]){const m=Math.hypot(e.x+9-s.x,e.y+8-s.y);if(m<bd){bd=m;best=e}}
    if(best){s.vx+=(best.x+9-s.x)/bd*.7;s.vy+=(best.y+8-s.y)/bd*.7;const m=Math.hypot(s.vx,s.vy);s.vx*=4/m;s.vy*=4/m}}
   fly(s);
+  if(s.bad&&s.k==='g'&&!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;splat(s.x,FLOOR-3,10,['#60d830','#2c8c20','#a0f060','#185810']);continue}
   if(s.bad){each(()=>{if(!s.done&&touch(s.x-2,s.y-2,4,4,2)){s.done=1;hurt()}});continue}
   if(--s.life<=0){s.done=1;continue}
   const z=s.k==='F'?10:4,at=s.k==='L'?(x,y,w,h)=>along(s,(px,py)=>hit(px-4,py-4,8,8,x,y,w,h)):(x,y,w,h)=>hit(s.x-z/2,s.y-z/2,z,z,x,y,w,h);
@@ -684,10 +685,11 @@ function step(){
  else if(boss.on&&boss.hp>0&&(station()||road()||duct()||lab()))warden(boss);
  else if(bay()){}
  else if(boss.on&&boss.hp>0){const b=boss;if(b.flash)b.flash--;
-  b.x+=b.vx*(b.hp<b.max/2?2:1);if(b.x<cam+180)b.vx=.4;if(b.x>END-70)b.vx=-.4;
+  if(b.cool>WINDUP)b.x+=b.vx*(b.hp<b.max/2?2:1);if(b.x<cam+180)b.vx=.4;if(b.x>END-70)b.vx=-.4;
   if(--b.cool<=0){const live=[];each(()=>live.push(p));const q=live[(b.volley||0)%(live.length||1)]||p,dx=q.x-b.x,dy=q.y-b.y-25;
    b.volley=(b.volley||0)+1;const a=Math.atan2(dy,dx);
-   shots.push({x:b.x+12,y:b.y+39,vx:Math.cos(a)*2,vy:Math.sin(a)*2,bad:true});b.cool=b.hp<b.max/2?40:70;beep(150,.2,300,'sawtooth')}
+   shots.push({x:b.x+18,y:b.y+41,vx:Math.cos(a)*2,vy:Math.sin(a)*2,k:'g',bad:true});b.cool=b.hp<b.max/2?56:84;beep(150,.2,300,'sawtooth');beep(420,.18,60,'square')}
+  b.w=b.cool; // the other device reads this to show the wind-up
   each(()=>{if(touch(b.x+6,b.y+9,48,87))hurt()});
   }
  // the sewer stage ends once you are up on the road
@@ -1023,10 +1025,12 @@ function paintFallen(S,form){S.soft=true;const gy=108,m=form>0,flesh='#b08890',r
  if(m){for(let i=0;i<3;i++)S.poly([[174+i*9,gy-38],[176+i*9,gy-58-(i&1)*6],[183+i*9,gy-38]],bone)}
  for(const [x,y,r,d] of [[170,-30,14,5],[204,-30,10,3],[134,-18,11,4],[240,-22,7,3],[56,-12,8,2],[256,-12,10,3]])bleed(S,x,gy+y,r,d)}
 // W152 H168: what became of the gravekeeper, facing left, facing left
-function paintMutant(S,pose){S.soft=true;const cx=76,gy=166,b=pose?3:0,fl='#a84c58',dk='#6c2c3c',pale='#c8948c',coat='#4c4030',bone='#e0d4bc',
+// step 0..3 is the walk cycle; without it he stands and breathes
+function paintMutant(S,pose,step){S.soft=true;const walk=step!==undefined,ph=walk?step*Math.PI/2:0,swing=walk?Math.sin(ph)*9:0,cx=76,gy=166,b=walk?(step&1?0:5):pose?3:0,fl='#a84c58',dk='#6c2c3c',pale='#c8948c',coat='#4c4030',bone='#e0d4bc',
   boil=(x,y,r)=>{S.ell(x,y,r,r*.9,'#d06c78');S.ell(x-1,y-1,r*.45,r*.4,'#f0dc90')},vein=(x1,y1,x2,y2,x3,y3)=>{S.line(x1,y1,x2,y2,'#581838',1.4);S.line(x2,y2,x3,y3,'#581838',1.4)};
- S.cap(cx+24,gy-96+b,13,cx+54,gy-66,10,dk);S.cap(cx+54,gy-66,10,cx+52,gy-26,9,dk);wound(S,cx+53,gy-58,6,9,true);for(let i=0;i<3;i++)S.cap(cx+46+i*7,gy-22,3,cx+44+i*9,gy-4,.8,bone);bleed(S,cx+50,gy-24,8,4);
- for(const s of [-1,1]){const x=cx+s*24;S.cap(cx+s*14,gy-56,16,x+s*10,gy-34,11,s>0?dk:fl);S.cap(x+s*10,gy-34,11,x,gy-8,7,s>0?dk:fl);for(let i=-1;i<=1;i++)S.cap(x+i*7,gy-6,3.6,x+i*10-4,gy-2,1,bone);wound(S,x+s*9,gy-38,6,8,s<0);bleed(S,x,gy-10,9,0)}
+ S.cap(cx+24,gy-96+b,13,cx+54+swing/2,gy-66,10,dk);S.cap(cx+54+swing/2,gy-66,10,cx+52+swing,gy-26,9,dk);wound(S,cx+53+swing/2,gy-58,6,9,true);for(let i=0;i<3;i++)S.cap(cx+46+i*7+swing,gy-22,3,cx+44+i*9+swing,gy-4,.8,bone);bleed(S,cx+50+swing,gy-24,8,4);
+ for(const s of [-1,1]){const q=ph+(s>0?Math.PI:0),dx=walk?-Math.sin(q)*15:0,up=walk?Math.max(0,Math.cos(q))*15:0,x=cx+s*24+dx,kx=cx+s*34+dx/2,ky=gy-34-up*.6,fy=gy-up;
+  S.cap(cx+s*14,gy-56+b/2,16,kx,ky,11,s>0?dk:fl);S.cap(kx,ky,11,x,fy-8,7,s>0?dk:fl);for(let i=-1;i<=1;i++)S.cap(x+i*7,fy-6,3.6,x+i*10-4,fy-2,1,bone);wound(S,kx-s,ky-4,6,8,s<0);bleed(S,x,fy-10,9,0)}
  // a heaving mound of meat
  S.ell(cx+6,gy-88+b,40,38,fl);S.ell(cx-4,gy-100+b,30,26,'#bc6468');S.ell(cx+26,gy-72+b,18,20,dk);
  // bare spine and snapped bones bursting from the back
@@ -1052,8 +1056,9 @@ function paintMutant(S,pose){S.soft=true;const cx=76,gy=166,b=pose?3:0,fl='#a84c
  for(let i=0;i<8;i++){S.poly([[cx-39+i*4,gy-124+b],[cx-36+i*4,gy-124+b],[cx-37.5+i*4,gy-117+b+(i%3)*2]],bone);if(i!==3&&i!==4)S.poly([[cx-38+i*4,gy-108+b],[cx-35+i*4,gy-108+b],[cx-36.5+i*4,gy-116+b]],bone)}
  S.cap(cx-22,gy-112+b,2.6,cx-28,gy-86+b,2,'#d05868');bleed(S,cx-26,gy-103+b,13,7);bleed(S,cx-12,gy-132+b,8,3);
  // the clawing arm, skinned to the muscle
- S.cap(cx-26,gy-100+b,13,cx-54,gy-80+b,10,fl);S.cap(cx-54,gy-80+b,10,cx-60,gy-44+b,11,fl);for(let i=-1;i<=1;i++)S.line(cx-54+i*4,gy-78+b,cx-60+i*4,gy-46+b,i?'#d87880':'#6c0c1c',1.6);
- wound(S,cx-42,gy-88+b,9,7,true);boil(cx-54,gy-84+b,6);S.ell(cx-60,gy-38+b,13,11,'#bc5c64');for(let i=0;i<4;i++)S.cap(cx-70+i*7,gy-32+b,3.4,cx-76+i*7,gy-14+b,.8,bone);bleed(S,cx-64,gy-32+b,11,6);
+ const ax1=cx-52-swing*.5,ax2=cx-56-swing*.45;
+ S.cap(cx-26,gy-100+b,13,ax1,gy-80+b,10,fl);S.cap(ax1,gy-80+b,10,ax2,gy-44+b,11,fl);for(let i=-1;i<=1;i++)S.line(ax1+i*4,gy-78+b,ax2+i*4,gy-46+b,i?'#d87880':'#6c0c1c',1.6);
+ wound(S,cx-42,gy-88+b,9,7,true);boil(ax1,gy-84+b,6);S.ell(ax2,gy-38+b,13,11,'#bc5c64');for(let i=0;i<4;i++)S.cap(ax2-10+i*7,gy-32+b,3.4,ax2-16+i*7,gy-14+b,.8,bone);bleed(S,ax2-4,gy-32+b,11,6);
  // the shovel blade still lodged in him
  S.cap(cx+22,gy-116+b,2.4,cx+44,gy-142+b,2.4,'#6c4c30');S.poly([[cx+14,gy-118+b],[cx+22,gy-106+b],[cx+28,gy-114+b],[cx+22,gy-122+b]],'#8c8488');bleed(S,cx+20,gy-112+b,8,4)}
 // W128 H176: the dead pharaoh
@@ -1090,6 +1095,12 @@ function rocket(s,x,y){g.save();g.translate(x,y);g.rotate(Math.atan2(s.vy,s.vx))
  R(-5,-2,10,4,body);R(-5,-2,10,1,s.big?'#fff':'#a8b090');R(-5,1,10,1,dark);
  g.fillStyle=s.big?'#d4d8e4':'#c83830';g.beginPath();g.moveTo(5,-2);g.lineTo(8,0);g.lineTo(5,2);g.fill();
  if(s.big){R(3,-2,2.5,4,'#8838d8');R(3,-2,2.5,1,'#c890ff')}g.restore()}
+// a burning wad of bile: a boiling head, a ragged flame of a tail, drops shaken loose
+function goo(s,x,y){g.save();g.translate(x,y);g.rotate(Math.atan2(s.vy,s.vx));const w=(t>>2)&1;
+ for(let k=6;k>0;k--){const j=Math.sin(t*.7+k*1.9)*k*.6;disc(-k*3.8,j,5.6-k*.72,k>3?'#1c6414':'#34981c')}
+ disc(0,0,6+w,'#123c0c');disc(0,0,5+w,'#4cc020');disc(1,-1,3.4,'#b4ec30');disc(2,-1,1.8,'#f8ffc0');
+ for(let k=0;k<3;k++){const a=(t+k*9)%20;R(-6-a,(k-1)*5+a*.25,2,2,'#80e838')}
+ R(-2,-7-w,3,2,'#80e838');R(-5,5+w,3,2,'#34981c');g.restore()}
 function disc(x,y,r,col){for(let j=-r;j<r;j+=2){const w=Math.sqrt(Math.max(0,r*r-(j+1)*(j+1)));R(x-w,y+j,w*2,2,col)}}
 // scenery is painted once per stage and then only slid across the screen
 const LAY={};
@@ -1269,10 +1280,13 @@ function cemeteryWall(from,n){const top=FLOOR-58,gl=END-134,gr=END-6;
  tag(from+538,top+23,'THEY CAME BACK','#c81828',10,-.04);
  for(let k=0;k<90;k+=4)R(from+210+k,FLOOR+1+rnd(k,3),4+rnd(k,3),2,GORE[k%3])}
 // talk that starts when something is first seen, and carries on whether or not you keep walking
-let seenWall=null;
-function hoodTalk(cam){if(!hood()||state!=='play'){if(state!=='pause')seenWall=null;return}
+let seenWall=null,shrugged=null;
+const WINDUP=26;
+function hoodTalk(cam){if(!hood()||state!=='play'){if(state!=='pause')seenWall=shrugged=null;return}
  const two=S.length>1&&!S[1].out&&!S[0].out,who=i=>((i===cur?p:S[i].p)||p).x-cam+9,say=(i,lines)=>says(who(i),96,lines,i?'#d83c48':'#3c6cd8'),me=two||!S[0].out?0:1;
- if(boss.on){const n=boss.intro;if(!n||boss.dying)return;
+ if(boss.on){const n=boss.intro;if(boss.dying)return;
+  if(!n){if(boss.hp>boss.max*.55)shrugged=null;else{if(shrugged===null)shrugged=t;
+    if(t-shrugged<190)says(who(me),66,['"WHAT IS IT WITH THIS THING?!','THAT WAS A CLEAN HIT!"'],me?'#d83c48':'#3c6cd8')}return}
   if(n>SMASH.smash){if(n<SMASH.len-12)say(me,['"...WAIT. SOMETHING\'S','BEHIND THAT GATE."'])}
   else if(n>SMASH.leap-24)say(me,['"WHAT... WHAT IS','THAT THING?!"']);
   else if(two)say(1,['"IT\'S COMING STRAIGHT','AT US! MOVE!"']);
@@ -1565,7 +1579,8 @@ function draw(){
    for(let i=0;i<w;i+=3){if(Math.abs(i-w/2)>w/2*(.3+.7*k))continue;R(x+i,FLOOR-2+(i*7%5),3,2,'#14080c');if(!(i%9))R(x+i,FLOOR+(i*7%5),2,3+k*(4+i%7),'#14080c')}
    if((t>>2)&1)for(let i=4;i<w;i+=11)R(x+i,FLOOR-6-(t+i)%6,2,2,'#a89084')}
   if(under())for(const [px,y,w] of plats)catwalk(px-cm,y,w);
-  if(hood()){if(boss.on&&boss.intro>SMASH.smash)blit('mutant'+((t>>3)&1),152,168,s=>paintMutant(s,(t>>3)&1),boss.x-cm+30+(boss.intro%30>22?(t&2)-1:0),boss.y+97,false,false);gate(cm)}if(grave())precinct(cm);if(station())cell(cm);if(bay())hatch(cm);
+  if(hood()){if(boss.on&&boss.intro>SMASH.smash){const k=t&3;art('mutantw'+k,152,168,s=>paintMutant(s,0,k),false,false)} // one walk frame per tick, ahead of need
+    if(boss.on&&boss.intro>SMASH.smash)blit('mutant'+((t>>3)&1),152,168,s=>paintMutant(s,(t>>3)&1),boss.x-cm+30+(boss.intro%30>22?(t&2)-1:0),boss.y+97,false,false);gate(cm)}if(grave())precinct(cm);if(station())cell(cm);if(bay())hatch(cm);
   if(ride())for(const x of BARS)if(x-cm>-20&&x-cm<W+4)barrier(x-cm);
   if(city())LAMPS.forEach((x,i)=>{if(x-cm>-20&&x-cm<W+80)(x<CAVE?pipeTrap:streetlight)(x-cm,lamps[i]||0)});
   for(const i of items){if(i.age>ITEM_WARN&&(i.age>>(i.age>ITEM_LIFE-60?2:3))&1)continue;g.save();g.beginPath();g.rect(0,-HIGH,W,FLOOR+37+HIGH);g.clip();if(i.x2)R(i.x-cm-2,i.y-2,PICK+4,PICK+4,(t>>3)&1?'#ffe060':'#fff');if(i.k==='C'){g.save();g.translate(i.x-cm+8.5,i.y+8.5);g.scale(1.2,1.2);carbine(-7,-7);g.restore()}else crate(i.x-cm,i.y,i.k,PICK);g.restore()}
@@ -1590,7 +1605,15 @@ function draw(){
    else if(bay()){}
    else if(station()||road()||duct()||lab()){if(!(station()&&b.intro>BURST))drawWarden(b,cm);if(!b.rise&&!b.dying&&!b.intro)bar()}
    else if(grave()){if(!(b.intro>FOUND.burst)){drawWorm(b,cm);eruption(b,cm)}if(!b.intro)bar()}
-   else if(!(b.intro>SMASH.smash)){const fl=!!(b.flash||(b.dying&&(t>>2)&1)),jx=b.dying?(t%3-1)*2:0,pose=(t>>4)&1;blit('mutant'+pose,152,168,s=>paintMutant(s,pose),b.x-cm+30+jx+(b.intro>SMASH.leap&&b.intro<SMASH.leap+34?(t>>2&1)*4-2:0),b.y+97,false,fl);if(!b.intro)bar()}}
+   else if(!(b.intro>SMASH.smash)){const fl=!!(b.flash||(b.dying&&(t>>2)&1)),jx=b.dying?(t%3-1)*2:0,pose=(t>>4)&1;
+    const mx=b.x-cm+30+jx+(b.intro>SMASH.leap&&b.intro<SMASH.leap+34?(t>>2&1)*4-2:0),my=b.y+97,calm=!b.intro&&!b.dying,
+     wind=calm&&b.w>0&&b.w<=WINDUP?1-b.w/WINDUP:0,fired=calm&&b.w>(b.hp<b.max/2?56:84)-10,walking=calm&&!wind&&!fired,step=(Math.floor(-b.x/5)%4+4)%4;
+    // rear back to gather it, then snap forward to let go
+    g.save();g.translate(mx,my);g.rotate(wind*.13-(fired?.1:0));g.translate(-mx,-my);
+    if(walking)blit('mutantw'+step,152,168,s=>paintMutant(s,0,step),mx,my,false,fl);else blit('mutant'+pose,152,168,s=>paintMutant(s,pose),mx,my,false,fl);
+    if(wind){const x=mx-11,y=my-56,r=2+wind*5;disc(x,y,r+1,'#123c0c');disc(x,y,r,'#4cc020');disc(x-1,y-1,r*.55,'#d0f848');for(let k=0;k<3;k++)R(x-4+k*3,y+r+(t+k*7)%12,2,3,'#60d830')}
+    if(fired)for(let k=0;k<6;k++)R(mx-16-rnd(k+t,12),my-64+rnd(k*7+t,18),3,3,k&1?'#a0f060':'#4cc020');
+    g.restore();if(!b.intro)bar()}}
   if(station()&&(!boss.on||boss.intro>BURST))drawOfficer(cm);
   for(const v of birds){const bat=sewer(),pose=(v.age>>3)&1;const key=(bat?'bat':'crow')+pose,draw=s=>paintBird(s,pose,bat),x=v.x-cm+10,y=v.y+13;
    // a pale rim and a slightly bigger body, so they stand out against the dusk
@@ -1616,6 +1639,7 @@ function draw(){
     R(x-w/2-1,y-w/2,w+2,w,'#ffd0d8')}
    else if(s.k==='F')fireball(s,x,y);
    else if(s.k==='H'&&!s.bad)rocket(s,x,y);
+   else if(s.k==='g')goo(s,x,y);
    else if(s.k==='r'){R(x-6,y-6,12,12,'#0c080a');R(x-5,y-5,10,10,'#6c6068');R(x-5,y-5,10,3,'#a89ca0');if((t>>2)&1){R(x-1,y+10,2,7,'#ffe040');R(x-1,y+19,2,2,'#ffe040')}}
    else bullet(x,y,s.big?4:2.6,s.bad?(station()||ride()||road()?'#ff7020':'#60e030'):s.k==='S'?'#f02830':'#eaa480')}
   for(const k of gore)R(k.x-cm,k.y-(k.y<FLOOR?0:1),k.y<FLOOR?k.s:k.s+2,k.y<FLOOR?k.s:2,k.c);
