@@ -4065,9 +4065,8 @@ function draw(){
   g.setTransform(2,0,0,2,0,0);g.translate(0,-Math.round(vy));
  layout();
  const amp=quake();let sx=Math.round(Math.sin(t*2.7)*amp),sy=Math.round(Math.cos(t*3.9)*amp);
- if(state==='play'||state==='exit'){if(jolt){sx+=Math.round(Math.sin(t*4.1)*jolt*.8);sy+=Math.round(Math.cos(t*5.3)*jolt*.8);jolt=Math.max(0,jolt-.4)}
-  if(recoil){const[ax,ay]=aimVec();if(recoil>1){sx-=Math.round(ax*1.5);sy-=Math.round(ay*1.5)}recoil--}}
- else jolt=recoil=0;
+ if(state==='play'||state==='exit'){if(jolt){sx+=Math.round(Math.sin(t*4.1)*jolt*.8);sy+=Math.round(Math.cos(t*5.3)*jolt*.8);jolt=Math.max(0,jolt-.4)}}
+ else jolt=0;
  if(sx||sy){R(0,vy-8,W,VH+16,'#000');g.translate(sx,sy)}
   g.imageSmoothingEnabled=false;
  const near=closeUp(cm);if(near){g.translate(0,FLOOR+(near.z-1)*24);g.scale(near.z,near.z);g.translate(-near.left,-FLOOR)}
@@ -4569,8 +4568,8 @@ let padNote='',hadPad=false;
 function plugged(has){if(has===hadPad)return;hadPad=has;document.body.classList.toggle('gp',has);
  if(!has&&state==='play'&&!role)go('pause')}
 // ---- vibration: the controller if one is in use, otherwise the phone. quietly does nothing where neither can ----
-let bang=0,shot=0,bangAt=0,wasDying=0,recoil=0,jolt=0;
-// iPad Safari cannot buzz, so the screen takes the hit as well: a nudge per shot, a shake and a thud for a boss
+let bang=0,shot=0,bangAt=0,wasDying=0,jolt=0;
+// iPad Safari cannot buzz, so for a boss the screen shakes and thuds as well
 function thud(){if(!ac)return;const n=ac.currentTime,d=.45,o=ac.createOscillator(),v=ac.createGain();
  o.type='triangle';o.frequency.setValueAtTime(150,n);o.frequency.exponentialRampToValueAtTime(38,n+d);
  v.gain.setValueAtTime(.35,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
@@ -4583,8 +4582,7 @@ function feel(){const booms=bang,fired=shot,now=performance.now();bang=shot=0;
   slam=grave()&&wasDying<DEATH.slam&&dying>=DEATH.slam; // the worm does not burst, it comes down
  wasDying=dying;
  if(dying&&(booms||slam)){if(now>=bangAt){buzz(220,1,.7);thud();jolt=7;bangAt=now+250}}
- else if(fired&&now>=bangAt)buzz(25,.15,.5);
- if(fired)recoil=3}
+ else if(fired&&now>=bangAt)buzz(25,.15,.5);}
 function pollPad(){let list=[],blocked=false;try{list=[...(navigator.getGamepads?.()||[])]}catch(e){blocked=true}
  padNote=!navigator.getGamepads?'No controller support in this browser':blocked||document.featurePolicy?.allowsFeature('gamepad')===false?'Controllers are blocked in this viewer':list.some(q=>q)?'Controller connected':'Controller? Press any button on it';
  const has=list.some(q=>q&&q.connected!==false),fresh=has&&!hadPad;plugged(has);
