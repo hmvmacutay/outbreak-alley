@@ -2480,8 +2480,8 @@ let pleaded=null;
 function pleadTalk(cam){const b=boss;if(!station()||!b||!b.on||state!=='play'||b.intro){if(state!=='pause')pleaded=null;return}
  const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
  if(b.dying){const n=b.dying-AFTER.talk,i=Math.floor(n/AFTER.beat);
-  const lines=two?[[0,['"HE\'S OUT COLD."']],[1,['"HE WAS ONLY TRYING','TO DO HIS JOB..."']],[0,['"THE EXIT\'S BURIED.','WHERE DO WE GO NOW?"']],[1,['"THAT MANHOLE. IT MIGHT','BE OUR ONLY WAY OUT."']],[0,['"THEN HELP ME OPEN IT."']]]
-   :[[me,['"HE\'S OUT COLD..."']],[me,['"HE WAS ONLY TRYING','TO DO HIS JOB."']],[me,['"THE EXIT\'S BURIED.','WHERE DO I GO NOW...?"']],[me,['"THAT MANHOLE.','IT\'S THE ONLY WAY OUT."']]];
+  const lines=two?[[0,['"HE\'S OUT COLD."']],[1,['"HE WAS ONLY TRYING','TO DO HIS JOB..."']],[0,['"THE EXIT\'S BURIED.','WHERE DO WE GO NOW?"']],[1,['"THAT MANHOLE... IT MIGHT','BE OUR ONLY WAY OUT..."']],[0,['"THEN HELP ME OPEN IT."']]]
+   :[[me,['"HE\'S OUT COLD..."']],[me,['"HE WAS ONLY TRYING','TO DO HIS JOB."']],[me,['"THE EXIT\'S BURIED.','WHERE DO I GO NOW...?"']],[me,['"THAT MANHOLE... IT MIGHT','BE THE ONLY WAY OUT..."']]];
   if(n>=0&&n%AFTER.beat<AFTER.beat-12&&lines[i])say(...lines[i]);return}
  if(b.w>0&&b.w<70&&!(berserk!==null&&t-berserk<200))says(b.x-cam+24,88,['"MUST KILL...','BAD GUYS..."'],'#a82030');
  if(pleaded===null)pleaded=t;const n=berserk!==null?-1:t-pleaded;
