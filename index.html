@@ -1079,7 +1079,7 @@ function springing(f){const q=nearest(f.x);f.st=f.st|0;
  f.charge=f.st}
 // the hound's last run. frames count up from the killing shot: it limps after you, drops, and takes the bikes with it.
 // they slide into a parked car and blow, and you walk the rest of the way to the hangar
-const WR={down:190,skid:230,bail:266,hit:320,talk:345,end:two=>two?560:470},crashing=()=>ride()&&!!boss&&boss.dying>0;
+const WR={down:190,skid:230,bail:266,hit:320,talk:345,end:two=>575},crashing=()=>ride()&&!!boss&&boss.dying>0;
 const slow=n=>Math.max(0,n-WR.skid),BRAKE=WR.hit-WR.skid,travel=n=>{const m=Math.min(BRAKE,slow(n));return RS*(Math.min(n,WR.skid)+m-m*m/(2*BRAKE))};
 const pace=()=>crashing()?travel(boss.dying)-travel(boss.dying-1):RS,CARX=256,SLOT=(i,n=999)=>(n<WR.skid?196:128)-i*46;
 function crashStart(){const b=boss,q=foes.find(f=>f.hound);
