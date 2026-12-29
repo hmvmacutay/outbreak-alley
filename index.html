@@ -277,7 +277,7 @@ function nextStage(){use(0);const k={tally:tally(),owed,n:stage+1,left:tries};S[
  begin()}
 function end(s){go(s);t=0;sel=tries>0?0:1;if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}
 // ---- stage 3: the carbine wakes up. weapon chips are stashed in crates around the police station ----
-const BRIEF=430,CRATE_AT=[[196,FLOOR,'S'],[510,155],[1496,118],[1900,FLOOR],[2430,150],[3040,FLOOR]];
+const BRIEF=480,CRATE_AT=[[196,FLOOR,'S'],[510,155],[1496,118],[1900,FLOOR],[2430,150],[3040,FLOOR]];
 let scan=0,briefed=false,crates=[];
 const briefing=()=>scan>0&&station();
 const pickGun=()=>Math.random()<NUKE?'X':'SMLFH'[Math.random()*5|0];
@@ -285,8 +285,8 @@ function stock(){crates=station()?CRATE_AT.map(([x,y,k])=>({x,y,k,open:false})):
 function crack_(c){if(c.open)return;c.open=true;const k=c.k||pickGun();boom(c.x+12,c.y-12);
  items.push({x:c.x+4,y:c.y-PICK-6,vy:-3.4,k,x2:k!=='M'&&k!=='X'&&Math.random()<.25});beep(160,.18,50,'square');beep(900,.2,1800,'triangle')}
 function brief(){if(!scan)return;const n=++scan;
- if(n===20||n===34){beep(1760,.08,1760);flash=2}
- if(n===48)beep(440,.5,1320,'triangle');if(n===110||n===128)beep(1568,.07,1568);
+ if(n===20||n===31||n===52||n===86){beep(n&1?2400:180,.09,n&1?200:2000,'sawtooth');flash=2}
+ if(n===130)beep(440,.5,1320,'triangle');if(n===192||n===210)beep(1568,.07,1568);
  if(n>=BRIEF){scan=0;briefed=true}}
 function armoury(x,y){const X=Math.round(x),Y=Math.round(y)-22;
  R(X,Y,24,22,'#0c0a10');R(X+1,Y+1,22,20,'#4c5c38');R(X+1,Y+1,22,3,'#7c9058');R(X+1,Y+18,22,3,'#343f26');
@@ -327,16 +327,21 @@ function upgrades(cm){if(!station()&&!city()&&!road()&&!under()){worn.length=0;r
   holoWords(x,y+30,w.gun==='M'?'RAPID FIRE':GUNS[w.gun].name+(p.lvl>1?' LV2':''))},true)}
 function briefScene(cm){if(!briefing()||state!=='play')return;const n=scan,two=S.length>1&&!S[0].out&&!S[1].out;
  each(()=>{if(p.dead)return;const gx=p.x-cm+9+p.dir*13,gy=p.y+15;
-  if(n>12&&n<120){const r=3+(t&3)+(n<48?3:0);disc(gx,gy,2,'#fff');R(gx-r,gy,r*2,1,'#90f4ff');R(gx,gy-r,1,r*2,'#90f4ff')}},true);
+  if(n>12&&n<190){const r=3+(t&3)+(n<130?3:0);disc(gx,gy,2,'#fff');R(gx-r,gy,r*2,1,'#90f4ff');R(gx,gy-r,1,r*2,'#90f4ff')}
+  // a broken screen stutters out of the gun before it settles
+  if(n>18&&n<128&&[1,1,0,1,0,0,1,1,1,0,1,0][(n>>2)%12]){const hx=Math.max(30,Math.min(W-30,p.x-cm+9+((n>>2)%3-1)*3)),hy=p.y-30;holo(hx,hy,54,26);
+   for(let r=0;r<3;r++)for(let c=0;c<9;c++)if((c*7+r*5+(n>>2)*3)%5>1)R(hx-22+c*5+((r+(n>>3))&1),hy+5+r*7,2+(c+r)%3,3,'#c8fcff')}},true);
  const who=S[0].out?1:0,q=(who===cur?p:S[who].p)||p,x=Math.max(62,Math.min(W-62,q.x-cm+40)),y=38;
- if(n>48){const k=Math.min(1,(n-48)/14);g.globalAlpha=.25*k;const gx=q.x-cm+9+q.dir*13;for(let i=0;i<=10;i++)R(gx+(x-gx)*i/10-i*2,q.y+15+(y+42-q.y-15)*i/10,i*4+2,2,'#90f4ff');g.globalAlpha=1;
+ if(n>130){const k=Math.min(1,(n-130)/14);g.globalAlpha=.25*k;const gx=q.x-cm+9+q.dir*13;for(let i=0;i<=10;i++)R(gx+(x-gx)*i/10-i*2,q.y+15+(y+42-q.y-15)*i/10,i*4+2,2,'#90f4ff');g.globalAlpha=1;
   holo(x,y,118*k,42);if(k===1){holoWords(x,y+15,'WEAPON UPGRADE');holoWords(x,y+27,'NEARBY','#fff06c',11);for(let i=0;i<4;i++)if(i<((t>>3)&3)+1)R(x+38+i*4,y+27-i*3,3,4+i*3,'#fff06c');holoWords(x-42,y+28,'>>>','#90f4ff',8)}}
  // and player two's can finally be read
- if(two&&n>150){const o=(cur===1?p:S[1].p)||p,ox=Math.max(40,Math.min(W-40,o.x-cm+9)),oy=104;holo(ox,oy,72,26);holoWords(ox,oy+11,'USER 2');holoWords(ox,oy+21,'REGISTERED','#fff06c')}
- const say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,two&&n>150?139:100,l,i?'#d83c48':'#3c6cd8');
- if(n>120&&n<220)say(who,['"WAIT... JONES\' GUN','IS TALKING?"']);
- else if(n>=220&&n<320)two?say(1,['"SO THAT\'S WHAT THE SPARE','WAS TRYING TO SAY!"']):say(who,['"WHAT KIND OF GUN','WAS HE CARRYING?"']);
- else if(n>=320)say(who,two?['"WHAT DID HE KNOW?','LET\'S FIND OUT."']:['"ONLY ONE WAY','TO FIND OUT."'])}
+ if(two&&n>200){const o=(cur===1?p:S[1].p)||p,ox=Math.max(40,Math.min(W-40,o.x-cm+9)),oy=86;holo(ox,oy,72,26);holoWords(ox,oy+11,'USER 2');holoWords(ox,oy+21,'REGISTERED','#fff06c')}
+ const say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,two&&n>130?118:100,l,i?'#d83c48':'#3c6cd8');
+ if(n>32&&n<84)say(who,['"WHOA! MY GUN\'S','FLICKERING!"']);
+ else if(two&&n>=88&&n<140)say(1,['"MINE TOO?!"']);
+ else if(n>=150&&n<250)say(who,['"WAIT... JONES\' GUN','IS TALKING?"']);
+ else if(n>=255&&n<365)two?say(1,['"THE SPARE TOO!','WHY DID HE HAVE TWO?"']):say(who,['"WHAT KIND OF GUN','WAS HE CARRYING?"']);
+ else if(n>=370)say(who,two?['"WHAT DID HE KNOW?','LET\'S FIND OUT."']:['"ONLY ONE WAY','TO FIND OUT."'])}
 // ---- who judges what. online, player two's own device says when they are hit and what their shots hit ----
 let haz=[],hazSeen=new Set(),nid=0;
 const guestLink=()=>role==='host'&&!!mate,idOf=e=>e.id||(e.id=++nid);
@@ -578,7 +583,7 @@ function precinct(cm){const x=Math.round(END-166-cm),top=FLOOR-140;if(x>W)return
 const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||mourning()||digging()||wormDying()||briefing();
 // the gravekeeper does not blow apart. he was somebody. frames count up from the last shot
 const mourning=()=>hood()&&!!boss&&boss.on&&boss.dying>0,// with two of you it runs longer: player two has to find the spare
-  pair=()=>S.length>1&&!S[0].out&&!S[1].out,SPARE=300,MOURN={fall:60,drop:96,walk:110,tag:330,pick:900,get end(){return pair()?1440+SPARE:1440},get done(){return this.end+160}};
+  pair=()=>S.length>1&&!S[0].out&&!S[1].out,SPARE=240,MOURN={fall:60,drop:96,walk:110,tag:330,pick:900,get end(){return pair()?1440+SPARE:1440},get done(){return this.end+160}};
 function breakOut(b){const n=--b.intro,x=OFFICER();b.y=FLOOR-96;b.w=0;
  if(n===TURN){beep(90,.5,40,'sawtooth')}
  if(n<TURN&&n>BURST&&n%30===0){flash=2;beep(60+(TURN-n),.25,40,'square');splat(x+(n%60?8:-8),FLOOR-24-(TURN-n)/5,8)}
@@ -972,11 +977,8 @@ function eulogy(me,two,who){const n=boss.dying,M=MOURN,say=(i,l)=>says(who(i),n>
  else if(n>=M.pick+40&&n<M.pick+200)say(me,['"YOU CAME OUT HERE TO STOP','THEM, DIDN\'T YOU?"']);
  else if(n>=M.pick+210&&n<M.pick+380)two?say(1,['"GOOD THING YOU GOT HIS GUN.','NOW IT\'S YOUR TURN TO FINISH','WHAT HE STARTED."']):say(me,['"GOOD THING I GOT YOUR GUN.','NOW IT\'S MY TURN TO FINISH','WHAT YOU STARTED."']);
  else if(two&&n>=M.pick+300+85&&n<M.pick+454)say(1,['"THERE\'S ANOTHER ONE.','IT FELL FROM HIS PACK."']);
- else if(two&&n>=M.pick+540&&n<M.pick+690)say(1,['"IT WAS WAITING FOR SOMEONE...','HOW DID HE KNOW THERE\'D','BE TWO OF US?"']);
- else if(n>=M.pick+(two?700:390)&&n<M.end)say(me,two?['"WE\'LL FINISH IT, JONES.','WE PROMISE."']:['"I\'LL FINISH IT, JONES.','I PROMISE."']);
- // the spare's screen stirs, too broken to read
- if(two&&n>=M.pick+456&&n<M.pick+534&&[1,1,0,1,0,0,1,1,1,0,1,0][(n>>2)%12]){const q=who(1),y=104;holo(q,y,54,26);
-  for(let r=0;r<3;r++)for(let c=0;c<9;c++)if((c*7+r*5+(n>>2)*3)%5>1)R(q-22+c*5+((r+(n>>3))&1),y+5+r*7,2+(c+r)%3,3,'#c8fcff')}}
+ else if(two&&n>=M.pick+485&&n<M.pick+640)say(1,['"A SPARE... HOW DID HE KNOW','THERE\'D BE TWO OF US?"']);
+ else if(n>=M.pick+(two?650:390)&&n<M.end)say(me,two?['"WE\'LL FINISH IT, JONES.','WE PROMISE."']:['"I\'LL FINISH IT, JONES.','I PROMISE."']);}
 function R(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
 // ---- sprite studio: every model is painted once at double resolution, with light from the upper left ----
 const PAINT=new Map(),TONE=new Map(),EDGE='#0b080e';
