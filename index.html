@@ -539,7 +539,7 @@ function gunArt(x,y,k){const c='#90f4ff',d='#40b0c8';
  else{R(x+7,y,12,3,c)}}
 // a panel over your head each time the gun takes on something new
 const worn=[];
-function upgrades(cm){if(!station()&&!city()&&!road()&&!under()){worn.length=0;return}
+function upgrades(cm){if(ride()||!station()&&!city()&&!road()&&!under()){worn.length=0;return}
  each(n=>{const key=p.gun+(p.lvl||1)+(p.rapid?'r':''),w=worn[n]||(worn[n]={key,at:-999});if(state!=='play'){w.key=key;w.at=-999;return}
   if(w.key!==key){const was=w.key;w.key=key;w.gun=p.rapid&&!was.endsWith('r')?'M':p.gun;w.at=p.gun==='N'&&!p.rapid?-999:t}
   const age=t-w.at;if(age<0||age>100||p.dead||briefing()||city()&&modAt!==null&&t-modAt<110)return;
