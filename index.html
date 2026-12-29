@@ -1212,6 +1212,13 @@ function shrub(x,kind,i){const c=GREENS[rnd(i,2)];
  else if(kind===1){R(x-1,FLOOR-13,28,13,'#0c140c');R(x,FLOOR-12,26,12,c[0]);R(x,FLOOR-12,26,3,c[1]);for(let k=0;k<22;k+=5)R(x+2+k,FLOOR-9+rnd(k+i,5),2,2,c[2])}
  else if(kind===2){leaves(x,FLOOR-7,7,c);for(let k=0;k<7;k++)R(x-6+rnd(k+i,12),FLOOR-13+rnd(k*5+i,10),2,2,['#d86080','#f0c040','#e8e0f0'][i%3])}
  else{for(let k=-6;k<=6;k+=2){const h=5+rnd(k+i,8);R(x+k,FLOOR-h,1,h,c[1]);R(x+k+(k<0?-1:1),FLOOR-h-1,1,2,c[2])}}}
+// a thick bed along the front of each house, leaving the way to the door open
+function foundation(x,w,i){const a=x+w/2-10,b=x+w/2+10,clear=(l,r)=>r<a||l>b;
+ // back row: tall bushes, up to the window sills
+ for(let px=x+2,k=0;px<x+w;px+=10,k++){const r=8+rnd(k+i,3);if(!clear(px-r,px+r))continue;leaves(px,FLOOR-10-rnd(i*3+k,4),r,GREENS[rnd(i+(k>>1),2)])}
+ // hedges, flowers and grass in front of them
+ for(let px=x-4,k=0;px<x+w;px+=12,k++){const n=rnd(i*5+k,4);if(n===0){if(clear(px,px+27))shrub(px,1,i+k)}else if(clear(px-7,px+9))shrub(px,n===1?2:3,i+k)}
+ for(let px=x+5,k=0;px<x+w;px+=14,k++){if(clear(px-6,px+6))leaves(px,FLOOR-3,4+rnd(k+i*2,3),GREENS[rnd(k+i+1,2)])}}
 // ---- cars in the drives, seen end on. rear: nosed in toward the house. otherwise facing the street
 function parked(x,rear,i){const c=['#8c3438','#345474','#8c7434','#4c5c48','#6c6c7c','#604470'][rnd(i,6)],o='#0a080c',y=FLOOR-30,hi='#c8c0d0';
  R(x+1,FLOOR-9,7,9,o);R(x+32,FLOOR-9,7,9,o);
@@ -1264,7 +1271,7 @@ function hoodBack(cm){
   for(let i=0,x=18;x<GROVE()-190;i++){
    const w=bungalow(x,i);
    // planting under the front windows, clear of the door
-   shrub(x+8,rnd(i,3),i);shrub(x+w-32,rnd(i+2,3),i+1);
+   foundation(x,w,i);
    if(i%4===3){for(let k=-8;k<w+8;k+=7){if(k>w/2-16&&k<w/2+12)continue;R(x+k,FLOOR-11,3,11,'#a8a0a8');R(x+k,FLOOR-8,7,2,'#787080')}}
    // the drive beside the house, with or without a roof over it
    const dx=x+w+14;R(dx-3,FLOOR,46,5,'#6c6874');
