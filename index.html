@@ -674,7 +674,9 @@ function thrown(x,y){wrecks.push({x,y,at:t,man:1});beep(75,.3,45,'square')}
 function runOver(f){f.hp=0;splat(f.x+9,f.y+14,20);thrown(f.x+9,f.y+16);fx.push([++fxId,4,f.x+9|0,f.y+16|0]);award(cur,worth(f))}
 function bikeDown(x,y){wrecks.push({x,y,at:t});boom(x-9,y+4);beep(60,.5,25,'sawtooth')}
 function hitBird(v,who){v.done=1;splat(v.x+10,v.y+6,12);award(who,400);beep(500,.1,100)}
-function hitDrone(q){q.done=1;boom(q.x+14,q.y+11);let k=pickGun();
+function hitDrone(q){q.done=1;boom(q.x+14,q.y+11);
+ if(laserDue()){for(let i=0;i<S.filter(o=>!o.out).length;i++)items.push({x:q.x+6+i*28,y:q.y,vy:-2,k:'L',keep:true});beep(800,.2,200);return}
+ let k=pickGun();
  // in the swarm the first drone brought down carries homing, one chip for each gun, and the next the super bomb
  if(bay()&&boss.on){if(!homeGiven){homeGiven=true;k='H';if(S.filter(o=>!o.out).length>1)items.push({x:q.x+34,y:q.y,vy:-2,k})}else if(!bombGiven){bombGiven=true;k='X'}}items.push({x:q.x+6,y:q.y,vy:-2,k,x2:k!=='M'&&k!=='X'&&Math.random()<.25});beep(800,.2,200)}
 // the second mutation's heart. a shot has to come from in front of him and at chest height, so jump or aim up at it
@@ -683,15 +685,17 @@ const atHeart=s=>(city()||road()||(duct()||lab())&&eyesOpen())&&!!boss&&s.vx*(bo
 // the one thing made to end it. healAt is the frame he started healing
 let healAt=null;
 const SUPPLY=30*60;let supplyN=0;
-function supply(){if(!lab()||cutscene()||boss.on&&(boss.hp<=0||boss.dying)||boss.gone)return;
+// once the countermeasure is out, a drone brings more laser every 30s until he is dead
+const laserDue=()=>lab()&&healAt!==null&&t-healAt>=HEAL.drop&&boss.on&&boss.hp>0&&!boss.dying&&!boss.gone;
+function supply(){if(!laserDue()||cutscene())return;
  if(++supplyN>=SUPPLY){supplyN=0;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0});beep(700,.12,1000,'square')}}
-const HEAL={up:150,drop:240,max:400},healing=()=>lab()&&healAt!==null&&t-healAt<HEAL.drop;
+const HEAL={up:150,drop:240,max:450},healing=()=>lab()&&healAt!==null&&t-healAt<HEAL.drop;
 function healStep(){if(!lab()||state!=='play'||healAt===null||!boss.on||boss.hp<=0)return;const n=t-healAt,b=boss;
  if(n<=HEAL.up){b.hp=Math.min(b.max,BOSS_HP[7]/2+n*(b.max-BOSS_HP[7]/2)/HEAL.up);if(n%8===0){splat(b.x+4+Math.random()*44,b.y+10+Math.random()*70,9,['#60d830','#2c8c20','#a0f060','#185810']);beep(120+n*3,.14,300+n*4,'sawtooth')}}
  if(n===HEAL.up){flash=8;beep(880,.6,440,'square')}
  if(n>HEAL.up&&n<HEAL.drop&&n%24===0)beep(520,.35,880,'square');
- // one chip for whoever is without, and another lot if it is lost along with them
- if(n>=HEAL.drop&&(n-HEAL.drop)%150===0){let bare=0;each(()=>{if(p.gun!=='L')bare++});bare-=items.filter(i=>i.k==='L').length;
+ // the first chip for each gun comes with the alarm, the rest by drone
+ if(n===HEAL.drop){let bare=0;each(()=>{if(p.gun!=='L')bare++});bare-=items.filter(i=>i.k==='L').length;
   for(let i=0;i<bare;i++){items.push({x:cam+146+i*44,y:34,vy:.5,k:'L',keep:true});beep(900,.3,1800,'triangle')}}}
 function healTalk(cm){if(!lab()||state!=='play'||healAt===null||!boss.on||boss.hp<=0)return;const n=t-healAt,x=(cur?S[0].p:p).x-cm+9,two=S.length>1;
  if(n>30&&n<HEAL.up-10)says(x,96,['"HE\'S HEALING?!','NOTHING STICKS!"'],'#3c6cd8');
@@ -1847,7 +1851,9 @@ function step(){
  foes=foes.filter(f=>f.hp>0&&(f.hound||f.x>cam-40&&f.x<cam+W+44));birds=birds.filter(v=>!v.done&&v.x>cam-30&&v.x<cam+W+34);
  items=items.filter(i=>{if(i.k!=='C'&&(i.x<cam-16||i.y>FLOOR+40))return false;
   // power-ups don't wait around; the carbine does, since the stage needs it
-  if(i.k!=='C'&&!i.keep&&i.vy===undefined&&(i.age=(i.age||0)+1)>=ITEM_LIFE)return false;let who=-1;each(n=>{if(who<0&&hit(p.x,p.y,18,33,i.x,i.y,PICK,PICK))who=n});if(who<0)return true;use(who);if(i.k!=='1'&&i.k!=='C'&&station()&&chips<NOSTALGIA){chips=Math.max(chips,++grabbed[who]);if(chips===NOSTALGIA)chipBy=who}if(i.k==='1'){lives++;}else if(i.k==='C'){for(let n=0;n<S.length;n++){const q=n===cur?p:S[n].p;q.gun='N'}}else if(i.k==='X')nuke();else{if(i.k==='M')p.rapid=true;else{if(i.k!==p.gun)p.rapid=false;p.lvl=i.x2||p.gun===i.k?2:1;p.gun=i.k;if(p.lvl>1&&first2===null)first2=who}}award(who,400);powerUp();use(0);return false});
+  if(i.k!=='C'&&!i.keep&&i.vy===undefined&&(i.age=(i.age||0)+1)>=ITEM_LIFE)return false;let who=-1,short=false;if(i.k==='L')each(()=>{if(!p.dead&&p.gun!=='L')short=true});
+  // nobody takes a second laser while their partner has none
+  each(n=>{if(who<0&&!(short&&p.gun==='L')&&hit(p.x,p.y,18,33,i.x,i.y,PICK,PICK))who=n});if(who<0)return true;use(who);if(i.k!=='1'&&i.k!=='C'&&station()&&chips<NOSTALGIA){chips=Math.max(chips,++grabbed[who]);if(chips===NOSTALGIA)chipBy=who}if(i.k==='1'){lives++;}else if(i.k==='C'){for(let n=0;n<S.length;n++){const q=n===cur?p:S[n].p;q.gun='N'}}else if(i.k==='X')nuke();else{if(i.k==='M')p.rapid=true;else{if(i.k!==p.gun)p.rapid=false;p.lvl=i.x2||p.gun===i.k?2:1;p.gun=i.k;if(p.lvl>1&&first2===null)first2=who}}award(who,400);powerUp();use(0);return false});
  // the bonus life goes straight onto everyone still in the game: nothing to pick up
  each(n=>{const q=S[n];if(q.score>=q.bonus){q.bonus+=40000;lives++}},true);
  if(lurk&&road()&&!riding){lurk++;let lead=0;each(()=>{lead=Math.max(lead,p.x)},true);if(lurk===2)walkFrom=lead;if(lurk>90&&(lead-walkFrom>=90||lurk>480))erupt()}
