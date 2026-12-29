@@ -678,11 +678,12 @@ function gooBurst(x,y){fx.push([++fxId,5,x|0,y|0]);for(let i=0;i<70;i++)gore.pus
 // a test subject goes off like a bag of bile and takes whatever is near with it
 const GOO=85;
 function lardBurst(f,who){const x=f.x+13;gooBurst(x,f.y+22);for(const o of foes)if(o!==f&&o.hp>0&&!o.hound&&Math.abs(o.x+wide(o)/2-x)<GOO&&Math.abs(o.y-f.y)<70)hitFoe(o,99,who)}
-// anything that soaks up more than four shots rings like struck metal: inharmonic high partials, dying fast
+// anything that soaks up more than four shots answers with a short 8-bit tink, the way armour did on the NES:
+// one square wave flicking between two high notes and dropping away in steps
 let clangAt=0;
-function ring(){if(!ac)return;const n=ac.currentTime;
- for(const [f,v,d,type] of [[2150,.05,.16,'square'],[3420,.045,.12,'triangle'],[5230,.035,.08,'triangle']]){const o=ac.createOscillator(),a=ac.createGain();
-  o.type=type;o.frequency.setValueAtTime(f,n);a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(a).connect(ac.destination);o.start(n);o.stop(n+d)}}
+function ring(to){const c=to||ac;if(!c)return;const n=c.currentTime,o=c.createOscillator(),a=c.createGain();o.type='square';
+ [2637,1976,2637,1976].forEach((f,i)=>{o.frequency.setValueAtTime(f,n+i*.017);a.gain.setValueAtTime([.07,.055,.035,.018][i],n+i*.017)});
+ o.connect(a).connect(c.destination);o.start(n);o.stop(n+.068)}
 // for the host: heard here and passed on. a spread of pellets landing at once rings only once
 function clang(){if(t>=clangAt&&t-clangAt<4)return;clangAt=t;ring();fx.push([++fxId,7])}
 function hitFoe(f,dmg,who){if(dmg<90&&f.hp>0){if(f.tough===undefined)f.tough=f.hp+(f.shield||0);if(f.tough>4)clang()}if(f.lard){if(dmg<90)dmg=1;if(f.hp<1)return}if(f.shield>0){if(dmg<90){f.flash=5;f.shield--;
