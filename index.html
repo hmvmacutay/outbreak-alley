@@ -278,9 +278,7 @@ function findTalk(cm){if(!city()||state!=='play'||climb||climbed)return;const tw
   if(n<200&&[1,1,0,1,0,0,1,1,0,1][(n>>2)%10]){const drop=Math.round(vy)-lift()+Math.round(g.getTransform().f/2);
    each(()=>{if(p.dead)return;const gx=p.x-cm+9+p.dir*13,gy=p.y+14-drop,r=4+(t&3);disc(gx,gy,2,'#fff');R(gx-r,gy,r*2,1,'#90f4ff');R(gx,gy-r,1,r*2,'#90f4ff')},true)}
   if(n>10&&n<230){bannerAt=t;holo(W/2,38,132,42);holoWords(W/2,53,'FLAME MODULE');holoWords(W/2,66,'NEARBY','#fff06c',11)}}
- if(modAt!==null){const n=t-modAt;
-  if(n>=10&&n<120)say(me,['"HE WAS DOWN HERE','BURNING THEM..."']);
-  else if(n>=135&&n<240)say(two?1:me,['"SOMEONE KNEW ABOUT','THIS BEFORE WE DID."'])}}
+}
 // the cleaner who was burning them, sat where he gave out. the chip has slipped from his glove
 function cleaner(cm){const x=Math.round(MOD_X-cm);if(x<-70||x>W+70)return;
  // a shade under the players' own scale, and dulled so he sits back against the brickwork
@@ -563,17 +561,15 @@ function briefScene(cm){if(!briefing()||state!=='play')return;const n=scan,two=S
  else if(n>=150&&n<250)say(who,['"WAIT... JONES\' GUN','IS TALKING?"']);
  else if(n>=255&&n<365)two?say(1,['"THE SPARE TOO!','WHAT\'S GOING ON?"']):say(who,['"WHAT KIND OF GUN','WAS HE CARRYING?"']);
  else if(n>=370)say(who,two?['"LET\'S FIND OUT."']:['"ONLY ONE WAY','TO FIND OUT."'])}
-// a new module comes online, announced once, when nothing else is being said
-const MODULES={4:['F','FLAME',['"FIRE... THAT COULD','COME IN HANDY."']],5:['X','SUPER BOMB',['"ONE SHOT TO CLEAR','THE WHOLE ROAD?!"']],6:['H','HOMING',['"IT CAN TRACK','THEM NOW?"']],7:['L','LASER',['"A LASER? JONES WAS','CARRYING SERIOUS GEAR."']]};
+// a new module comes online, announced once with a banner and no talk
+const MODULES={4:['F','FLAME'],5:['X','SUPER BOMB'],6:['H','HOMING'],7:['L','LASER']};
 let told={},news=null;
 function moduleTalk(cm){if(state==='title'){told={};news=null;return}
  const m=MODULES[stage];if(!m||state!=='play'||cutscene()||caving()||stage===5&&!ride()||stage===4&&(modAt===null||t-modAt<250))return;
  if(!news||news.stage!==stage){if(told[stage])return;told[stage]=1;news={stage,wait:0,at:null}}
  if(news.at===null){if(!(climb&&climb.n<CINE+180)&&!line&&!waiting.length&&(stage===4||++news.wait>90&&!talking()))news.at=t;return}
  const n=t-news.at;if(n<0||n>=240)return;
- bannerAt=t;holo(W/2,38,128,42);if(m[0]==='X'||m[0]==='F'){g.save();g.translate(W/2-55,53);chip(m[0]);g.restore()}else gunArt(W/2-55,56,m[0]);holoWords(W/2+6,53,'NEW MODULE');holoWords(W/2+6,66,m[1],'#fff06c',11);
- const two=S.length>1&&!S[0].out&&!S[1].out,i=two?(stage===6?1:0):S[0].out?1:0,q=(i===cur?p:S[i].p)||p;
- if(n>30)says(q.x-cm+9,118,m[2],i?'#d83c48':'#3c6cd8')}
+ bannerAt=t;holo(W/2,38,128,42);if(m[0]==='X'||m[0]==='F'){g.save();g.translate(W/2-55,53);chip(m[0]);g.restore()}else gunArt(W/2-55,56,m[0]);holoWords(W/2+6,53,'NEW MODULE');holoWords(W/2+6,66,m[1],'#fff06c',11);}
 // ---- stage 1 opens at your own front door. frames count up; -1 once it has played ----
 let op=0,met=false;
 const opening=()=>op>0&&hood(),duet=()=>S.length>1,
