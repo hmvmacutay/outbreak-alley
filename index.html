@@ -1682,6 +1682,15 @@ function armedTalk(cam){if(state==='title')spotted=null;
  if(n<130)say(me,['"DID THAT THING JUST...','SHOOT AT ME?!"']);
  else if(n>145&&n<280)say(two?1:me,two?['"THEY CAN USE GUNS?','THEY\'RE THINKING!"']:['"THEY CAN USE GUNS...','THEY\'RE THINKING."']);
  else if(n>295)say(me,['"GET DOWN BEHIND','THE SANDBAGS!"'])}
+// the first weapon to reach level 2, once a game. it waits for the hologram, and for any other talk, to finish
+let second=null,finder=0;
+function upgradeTalk(cam){if(state==='title')second=null;
+ if(state!=='play'||cutscene()||caving())return;
+ if(second===null){if(spotted>0&&t-spotted>=0&&t-spotted<420)return;S.forEach((q,i)=>{const h=i===cur?p:q.p;if(second===null&&!q.out&&h&&h.lvl>1){second=t;finder=i}});return}
+ const n=t-second;if(n<0||n>=420){second=-1e9;return}
+ const two=S.length>1&&!S[0].out&&!S[1].out,other=two?1-finder:finder,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
+ if(n>80&&n<220)say(finder,['"LEVEL 2 UPGRADE?','NICE."']);
+ else if(n>240&&n<400)say(other,two?['"THINK THERE\'S A LEVEL','BEYOND THAT?"']:['"WONDER IF IT GOES','ANY HIGHER..."'])}
 function hoodTalk(cam){if(!hood()||state!=='play'){if(state!=='pause')seenWall=shrugged=null;return}
  const two=S.length>1&&!S[1].out&&!S[0].out,who=i=>((i===cur?p:S[i].p)||p).x-cam+9,say=(i,lines)=>says(who(i),96,lines,i?'#d83c48':'#3c6cd8'),me=two||!S[0].out?0:1;
  if(boss.on){const n=boss.intro;if(boss.dying){if(state==='play')eulogy(me,two,who);return}
@@ -2224,7 +2233,7 @@ function draw(){
  if(state==='play'&&grave()&&tremors===1&&tremor&&tremor<85&&!boss.on)says((cur?S[0].p:p).x-cam,96,['"WHAT THE HELL IS THAT?"'],'#3c6cd8');
  digTalk(cam);
  hoodTalk(cam);
- yardTalk(cam);armedTalk(cam);
+ yardTalk(cam);armedTalk(cam);upgradeTalk(cam);
  wardenTalk(cam);
  if(state==='play'&&station()&&cutscene()&&!briefing()){const n=boss.intro,x=OFFICER()-cam;if(n>TURN+10)says(x,78,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
