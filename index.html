@@ -360,19 +360,67 @@ function traps(){if(!city())return;
    each(()=>{if(touch(px-3,py-3,6,6))hurt()});
    for(const f of foes)if(f.hp>0&&hit(px-3,py-3,6,6,f.x,f.y,wide(f),tall(f))){f.hp=0;splat(f.x+9,f.y+12)}}})}
 // the worm: tunnel toward a player, burst up, spit, dive
+// two tentacles come up with it. they are part of it: what they lose, it loses
+const WORM_HOLES=3,ARM_HP=40,ARM_CYCLE=240;
+// joints from root to tip, worked out from the frame count so both devices draw the same thing
+function armPts(a,rise){const c=a.n%ARM_CYCLE,mix=(u,v,k)=>u+(v-u)*k;
+ const bend=c<150?.35+.12*Math.sin(c/17):c<184?mix(.35,-.9,(c-150)/34):c<196?mix(-.9,2.7,(c-184)/12):c<222?2.7:mix(2.7,.35,(c-222)/18);
+ const pts=[];let x=a.x,y=FLOOR+3;for(let i=1;i<=11;i++){const ang=a.dir*bend*i/11+(c<150?.3:.1)*Math.sin(i*.7-a.n/13);x+=Math.sin(ang)*8*rise;y-=Math.cos(ang)*8*rise;pts.push([x,y,7-i*.42])}return pts}
+function tentacles(b){if(!b.arms)b.arms=[END-W+58,END-W+216].map((x,i)=>({x,hp:ARM_HP,n:i*-40,dir:i?-1:1,flash:0}));
+ for(const a of b.arms){if(a.flash)a.flash--;a.n++;if(a.hp<=0||a.n<0)continue;const c=a.n%ARM_CYCLE,q=nearest(a.x);
+  if(q&&c<150)a.dir=q.x+9<a.x?-1:1;
+  if(c===150)beep(220,.4,90,'sawtooth');if(c===196){beep(70,.35,30,'square');splat(a.x+a.dir*60,FLOOR-3,8,['#8c6c54','#57505c','#c8b0a0','#38303c'])}
+  if(a.n<60)continue;
+  const pts=armPts(a,1).filter((e,i)=>i>2&&i%2===0);each(()=>{for(const [x,y,r] of pts)if(touch(x-r,y-r,r*2,r*2)){hurt();break}})}}
+function biting(at){const l=lunge(boss);return!!l&&at(boss.x+30+l.dx-17,boss.y+24+l.dy-16,34,34)}
+function hitArm(i,dmg){const a=boss.arms&&boss.arms[i];if(!a||a.hp<=0||a.n<30)return;const d=Math.min(dmg,a.hp);a.hp-=d;a.flash=5;boss.hp=Math.max(0,boss.hp-d);boss.flash=3;beep(140,.06,60);
+ if(a.hp<=0){for(const [x,y] of armPts(a,1))splat(x,y,6);beep(300,.5,40,'sawtooth')}}
+function drawTentacles(b,cm){if(!b.arms)return;const fade=b.dying?Math.max(0,1-b.dying/70):1;
+ b.arms.forEach(a=>{if(a.n<0&&!b.dying)return;const x=a.x-cm;mound(x,20);
+  if(a.hp<=0){for(let j=0;j<4;j++)disc(x+a.dir*j,FLOOR-j*4,7-j*.6,'#5c1420');disc(x+a.dir*3,FLOOR-14,4,'#d81828');return}
+  const pts=armPts(a,Math.min(1,a.n/60)*fade);if(fade<=0)return;
+  const flash=a.flash&&(t&2),all=[];let px=a.x,py=FLOOR+3,pr=8;for(const [qx,qy,r] of pts){for(let k=1;k<=2;k++)all.push([px+(qx-px)*k/2-cm,py+(qy-py)*k/2,pr+(r-pr)*k/2]);px=qx;py=qy;pr=r}
+  g.save();g.beginPath();g.rect(0,-60,W,FLOOR+64);g.clip();
+  for(const [sx,sy,r] of all)disc(sx,sy,r+1.6,'#1c060c');
+  all.forEach(([sx,sy,r],i)=>{disc(sx,sy,r,flash?'#fff':i%6<2?'#84283c':'#a84050');if(!flash){disc(sx-r*.3,sy-r*.3,r*.45,'#d06874');
+    if(i%4===1)disc(sx+a.dir*r*.55,sy+r*.35,Math.max(1,r*.34),'#e8c8b0');
+    if(i%7===3){R(sx-a.dir*(r+3),sy-1,4,2,'#d8d0b8');R(sx-a.dir*(r+1),sy+1,2,2,'#7c0814')}
+    if(i%9===5)R(sx-1,sy,3,3+(t+i*5>>3)%5,'#b01020')}});
+  const [tx,ty]=all[all.length-1],[ux,uy]=all[all.length-3],ang=Math.atan2(ty-uy,tx-ux);for(let k=0;k<8;k+=2)R(tx+Math.cos(ang)*k-1,ty+Math.sin(ang)*k-1,3,3,k>3?'#f0e8d0':'#a89c84');
+  g.restore()})}
+// a burrow: heaped earth round a dark throat
+function mound(x,rx){const row=(y,half,col)=>R(x-half,y,half*2,1,col),oval=(cy,a,b,col)=>{for(let y=Math.floor(cy-b);y<cy+b;y++){const v=(y+.5-cy)/b;if(Math.abs(v)<1)row(y,Math.round(a*Math.sqrt(1-v*v)),col)}};
+ oval(FLOOR+4,rx+5,9,'#3c2418');oval(FLOOR+3,rx+3,7,'#7c5434');oval(FLOOR+4,rx-3,5,'#4c3018');oval(FLOOR+4,rx-9,3,'#140804');
+ for(let k=0;k<7;k++){const dx=rnd(k*13+rx,rx*2+8)-rx-4;R(x+dx,FLOOR-2+rnd(k*7+rx,10),3+k%2,2,k&1?'#a88060':'#5c4028')}}
+// the strike, worked out from the worm's own clock so both devices agree. dx,dy is where the head has got to
+const BITE={back:26,hit:36,hold:48,len:60},strikes=b=>b.hp<b.max/2?[98,160]:[120];
+function lunge(b){const n=strikes(b).find(n=>b.w>=n&&b.w<n+BITE.len);if(n===undefined||!b.face||b.dying)return null;
+ const k=b.w-n,mix=(u,v,m)=>u+(v-u)*m,f=b.face,back=[-f*16,-12],end=[f*b.reach,FLOOR-20-(b.y+24)];let at;
+ if(k<BITE.back){const m=k/BITE.back;at=[back[0]*m,back[1]*m]}
+ else if(k<BITE.hit){const m=(k-BITE.back)/(BITE.hit-BITE.back);at=[mix(back[0],end[0],m),mix(back[1],end[1],m*m)]}
+ else if(k<BITE.hold)at=end;
+ else{const m=(k-BITE.hold)/(BITE.len-BITE.hold);at=[mix(end[0],0,m),mix(end[1],0,m)]}
+ return{dx:at[0],dy:at[1],live:k>=BITE.hit-2&&k<BITE.hold,warn:k<BITE.back}}
 function worm(b){
- if(b.w===undefined){b.w=0;b.y=FLOOR+4;b.hp=b.max=Math.round(b.max*.52)}
+ if(b.w===undefined){b.w=0;b.y=FLOOR+4;b.hp=b.max=Math.round(b.max*.6)}
  if(b.flash)b.flash--;
  const prev=b.w;b.w+=b.hp<b.max/2?1.2:1;const at=n=>prev<n&&b.w>=n,w=b.w;
  const live=[];each(()=>live.push(p));const q=live[(b.volley||0)%(live.length||1)]||p;
- if(w<45){const goal=Math.max(cam+40,Math.min(END-62,q.x-20));b.x+=Math.max(-2.4,Math.min(2.4,goal-b.x))}
+ // it remembers where it has already broken through, and after a few holes it only uses those
+ b.marks=b.marks||[];const nearMark=x=>b.marks.slice().sort((m,n)=>Math.abs(m-x)-Math.abs(n-x))[0];
+ if(w<45){let goal=Math.max(cam+40,Math.min(END-62,q.x-20))+30;const m=nearMark(goal);if(m!==undefined&&(Math.abs(m-goal)<60||b.marks.length>=WORM_HOLES))goal=m;
+  b.x+=Math.max(-3.4,Math.min(3.4,goal-30-b.x));if(Math.floor(prev/11)!==Math.floor(w/11))beep(38+Math.random()*14,.18,28,'square')}
+ if(at(45)){const m=nearMark(b.x+30);b.old=m!==undefined&&(Math.abs(m-b.x-30)<60||b.marks.length>=WORM_HOLES);if(b.old)b.x=m-30}
+ if(at(70)&&!b.old)b.marks.push(Math.round(b.x+30));
+ if(!b.intro)tentacles(b);
  b.y=w<70?FLOOR+4:w<92?FLOOR+4-(w-70)/22*100:w<210?FLOOR-96:FLOOR-96+Math.min(1,(w-210)/30)*100;
  if(at(45))beep(45,.5,70,'triangle');
  if(at(70)){beep(60,.6,200,'sawtooth');beep(110,.9,25,'sawtooth');beep(70,.7,30,'square')}
- for(const n of [125,185])if(at(n)){const hx=b.x+30,hy=b.y+22,a=Math.atan2(q.y+16-hy,q.x+9-hx);
-  for(const o of n===185&&b.hp<b.max/2?[-.3,0,.3]:[0])shots.push({x:hx,y:hy,vx:Math.cos(a+o)*1.8,vy:Math.sin(a+o)*1.8,bad:true});beep(150,.2,300,'sawtooth')}
+ // no spitting: it rears back, then throws itself at whoever it is after. twice over once it is hurt
+ for(const n of strikes(b)){if(at(n)){const d=q.x+9-(b.x+30);b.face=d<0?-1:1;b.reach=Math.round(Math.max(26,Math.min(96,Math.abs(d))));beep(90,.45,200,'sawtooth')}
+  if(at(n+BITE.back)){beep(200,.25,40,'sawtooth');beep(60,.4,25,'square')}if(at(n+BITE.hit))splat(b.x+30+b.face*b.reach,FLOOR-3,10,['#8c6c54','#57505c','#c8b0a0','#38303c'])}
  if(w>=250){b.w=0;b.volley=(b.volley||0)+1}
- each(()=>{if(b.y<FLOOR-12&&touch(b.x+12,b.y+8,36,88))hurt()})}
+ const l=lunge(b),bite=l&&l.live;each(()=>{if(b.y<FLOOR-12&&touch(b.x+12,b.y+8,36,88)||bite&&touch(b.x+30+l.dx-15,b.y+24+l.dy-6,30,22))hurt()})}
 // a spitter halts, drools as a warning, then spits at the nearest player
 function spitting(f){if(!f.spit)return false;const live=[];each(()=>live.push(p));const q=live.sort((a,b)=>Math.abs(a.x-f.x)-Math.abs(b.x-f.x))[0];
  if(f.charge){f.charge--;if(f.charge===10&&q){const sx=f.x+9+Math.sign(f.vx)*5,sy=f.y+9,a=Math.atan2((q.prone?q.y+27:q.y+16)-sy,q.x+9-sx);shots.push({x:sx,y:sy,vx:Math.cos(a)*1.9,vy:Math.sin(a)*1.9,bad:true});beep(300,.18,90,'sawtooth')}
@@ -726,7 +774,8 @@ function step(){
   for(const f of foes)if(!s.done&&f.hp>0&&!shielded(f)&&!s.seen.includes(f)&&at(f.x,f.y,wide(f),tall(f))){strike(f);if(!theirs)hitFoe(f,s.dmg,s.own)}
   for(const v of birds)if(!s.done&&!v.done&&at(v.x,v.y,21,12)){strike(v);if(!theirs)hitBird(v,s.own)}
   for(const q of drones)if(!s.done&&!q.done&&at(q.x,q.y,29,18)){strike(q);if(!theirs)hitDrone(q)}
-  if(!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!s.seen.includes(boss)&&at(boss.x,boss.y,hood()||grave()?60:48,96)){strike(boss);if(s.k==='L')s.spent=true;if(!theirs)hitBoss(s.dmg)}
+  if(!s.done&&grave()&&boss.on&&boss.hp>0&&boss.arms)boss.arms.forEach((a,i)=>{if(!s.done&&a.hp>0&&!s.seen.includes(a)&&armPts(a,Math.min(1,Math.max(0,a.n)/60)).some(([x,y,r])=>y<FLOOR-4&&at(x-r,y-r,r*2,r*2))){strike(a);if(!theirs)hitArm(i,s.dmg)}});
+  if(!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!s.seen.includes(boss)&&(at(boss.x,boss.y,hood()||grave()?60:48,96)||grave()&&biting(at))){strike(boss);if(s.k==='L')s.spent=true;if(!theirs)hitBoss(s.dmg)}
  }
  drones=drones.filter(q=>!q.done&&q.x<cam+W+34);
  // pickups drop fast, fall down pits and stay where they land, so the camera (or the bike) leaves them behind
@@ -1569,7 +1618,7 @@ function streetlight(x,n){const a=lean(n),sh=n&&n<30?(t&2)-1:0;
  const on=!n||(t>>2)&1&&n<56;R(-15,-LEN+1,9,5,on?'#fff0a0':'#585848');if(!n){g.globalAlpha=.1;R(-20,-LEN+6,19,LEN-6,'#ffe880');g.globalAlpha=1}
  g.restore();R(x-6,FLOOR-3,12,4,'#40404c');
  if(n&&n<30&&(t>>2)&1){R(x-22,FLOOR-LEN-22,10,12,'#ffe040');R(x-18,FLOOR-LEN-20,2,5,'#101018');R(x-18,FLOOR-LEN-13,2,2,'#101018')}}
-function quake(){const b=boss;if(digging()&&trip<UNDER&&state==='play')return 3;if(hood()&&b&&b.on&&state==='play'&&(b.intro>SMASH.smash-16&&b.intro<=SMASH.smash||b.intro>SMASH.land-14&&b.intro<=SMASH.land))return 3;if(b&&b.on&&state==='play'){if((station()||road())&&(b.w>=140&&b.w<158||b.w>=261&&b.w<276))return 3;if(road()&&b.rise>30&&b.rise<95)return 4;if(city()&&b.w<40)return 3}if(grave()&&tremor&&state==='play'&&!(b&&b.on))return 3*Math.min(1,tremor/40);if(caving()&&state==='play')return climb.n>CINE-50?1+3*(CINE-climb.n)/50:climb.n%60<22?5:2.5;if(!grave()||!b||!b.on||b.gone||b.w===undefined||state!=='play')return 0;const w=b.w;
+function quake(){const b=boss;if(grave()&&b&&b.on&&state==='play'&&!b.intro&&!b.dying&&b.hp>0&&b.w<45)return 2;if(digging()&&trip<UNDER&&state==='play')return 3;if(hood()&&b&&b.on&&state==='play'&&(b.intro>SMASH.smash-16&&b.intro<=SMASH.smash||b.intro>SMASH.land-14&&b.intro<=SMASH.land))return 3;if(b&&b.on&&state==='play'){if((station()||road())&&(b.w>=140&&b.w<158||b.w>=261&&b.w<276))return 3;if(road()&&b.rise>30&&b.rise<95)return 4;if(city()&&b.w<40)return 3}if(grave()&&tremor&&state==='play'&&!(b&&b.on))return 3*Math.min(1,tremor/40);if(caving()&&state==='play')return climb.n>CINE-50?1+3*(CINE-climb.n)/50:climb.n%60<22?5:2.5;if(!grave()||!b||!b.on||b.gone||b.w===undefined||state!=='play')return 0;const w=b.w;
  if(b.dying)return 2;
  if(w>=70&&w<115)return 1+6*(1-(w-70)/45);
  if(w>=45&&w<70)return 1+(w-45)/25*2;
@@ -1579,22 +1628,23 @@ function quake(){const b=boss;if(digging()&&trip<UNDER&&state==='play')return 3;
 function rocks(x,k,n,power){for(let i=0;i<n;i++){const vx=((i*37)%41-20)/9*power,up=(2.5+(i*23)%53/10)*power,d=(i*7)%26,T=(up+Math.sqrt(up*up+.56*d))/.28,m=Math.min(k,T),z=3+(i*5)%6;
   const rx=x+vx*m+((i*13)%17-8),ry=FLOOR-up*m+.14*m*m;R(rx-z/2-1,ry-z/2-1,z+2,z+2,'#140c10');R(rx-z/2,ry-z/2,z,z,['#8c6c54','#6c5060','#a89084'][i%3]);R(rx-z/2,ry-z/2,z,2,'#c8b0a0')}}
 function eruption(b,cm){const x=b.x-cm+30,w=b.w;if(b.dying)return;
- if(w<70){const hard=w>=45?2:1;for(let i=0;i<5*hard;i++){const h=Math.abs(Math.sin(t/(4+i%3)+i*1.7))*(4+i%4*2)*hard;R(x+(i*29)%70-35,FLOOR-3-h,3+i%3,3+i%2,i&1?'#8c6c54':'#a89084')}
-  if(w>=45)for(let i=0;i<8;i++){const len=(w-45)*(1+i%3*.4),dir=i&1?1:-1;for(let j=0;j<len;j+=5)R(x+dir*(j+i*3),FLOOR+2+(i>>1)*6+(j*7+i)%5,5,2,'#06040a')}}
- else if(w<130){const k=w-70;
+ if(w<70){const hard=w>=45&&!b.old?2:1;for(let i=0;i<5*hard;i++){const h=Math.abs(Math.sin(t/(4+i%3)+i*1.7))*(4+i%4*2)*hard;R(x+(i*29)%70-35,FLOOR-3-h,3+i%3,3+i%2,i&1?'#8c6c54':'#a89084')}
+  if(w>=45&&!b.old)for(let i=0;i<8;i++){const len=(w-45)*(1+i%3*.4),dir=i&1?1:-1;for(let j=0;j<len;j+=5)R(x+dir*(j+i*3),FLOOR+2+(i>>1)*6+(j*7+i)%5,5,2,'#06040a')}}
+ else if(w<130){const k=w-70;if(b.old){rocks(x,k,6,.6);return}
   if(k<48){g.globalAlpha=.55*(1-k/48);for(let i=0;i<9;i++){const dx=x+(i-4)*(8+k*.9),dy=FLOOR-4-(i*11)%18-k*.4,r=5+k*.22+(i%3)*2;R(dx-r,dy-r*.5,r*2,r,'#b09890');R(dx-r*.6,dy-r,r*1.2,r*2,'#b09890')}g.globalAlpha=1}
   if(k<22){g.globalAlpha=1-k/22;for(let i=0;i<14;i++){const h=20+(i*31)%50,y=FLOOR-h*Math.sin(Math.min(1,k/14)*1.57);R(x+(i-7)*5,y,4,FLOOR-y,'#5c3c30')}g.globalAlpha=1}
   rocks(x,k,22,1)}
  else if(w>=228)rocks(x,w-228,14,.6)}
 let quaked=false;
 function drawWorm(b,cm){
- const x=b.x-cm+30,fl=b.flash||(b.dying&&(t>>2)&1),jx=b.dying?(t%3-1)*2:0,face=p.x<b.x+20?-1:1;
+ const x=b.x-cm+30,fl=b.flash||(b.dying&&(t>>2)&1),jx=b.dying?(t%3-1)*2:0,l=lunge(b),face=l?b.face:p.x<b.x+20?-1:1;
+ const bent=i=>{if(!l)return[0,0];const f=Math.pow(1-i/7,1.7);return[l.dx*f,l.dy*f-Math.sin(f*3.14)*Math.max(0,l.dx*b.face)*.3]};
  // cracked ground shows where it is
  for(let k=-3;k<=3;k++)R(x+k*9-4,FLOOR-2-((t>>2)+k&1)*(b.y>FLOOR-20?4:1),8,4,'#6c4c38');
  if(b.y>=FLOOR)return;
  g.save();g.beginPath();g.rect(0,-60,W,FLOOR+61);g.clip();
- for(let i=6;i>0;i--){const y=b.y+20+i*13,sway=Math.sin(t/14+i*.8)*4;blit('ring'+(i&1),84,84,s=>{s.k=1.3;paintRing(s,i&1)},x+jx+sway,y+21,false,fl)}
- const hx=x+jx,hy=b.y+24,pose=(t>>3)&3;blit('maw'+pose,112,112,s=>paintMaw(s,pose),hx,hy+27,face<0,fl);
+ for(let i=6;i>0;i--){const y=b.y+20+i*13,sway=Math.sin(t/14+i*.8)*4,[ox,oy]=bent(i);blit('ring'+(i&1),84,84,s=>{s.k=1.3;paintRing(s,i&1)},x+jx+sway+ox,y+21+oy,false,fl)}
+ const hx=x+jx+(l?l.dx:0)+(l&&l.warn?(t&2)-1:0),hy=b.y+24+(l?l.dy:0),pose=(t>>3)&3;blit('maw'+pose,112,112,s=>paintMaw(s,pose),hx,hy+27,face<0,fl);
  g.restore()}
 // mid-somersault: the gun arm stays out toward the aim while the rest of him tumbles
 function airGun(x,y,ax,ay,C,hand,k){g.save();g.translate(Math.round(x),Math.round(y));g.rotate(Math.atan2(ay,ax));if(ax<-.01)g.scale(1,-1);
@@ -1797,6 +1847,7 @@ function draw(){
    else{R(x,FLOOR-3,w,h+3,'#5c3c24');R(x,FLOOR-3,w,6,'#241408');R(x,FLOOR+17,w,3,'#c8a070');lips(x,w,false)}}
   if(digging()&&trip>=FALL-30&&trip<UNDER){const k=Math.min(1,(trip-FALL+30)/40),w=(W+60)*k,x=W/2-w/2;R(x,FLOOR-3,w,100,'#000');
    for(let i=0;i<w;i+=13){R(x+i,FLOOR-3,7,3+rnd(i,7),'#2c7030');const y=FLOOR+((trip-FALL+30)*(2+i%3)+i*7)%70;R(x+i+2,y,5+i%4,5,'#5c4430')}}
+  if(grave()&&boss&&boss.marks)for(const m of boss.marks)if(m-cm>-40&&m-cm<W+40)mound(m-cm,30);
   // the ground splitting before it goes
   for(const [hx,w,,left] of cracks){const x=Math.round(hx-cm),k=Math.max(0,Math.min(1,1-left/WARN));if(x+w<0||x>W)continue;
    for(let i=0;i<w;i+=3){if(Math.abs(i-w/2)>w/2*(.3+.7*k))continue;R(x+i,FLOOR-2+(i*7%5),3,2,'#14080c');if(!(i%9))R(x+i,FLOOR+(i*7%5),2,3+k*(4+i%7),'#14080c')}
@@ -1828,7 +1879,7 @@ function draw(){
    if(city())drawWarden(b,cm);
    else if(bay()){}
    else if(station()||road()||duct()||lab()){if(!(station()&&b.intro>BURST))drawWarden(b,cm);if(!b.rise&&!b.dying&&!b.intro)bar()}
-   else if(grave()){if(!(b.intro>FOUND.burst)){drawWorm(b,cm);eruption(b,cm)}if(!b.intro)bar()}
+   else if(grave()){drawTentacles(b,cm);if(!(b.intro>FOUND.burst)){drawWorm(b,cm);eruption(b,cm)}if(!b.intro)bar()}
    else if(mourning())deathScene(cm);
    else if(!(b.intro>SMASH.smash)){const fl=!!(b.flash||(b.dying&&(t>>2)&1)),jx=b.dying?(t%3-1)*2:0,pose=(t>>4)&1;
     const mx=b.x-cm+30+jx+(b.intro>SMASH.leap&&b.intro<SMASH.leap+34?(t>>2&1)*4-2:0),my=b.y+97,calm=!b.intro&&!b.dying,
@@ -2009,7 +2060,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0]:0,l:lamps,fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash]):0,+!!b.old,b.face|0,b.reach|0]:0,l:lamps,fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -2026,7 +2077,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  haz=o.hz||[];hazCam=o.c;
  items=o.it.map(a=>({x:a[0],y:a[1],k:a[2],x2:!!a[3],age:a[4]|0}));
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
- boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10]}:boss;
+ boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash])=>({x,hp,n,dir,flash})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15]}:boss;
  lamps=o.l||lamps;layout();
  for(const e of o.fx)if(e[0]>lastFx){lastFx=e[0];if(e[1]===2)chime();else if(e[1])splat(e[2],e[3],e[4],e[5]===2?['#8c6c54','#57505c','#c8b0a0','#38303c']:e[5]?['#60d830','#2c8c20','#a0f060','#185810']:undefined);else boom(e[2],e[3])}}
 // between host updates, keep things moving the way they were going
@@ -2057,7 +2108,8 @@ function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.li
   for(const f of foes)if(!shielded(f))land(1,f.id,f.x,f.y,wide(f),tall(f));
   for(const v of birds)land(2,v.id,v.x,v.y,21,12);
   for(const q of drones)land(3,q.id,q.x,q.y,29,18);
-  if(boss&&boss.on&&boss.hp>0&&!boss.intro&&land(4,0,boss.x,boss.y,hood()||grave()?60:48,96)&&e.k==='L')e.spent=true}
+  if(grave()&&boss&&boss.on&&boss.hp>0&&boss.arms)boss.arms.forEach((a,i)=>{if(a.hp>0)for(const [x,y,r] of armPts(a,Math.min(1,Math.max(0,a.n)/60)))if(y<FLOOR-4&&land(5,i,x-r,y-r,r*2,r*2))break});
+  if(boss&&boss.on&&boss.hp>0&&!boss.intro){const l=grave()&&lunge(boss);if((land(4,0,boss.x,boss.y,hood()||grave()?60:48,96)||l&&land(4,0,boss.x+30+l.dx-17,boss.y+24+l.dy-16,34,34))&&e.k==='L')e.spent=true}}
  myShots=state==='play'?myShots.filter(e=>{const q=beamTail(e);return e.life>0&&q.x>cam-8&&q.x<cam+W+8&&q.y>-8-lift()&&q.y<FLOOR}):[]}
 // the other player is gone: stop where we are, say so, and offer the way back
 const lostBox=document.getElementById('lost');let lost=0,lostWait=0,lostHeld=true;
@@ -2074,7 +2126,7 @@ function judge(m){const news=(m.k||[]).filter(e=>e[0]>seenSeq),h=m.h&&m.h[0]>see
   if(type===1){const f=foes.find(f=>f.id===id&&f.hp>0);if(f)hitFoe(f,dmg,1)}
   else if(type===2){const v=birds.find(v=>v.id===id&&!v.done);if(v)hitBird(v,1)}
   else if(type===3){const q=drones.find(q=>q.id===id&&!q.done);if(q)hitDrone(q)}
-  else if(boss.on&&boss.hp>0&&!boss.intro)hitBoss(dmg)}
+  else if(boss.on&&boss.hp>0&&!boss.intro){if(type===5)hitArm(id,dmg);else hitBoss(dmg)}}
  if(h&&S[1]){use(1);if(p.gen===h[1])hurt();use(0)}}
 // ---- connection readout: the round trip to the other device, and how fast this one is drawing ----
 // each side stamps its own clock, the other sends the stamp back, so the two clocks never need to agree
