@@ -421,8 +421,8 @@ function briefScene(cm){if(!briefing()||state!=='play')return;const n=scan,two=S
  if(n>32&&n<84)say(who,['"WHOA! MY GUN\'S','FLICKERING!"']);
  else if(two&&n>=88&&n<140)say(1,['"MINE TOO?!"']);
  else if(n>=150&&n<250)say(who,['"WAIT... JONES\' GUN','IS TALKING?"']);
- else if(n>=255&&n<365)two?say(1,['"THE SPARE TOO!','WHY DID HE HAVE TWO?"']):say(who,['"WHAT KIND OF GUN','WAS HE CARRYING?"']);
- else if(n>=370)say(who,two?['"WHAT DID HE KNOW?','LET\'S FIND OUT."']:['"ONLY ONE WAY','TO FIND OUT."'])}
+ else if(n>=255&&n<365)two?say(1,['"THE SPARE TOO!','WHAT\'S GOING ON?"']):say(who,['"WHAT KIND OF GUN','WAS HE CARRYING?"']);
+ else if(n>=370)say(who,two?['"LET\'S FIND OUT."']:['"ONLY ONE WAY','TO FIND OUT."'])}
 // ---- stage 1 opens at your own front door. frames count up; -1 once it has played ----
 let op=0,met=false;
 const opening=()=>op>0&&hood(),duet=()=>S.length>1,
