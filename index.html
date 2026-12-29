@@ -139,9 +139,11 @@ const AFTER={start:50,talk:190,beat:125,get end(){return this.talk+this.beat*(S.
 const epilogue=()=>station()&&!!boss&&boss.on&&boss.dying>AFTER.start;
 const ROAD=[[],[],[]];
 // hangar 6: supply crates, torn floor and catwalks
+const BAY_MORE=1310,DUCT_MORE=1240,LAB_MORE=1780;
 const BAY=[[[340,44,20],[720,18,18],[1020,32,20],[1480,44,20],[1900,18,18],[2420,44,20],[2860,32,20]],
  [[560,36,0],[1200,30,1],[1700,36,0],[2140,30,1],[2204,30,1],[2640,36,0]],
  [[260,160,64],[470,150,80],[820,160,64],[1100,155,96],[1220,118,56],[2100,150,120],[2560,160,64],[3000,150,64]]];
+BAY.forEach((list,i)=>BAY[i]=more([...list].sort((m,n)=>ex(m)-ex(n)),2910,BAY_MORE));
 // the hangar swarm: 20 seconds of rush, ten to breathe, then 30 seconds of the tough ones
 const WAVE=20*60,WAVE2=30*60,REST=10*60,HOLD=WAVE+REST+WAVE2;
 const phase=b=>{const e=b.max-b.hp,n=e>=WAVE+REST?1:0,u=e-n*(WAVE+REST);return{n,u,rest:!n&&u>=WAVE}};
@@ -149,11 +151,13 @@ const phase=b=>{const e=b.max-b.hp,n=e>=WAVE+REST?1:0,u=e-n*(WAVE+REST);return{n
 const DUCT=[[[300,32,20],[880,18,28],[1300,44,20],[1760,18,28],[2300,32,20],[2760,18,18]],
  [[520,30,1],[1060,104,1],[1560,30,1],[2040,36,0],[2500,100,1]],
  [[240,160,64],[1040,155,64],[1110,150,64],[1500,160,56],[2480,155,64],[2540,150,64],[2900,150,64]]];
+DUCT.forEach((list,i)=>DUCT[i]=more([...list].sort((m,n)=>ex(m)-ex(n)),2900,DUCT_MORE));
 // the laboratory: benches, cabinets and breaches in the floor
 const LABS=[[[360,44,20],[700,18,32],[1150,44,20],[1620,18,32],[2060,44,20],[2520,18,32],[2860,44,20],[3200,18,32],[3660,44,20],[4200,18,32]],
  [[560,30,1],[980,36,0],[1420,30,1],[1484,30,1],[1900,104,1],[2360,36,0],[2700,30,1],[3340,36,0],[3800,30,1],[3864,30,1],[4330,36,0]],
  [[250,160,64],[520,150,80],[830,155,96],[950,118,56],[1880,155,64],[1960,150,56],[2180,160,64],[3000,150,64],[3420,155,96],[3540,118,56],[3900,150,80],[4060,160,64],[4490,150,64],[4660,150,64]]];
-const TANKS=[470,880,1320,1780,2240,2660,3060,3520,3960];
+LABS.forEach((list,i)=>LABS[i]=more([...list].sort((m,n)=>ex(m)-ex(n)),4400,LAB_MORE));
+const TANKS=more([470,880,1320,1780,2240,2660,3060,3520,3960],4400,LAB_MORE);
 const LAMPS=[470,820,1200,1640,1940,2420,2880,3160],LEN=62;
 // the cave-in: the street ahead is buried and the only way on is up
 const TUNNEL=1520,STRETCH=1800+TUNNEL,CAVE=1995+STRETCH,GAP=340,HIGH=420,past=x=>x>=1995?x+GAP+STRETCH:x;
@@ -182,7 +186,7 @@ let blocks=YARD[0],holes=YARD[1],plats=YARD[2],SURF=[],lamps=[];
 let crushed=0,scars=[],lurk=0,walkFrom=0,mounted=0; // mounted: one bit per player on a bike
 const farewell=()=>road()&&!riding&&boss&&boss.on&&boss.hp<=0,bikeAt=i=>cam+W-58-i*48;
 const standing=()=>road()&&!riding?blocks.filter((e,i)=>!(crushed>>i&1)):station()?blocks.filter(([x])=>!crates.some(c=>c.k==='c'&&c.open&&c.x===x)):blocks;
-function layout(){END=ride()?1e6:station()?SPLIT+2100:road()?520:city()?4140+STRETCH:bay()?3600:lab()?4760:duct()?3400:grave()?6280:5200;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;
+function layout(){END=ride()?1e6:station()?SPLIT+2100:road()?520:city()?4140+STRETCH:bay()?3600+BAY_MORE:lab()?4760+LAB_MORE:duct()?3400+DUCT_MORE:grave()?6280:5200;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;
  SURF=[...plats,...standing().map(([x,w,h])=>[x,FLOOR-h,w]),...climb?[...LEDGES,TOP_FLOOR]:[]]}
 const wide=f=>f.rider?30:f.win?28:f.hound?70:f.dog?26:f.big?26:f.crawl?24:18,tall=f=>f.win?28:f.hound?44:f.dog?21:f.big?46:f.crawl?15:33,worth=f=>f.rider?500:f.win?400:f.hound?5000:f.gunner?400:f.dog?250:f.big?500:f.swat?600:f.crawl?300:200;
 const lean=n=>Math.min(1,Math.pow(Math.max(0,n-30)/26,2))*Math.PI/2;
@@ -389,7 +393,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;opOut=RIGS.map(()=>null);opIn=RIGS.map(()=>0);bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -585,8 +589,8 @@ let under7=null,woke=false;
 // the access route. no Warden at the end of it for now: flip to true to bring that fight back
 const DUCT_WARDEN=false,BRK=1215,ALERT={flip:190,lit:200,alarm:290,end:450};
 // each rig is a run of spikes and the dead man working it from the far side
-const RIGS=[{x:1644,w:72,op:1732},{x:2130,w:90,op:2256},{x:2650,w:84,op:2792}],SPK={top:74,cycle:150,warn:40,drop:62,hold:112};
-let power=null,opOut=[null,null,null],opIn=[0,0,0];
+const RIGS=[{x:1644,w:72,op:1732},{x:2130,w:90,op:2256},{x:2650,w:84,op:2792},{x:3370,w:90,op:3496},{x:3890,w:84,op:4032}],SPK={top:74,cycle:150,warn:40,drop:62,hold:112};
+let power=null,opOut=RIGS.map(()=>null),opIn=RIGS.map(()=>0);
 const breaking=()=>duct()&&state==='play'&&power!==null&&t-power<ALERT.end,alerted=()=>power!==null&&t-power>=ALERT.alarm;
 // how far down a rig's spikes are. worked out from the clock, so both devices agree
 function spikeTip(i){if(!alerted())return SPK.top;const at=c=>{const n=((c+i*47)%SPK.cycle+SPK.cycle)%SPK.cycle,k=n<SPK.drop-8?0:n<SPK.drop?(n-SPK.drop+8)/8:n<SPK.hold?1:1-(n-SPK.hold)/(SPK.cycle-SPK.hold);return SPK.top+k*(FLOOR-1-SPK.top)};
@@ -3833,7 +3837,7 @@ function breakerTalk(cm){if(!breaking())return;const n=t-power,two=S.length>1&&!
  else if(n>ALERT.alarm+80)say(a,two?['"THEY KNOW WE\'RE HERE!"']:['"THEY KNOW I\'M HERE!"'])}
 // he does not come through. his arms do, feeling about for you, and then they go back
 // the left one first, further on the right one, and once the alarm is up, both. at: where the screen holds for it
-const SPOTS=[{x:690,n:1,d:-1,at:420},{x:860,n:1,d:1,at:820},{x:1440,n:2,at:1360},{x:1945,n:2,at:1865},{x:2440,n:2,at:2360},{x:2860,n:2,at:2780}],FEEL={crack:55,end:655}; // ten seconds of searching
+const SPOTS=[{x:690,n:1,d:-1,at:420},{x:860,n:1,d:1,at:820},{x:1440,n:2,at:1360},{x:2330,n:2,at:2250},{x:3170,n:2,at:3090},{x:4000,n:2,at:3920}],FEEL={crack:55,end:655}; // ten seconds of searching
 // enough rounds into an arm and he snatches it back
 const REPEL=20,SPAN=150;let felt=[],stung=[],fled=[],grabs=[];
 // the way into the lab: Fedora Pharmaceuticals. no card, so they shoot out the lock
