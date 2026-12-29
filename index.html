@@ -269,7 +269,7 @@ function quakeTalk(cm){if(!city()||state!=='play'||climbed)return;const two=S.le
  const k=t-known;if(k>=8&&k<100)say(me,['"NO WAY...','IT\'S STILL ALIVE?"']);
  else if(k>=112&&k<215)say(two?1:me,two?['"HE FOLLOWED US DOWN.','KEEP MOVING!"']:['"HE FOLLOWED ME','DOWN HERE..."'])}
 function moduleStep(){if(!city()||state!=='play'||sw||climb||climbed)return;
- if(sniffAt===null&&cam>=SNIFF_AT&&(!boss.on||boss.reach)&&!talking()){sniffAt=t;beep(900,.2,1800,'triangle');beep(2000,.12,300,'sawtooth')}
+ if(sniffAt===null&&cam>=SNIFF_AT&&(!boss.on||boss.reach)&&!line&&!waiting.length&&!talking()){sniffAt=t;beep(900,.2,1800,'triangle');beep(2000,.12,300,'sawtooth')}
  if(modAt!==null)return;let got=false;each(()=>{if(!p.dead&&p.x+14>=MOD_X)got=true},true);if(!got)return;
  modAt=t;powerUp();each(()=>{if(p.gun!=='F'){p.rapid=false;p.lvl=1;p.gun='F'}},true)}
 function findTalk(cm){if(!city()||state!=='play'||climb||climbed)return;const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
@@ -277,9 +277,7 @@ function findTalk(cm){if(!city()||state!=='play'||climb||climbed)return;const tw
   // the gun in each hand stutters, the way it did at the station
   if(n<200&&[1,1,0,1,0,0,1,1,0,1][(n>>2)%10]){const drop=Math.round(vy)-lift()+Math.round(g.getTransform().f/2);
    each(()=>{if(p.dead)return;const gx=p.x-cm+9+p.dir*13,gy=p.y+14-drop,r=4+(t&3);disc(gx,gy,2,'#fff');R(gx-r,gy,r*2,1,'#90f4ff');R(gx,gy-r,1,r*2,'#90f4ff')},true)}
-  if(n>40&&n<230){holo(W/2,38,132,42);holoWords(W/2,53,'UNKNOWN MODULE');holoWords(W/2,66,'NEARBY','#fff06c',11)}
-  if(n>=10&&n<105)say(me,['"MY GUN\'S FLICKERING','AGAIN!"']);
-  else if(n>=120&&n<220)say(two?1:me,two?['"MINE TOO. THERE\'S','SOMETHING DOWN HERE."']:['"THERE\'S SOMETHING','DOWN HERE."'])}
+  if(n>10&&n<230){bannerAt=t;holo(W/2,38,132,42);holoWords(W/2,53,'FLAME MODULE');holoWords(W/2,66,'NEARBY','#fff06c',11)}}
  if(modAt!==null){const n=t-modAt;
   if(n>=10&&n<120)say(me,['"HE WAS DOWN HERE','BURNING THEM..."']);
   else if(n>=135&&n<240)say(two?1:me,['"SOMEONE KNEW ABOUT','THIS BEFORE WE DID."'])}}
