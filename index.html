@@ -3385,10 +3385,18 @@ function gateWorld(cm){const sx=Math.round(END-232-cm),dx=Math.round(DX()-cm),to
   // damage walks out from the lock
   if(n<0){if(dmg>.2)crack(dx+14,FLOOR-56,14,'#14101a');if(dmg>.45){crack(dx+30,FLOOR-74,20,'#14101a');crack(dx+22,FLOOR-30,16,'#14101a')}if(dmg>.7){crack(dx+55,FLOOR-60,30,'#14101a');R(dx+59,top+2,2,114,'#07090f')}}}
  // the lock: no card, a red light, and a housing with its cover already sprung
- if(n<0){const y=FLOOR-GATE.hi+4,j=dmg>.7?((t>>2)&1):0;
-  R(dx-6+j,y,22,28,'#0c0a10');R(dx-4+j,y+2,18,24,'#5c5864');R(dx-4+j,y+2,18,4,'#e0b020');poly([[dx+2,y+8],[dx+13,y+6],[dx+11,y+22],[dx+1,y+20]],'#201c24');
-  for(let i=0;i<3;i++)R(dx+3+i*3,y+9,1,11,['#d83c48','#e0b020','#3c6cd8'][i]);
-  if((t%34<5||dmg>0&&t%11<3)&&gateSeen!==null)for(let i=0;i<4;i++)R(dx+2-((t*3+i*5)%11),y+12+((t+i*7)%13),2,2,i&1?'#ffe060':'#f4f0e0');
+ if(n<0){const y=FLOOR-GATE.hi+4,j=dmg>.7?((t>>2)&1):0,x=dx-6+j,glow=.5+.5*Math.sin(t/12);
+  // an orange glow that swells and fades, spilling onto the wall and the door
+  g.globalAlpha=.1+.22*glow;disc(dx+5,y+14,22+glow*5,'#ff8818');g.globalAlpha=.12+.2*glow;disc(dx+5,y+14,16,'#ffb030');g.globalAlpha=1;
+  // the box itself is a block of glass in a steel rim, lit from inside
+  R(x,y,22,28,'#0c0a10');R(x+1,y+1,20,26,'#8890a0');R(x+3,y+3,16,22,'#5a2408');
+  g.globalAlpha=.35+.65*glow;R(x+3,y+3,16,22,'#ff8a18');g.globalAlpha=.25+.6*glow;R(x+6,y+7,10,14,'#ffc040');R(x+9,y+10,4,8,'#fff0b0');g.globalAlpha=1;
+  // the shine on the pane
+  g.globalAlpha=.55;poly([[x+4,y+4],[x+10,y+4],[x+4,y+14]],'#fff8e8');poly([[x+12,y+4],[x+14,y+4],[x+4,y+20],[x+4,y+17]],'#fff8e8');g.globalAlpha=.9;R(x+4,y+4,1,19,'#ffe8c0');R(x+4,y+24,14,1,'#ffd090');g.globalAlpha=1;
+  for(const [a,b] of [[1,1],[19,1],[1,25],[19,25]])R(x+a,y+b,2,2,'#e8ecf4');
+  // the glass gives way as the rounds add up
+  if(dmg>.15)crack(x+12,y+8,8,'#fff4e0');if(dmg>.4){crack(x+7,y+4,14,'#fff4e0');crack(x+15,y+12,11,'#3c1404')}if(dmg>.7){crack(x+10,y+2,22,'#3c1404');poly([[x+14,y+3],[x+19,y+3],[x+19,y+11]],'#1c0c08')}
+  if(dmg>0&&t%11<3)for(let i=0;i<4;i++)R(dx+2-((t*3+i*5)%11),y+12+((t+i*7)%13),2,2,i&1?'#ffe060':'#f4f0e0');
   R(dx-18,FLOOR-38,9,15,'#0c0a10');R(dx-17,FLOOR-37,7,13,'#343c44');R(dx-16,FLOOR-35,5,3,(t&16)?'#ff4030':'#601810');R(dx-16,FLOOR-29,5,1,'#8890a0')}}
 function gateTalk(cm){if(!duct()||state!=='play'||gateSeen===null)return;const n=t-gateSeen,two=S.length>1&&!S[0].out&&!S[1].out,a=S[0].out?1:0,b=two?1:a,x=i=>(cur===i?p:S[i].p).x-cm+9,say=(i,l)=>says(x(i),120,l,i?'#d83c48':'#3c6cd8');
  if(gateDown!==null){const m=t-gateDown;if(m>GATE.fall&&m<GATE.fall+110)say(a,two?['"IT\'S DOWN.','STAY CLOSE."']:['"IT\'S DOWN.','HERE GOES."']);return}
