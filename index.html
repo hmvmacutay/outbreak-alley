@@ -402,7 +402,7 @@ function lunge(b){const n=strikes(b).find(n=>b.w>=n&&b.w<n+BITE.len);if(n===unde
  else{const m=(k-BITE.hold)/(BITE.len-BITE.hold);at=[mix(end[0],0,m),mix(end[1],0,m)]}
  return{dx:at[0],dy:at[1],live:k>=BITE.hit-2&&k<BITE.hold,warn:k<BITE.back}}
 function worm(b){
- if(b.w===undefined){b.w=0;b.y=FLOOR+4;b.hp=b.max=Math.round(b.max*.6)}
+ if(b.w===undefined){b.w=0;b.y=FLOOR+4;b.hp=b.max=S.filter(q=>!q.out).length>1?400:Math.round(b.max*.6)} // two guns get a little more to chew through
  if(b.flash)b.flash--;
  const prev=b.w;b.w+=b.hp<b.max/2?1.2:1;const at=n=>prev<n&&b.w>=n,w=b.w;
  const live=[];each(()=>live.push(p));const q=live[(b.volley||0)%(live.length||1)]||p;
