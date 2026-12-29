@@ -4219,6 +4219,7 @@ function draw(){
  // under the dialogue and captions, over everything else
  if(letter){R(0,30,W,letter,'#000');R(0,30+VH-letter,W,letter,'#000')}
  if(state==='title'){txt('OUTBREAK',78,30,'#d83c48');txt('ALLEY',106,30,'#d83c48');const note=netText();if(note)txt(note,130,11,'#f0c030');
+  if(role!=='guest'){if(t-codeAt<150&&t>=codeAt)txt(thirty?'SECRET CODE: 30 LIVES!':'30 LIVES OFF',TY(choices().length-1)+27,12,(t>>3)&1?'#fff':'#f0c030');else if(thirty)txt('30 LIVES ON',TY(choices().length-1)+27,10,'#f0c030')}
   choices().forEach((s,i)=>{const y=TY(i),on=tsel===i;R(80,y-15,160,22,on?'#d83c48':'#2b2840');txt((on?'▶ ':'')+s,y,12,'#fff')})}
  if(climb&&!caving()&&climb.n<CINE+180&&state==='play'){const y=96+((climb.n>>3)&1)*4;txt('GO UP',84,20,'#f0c030');
   for(const [c,o] of [['#000',1],['#f0c030',0]]){for(let i=0;i<9;i++)R(W/2-1-i*2+o,y+i*2+o,i*4+2,2,c);R(W/2-6+o,y+18+o,12,14,c)}}
@@ -4323,9 +4324,17 @@ function menuStep(press){
   if(press)dbgList[dsel].click();else if(b)dbg.hidden=true;return}
  // while waiting on player one, a stray jump press must not walk out of the game
  if(role==='guest'){if(u||d)tsel=0;else if(press&&tsel===0)choosePlayers('LEAVE');return}
+ lifeCode(u,d,l,r);
  const n=choices().length;tsel=Math.min(tsel,n-1);
  if(u||d)tsel=(tsel+(d?1:n-1))%n;
  if(press||b)choosePlayers(choices()[tsel])}
+// our own secret code on the start screen. directions only, so entering it never picks anything by accident
+const CODE='llrrdudu';let typed='',typedAt=0,codeAt=-999;
+function lifeCode(u,d,l,r){const k=[u&&'u',d&&'d',l&&'l',r&&'r'].filter(Boolean);if(!k.length)return;
+ if(t-typedAt>180||t<typedAt)typed='';typedAt=t;
+ typed=(typed+(k.length>1?'?':k[0])).slice(-CODE.length);
+ if(typed!==CODE)return;typed='';thirty=!thirty;codeAt=t;dbgLives.textContent='30 lives: '+(thirty?'ON':'off');audio();
+ if(thirty)oneUp();else beep(300,.25,120)}
 // ---- the debug menu: jump straight to any stage ----
 const dbg=document.getElementById('dbg'),dbgBtn=document.getElementById('dbgbtn'),maps=document.getElementById('maps');
 const MAPS=['Neighborhood','Cemetery','Police station','Sewers','Highway','Hangar 6','Access route','Laboratory'];
