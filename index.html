@@ -126,6 +126,9 @@ const SPLIT=4400,NADE_AT=[3300,3520,3740,3960,4180],CARS=[4640,4860,5060,5260],S
 const STATION=[[[360,40,18],[760,18,32],[1280,40,18],[1800,18,32],[2280,40,18],[2900,18,32],...CARS.map(x=>[x,44,20])],SINK,[]];
 let sag=0,sunk=false,ni=0,bangs=[],craters=0;
 const dropping=()=>sag>0&&station();
+// after the fight: walk over to him, decide where to go, then down the manhole. counted in boss.dying
+const AFTER={start:50,talk:190,beat:125,get end(){return this.talk+this.beat*(S.length>1&&!S[0].out&&!S[1].out?5:4)}};
+const epilogue=()=>station()&&!!boss&&boss.on&&boss.dying>AFTER.start;
 const ROAD=[[],[],[]];
 // hangar 6: supply crates, torn floor and catwalks
 const BAY=[[[340,44,20],[720,18,18],[1020,32,20],[1480,44,20],[1900,18,18],[2420,44,20],[2860,32,20]],
@@ -686,7 +689,7 @@ function precinct(cm){const x=Math.round(END-166-cm),top=FLOOR-140;if(x>W)return
  const on=(t>>4)&1;for(const [i,c] of [[20,on?'#4880ff':'#203058'],[136,on?'#582030':'#ff4050']]){R(x+i,top-9,9,9,'#0c0a10');R(x+i+1,top-8,7,7,c)}
  R(x+46,FLOOR-3,72,3,'#8890a0')}
 // the wounded officer gets his last words out, then the strain takes him. CUT frames, counting down
-const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||dropping()||mourning()||digging()||wormDying()||briefing()||opening();
+const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||dropping()||epilogue()||mourning()||digging()||wormDying()||briefing()||opening();
 // the gravekeeper does not blow apart. he was somebody. frames count up from the last shot
 const mourning=()=>hood()&&!!boss&&boss.on&&boss.dying>0,// with two of you it runs longer: player two has to find the spare
   pair=()=>S.length>1&&!S[0].out&&!S[1].out,SPARE=240,MOURN={fall:60,drop:96,walk:110,tag:330,pick:900,get end(){return pair()?1440+SPARE:1440},get done(){return this.end+160}};
@@ -957,6 +960,7 @@ function step(){
   if(mourning()){const n=boss.dying,d=boss.x-86-cur*26-p.x+(!pair()?0:cur?(n>MOURN.pick+390?-58:0):n>MOURN.pick-60?23:0); // each walks to their own carbine
   if(boss.dying>MOURN.walk&&boss.dying<MOURN.done&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1}
   else if(opening())K=curtainKeys();
+  else if(epilogue()){const d=MH()-9-[8,36][cur]-p.x;if(Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1}
   else if(cutscene()){const d=cam+150-cur*30-p.x;if(hood()&&p.x>cam+48+cur*28||(duct()||lab())&&p.x>cam+130-cur*30&&!holeAt(p.x))K={...NOKEYS,l:1};if(grave()&&boss.intro<=FOUND.walk&&boss.intro>FOUND.burst&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)}}
   move(false);K=k;p.inv=0;p.safe=40}
  else if(r&&r[0]===p.gen){p.x=Math.max(cam,Math.min(cam+W-18,ride()?cam+r[1]:r[1]));p.y=r[2];p.vx=r[3];p.dir=r[4];p.on=!!r[5];p.prone=!!r[6]}else move(press);
@@ -1075,7 +1079,7 @@ function step(){
   if(b.dying===130){beep(60,.9,180,'sawtooth')}
   // he topples back toward the cell, clear of the hole
   if(station())b.x+=Math.max(-2,Math.min(2,END-124-b.x));
-  if(b.dying>=150){let go_=false;each(()=>{if(p.on&&Math.abs(p.x+9-MH())<13)go_=true});if(go_){dropped=[];state='exit';shots=[];beep(300,.5,60,'triangle');each(()=>p.inv=0,true);return}}
+  if(station()?b.dying>=AFTER.end:b.dying>=150){let go_=station();each(()=>{if(p.on&&Math.abs(p.x+9-MH())<13)go_=true});if(go_){dropped=[];state='exit';shots=[];beep(300,.5,60,'triangle');each(()=>p.inv=0,true);return}}
   return}
  if((duct()||lab()||road()&&!riding)&&boss.on&&boss.hp<=0){const b=boss,d=b.dying;b.y=FLOOR-96;b.w=0;b.rise=0;birds=[];if(b.flash)b.flash--;
   if(!b.dying++){each(n=>award(n,Math.max(0,lives)*1000),true);each(n=>award(n,4000),true);foes=[];shots=[];beep(80,1,30,'sawtooth')}
@@ -2186,7 +2190,10 @@ function ending(n){
 let pleaded=null;
 function pleadTalk(cam){const b=boss;if(!station()||!b||!b.on||state!=='play'||b.intro){if(state!=='pause')pleaded=null;return}
  const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
- if(b.dying){if(b.dying>45&&b.dying<135)say(me,['"I\'M SORRY, OFFICER..."']);return}
+ if(b.dying){const n=b.dying-AFTER.talk,i=Math.floor(n/AFTER.beat);
+  const lines=two?[[0,['"HE\'S OUT COLD."']],[1,['"HE WAS ONLY TRYING','TO DO HIS JOB..."']],[0,['"WE CAN\'T STAY HERE.','WHERE DO WE GO NOW?"']],[1,['"THAT MANHOLE. IT MIGHT','BE OUR ONLY WAY OUT."']],[0,['"THEN DOWN WE GO."']]]
+   :[[me,['"HE\'S OUT COLD..."']],[me,['"HE WAS ONLY TRYING','TO DO HIS JOB."']],[me,['"WHERE DO I GO NOW...?"']],[me,['"THAT MANHOLE.','IT\'S THE ONLY WAY OUT."']]];
+  if(n>=0&&n%AFTER.beat<AFTER.beat-12&&lines[i])say(...lines[i]);return}
  if(b.w>0&&b.w<70)says(b.x-cam+24,88,['"MUST KILL...','BAD GUYS..."'],'#a82030');
  if(pleaded===null)pleaded=t;const n=t-pleaded;
  if(n>10&&n<150)say(me,['"STOP!','STOP SHOOTING!"']);
@@ -2399,13 +2406,12 @@ function draw(){
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
  if(state==='play'&&station()&&!briefing()&&crates[0]&&!crates[0].open&&cm<160)txt('SHOOT THE CRATE',96,11,'#f0c030');
  briefScene(cm);curtainTalk(cm);upgrades(cm);
- if(station()&&boss&&boss.on&&boss.dying>140&&state==='play'){txt("HE ISN'T DEAD...",88,16,'#f03838')}
  if(bay()&&boss&&boss.on&&boss.dying>130&&state==='play'){txt('THE FLOOR GAVE WAY',88,14,'#f0c030')}
  if(lab()&&boss&&boss.dying>BOOM+110&&state!=='title')txt('GET TO THE BOAT!',88,18,'#f0c030');
   if(state==='play'&&bay()&&boss&&boss.on&&boss.hp>0){const {n,u,rest}=phase(boss);
   if(rest)txt('CATCH YOUR BREATH',96,12,'#70e0a0');
   else if(u<200){if(!n){txt('! ALERT !',84,24,(t>>3)&1?'#fff':'#f03838');txt('THE SURVIVORS HAVE TURNED',104,12,'#fff')}else txt('THE STRONGER ONES ARE COMING',96,13,'#fff')}}
- if((station()||bay())&&boss&&boss.on&&boss.dying>=150&&state==='play'){const x=Math.min(W-22,MH()-Math.round(cam)),y=146+((t>>3)&1)*4;txt(bay()?'A PASSAGE UNDER THE HANGAR':'NO WAY OUT BUT DOWN',106,11,'#f0c030');R(x-4,y,8,14,'#000');R(x-3,y+1,6,12,'#f0c030');for(let i=0;i<8;i++){R(x-9+i-1,y+13+i,19-i*2,2,'#000')}for(let i=0;i<7;i++)R(x-8+i,y+13+i,16-i*2,1,'#f0c030')}
+ if(bay()&&boss&&boss.on&&boss.dying>=150&&state==='play'){const x=Math.min(W-22,MH()-Math.round(cam)),y=146+((t>>3)&1)*4;txt('A PASSAGE UNDER THE HANGAR',106,11,'#f0c030');R(x-4,y,8,14,'#000');R(x-3,y+1,6,12,'#f0c030');for(let i=0;i<8;i++){R(x-9+i-1,y+13+i,19-i*2,2,'#000')}for(let i=0;i<7;i++)R(x-8+i,y+13+i,16-i*2,1,'#f0c030')}
  if(state==='clear'){g.globalAlpha=Math.min(1,ph/45);R(0,0,W,300,'#000');g.globalAlpha=1}
  if(state==='ending')ending(ph);
  if(state==='pause'){R(0,0,W,300,'rgba(0,0,0,.65)');txt('PAUSED',112,26);txt(role==='guest'?'Player 1 paused the game':'Tap ▶ or press A to resume',140,11,'#f0c030')}
