@@ -126,8 +126,12 @@ const TOWN=[[[340,44,20],[700,44,20],[1080,44,20],[1520,44,20],[2000,44,20],[248
  [[260,160,64],[460,150,80],[730,164,36],[780,125,64],[1140,150,56],[1368,164,48],[1850,160,80],[2050,160,32],[2100,120,56],[2668,164,36],[2724,164,36],[2800,166,36],[2850,135,64],[3320,150,64]]];
 // police station: desks and cabinets on a cracked floor, with sandbag positions. no ledges
 // halls up to SPLIT, where the floor gives way; below it the parking level, with cars that can be blown up
-const long=a=>a.map(x=>Math.round(x*1.5)),SPLIT=6600,NADE_AT=long([3300,3520,3740,3960,4180]),CARS=[280,560,820,1080].map(x=>SPLIT+x),SAG=340,LAND=262;
-const STATION=[[[540,40,18],[1134,30,32],[1920,40,18],[2694,30,32],[3420,40,18],[4344,30,32],...CARS.map(x=>[x,44,20])],SINK,[]];
+const ex=e=>Array.isArray(e)?e[0]:e,moved=(e,d)=>Array.isArray(e)?[e[0]+d,...e.slice(1)]:e+d;
+function more(list,cut,d){return[...list.filter(e=>ex(e)<cut),...list.filter(e=>ex(e)>=cut-d&&ex(e)<cut).map(e=>moved(e,d)),...list.filter(e=>ex(e)>=cut).map(e=>moved(e,d))]}
+// stage 3's halls repeat a length of themselves just before the windows. it matches the spacing of the big panes
+const HALL_CUT=4500,HALL=2280,halls=a=>more(a,HALL_CUT,HALL);
+const long=a=>a.map(x=>Math.round(x*1.5)),SPLIT=6600+HALL,NADE_AT=halls(long([3300,3520,3740,3960,4180])),CARS=[280,560,820,1080,1340,1600].map(x=>SPLIT+x),SAG=340,LAND=262;
+const STATION=[[...halls([[540,40,18],[1134,30,32],[1920,40,18],[2694,30,32],[3420,40,18],[4344,30,32]]),...CARS.map(x=>[x,44,20])],SINK,[]];
 let sag=0,sunk=false,ni=0,bangs=[],craters=0;
 const dropping=()=>sag>0&&station();
 // after the fight: walk over to him, decide where to go, then down the manhole. counted in boss.dying
@@ -152,7 +156,7 @@ const LABS=[[[360,44,20],[700,18,32],[1150,44,20],[1620,18,32],[2060,44,20],[252
 const TANKS=[470,880,1320,1780,2240,2660,3060,3520,3960];
 const LAMPS=[470,820,1200,1640,1940,2420,2880,3160],LEN=62;
 // the cave-in: the street ahead is buried and the only way on is up
-const STRETCH=1800,CAVE=1995+STRETCH,GAP=340,HIGH=420,past=x=>x>=1995?x+GAP+STRETCH:x;
+const TUNNEL=1520,STRETCH=1800+TUNNEL,CAVE=1995+STRETCH,GAP=340,HIGH=420,past=x=>x>=1995?x+GAP+STRETCH:x;
 for(const list of TOWN)for(const e of list)e[0]=past(e[0]);
 LAMPS.forEach((x,i)=>LAMPS[i]=past(x));
 TOWN[0].push(...[2140,2620,3080,3520].map(x=>[x,44,20]));
@@ -160,8 +164,11 @@ TOWN[1].push(...[2440,2850,2912,3300,3660].map(x=>[x,30,1]));
 for(const h of TOWN[1])h[1]=Math.min(h[1],40);TOWN[2].length=0;
 LAMPS.splice(4,0,2500,2990,3430);
 for(const x of [470,1200,1940,2990])LAMPS.splice(LAMPS.indexOf(x),1); // four gas mains down there is plenty
+// the sewer runs longer: a length from the middle of it comes round again
+const SEWER_CUT=2500,tunnel=a=>more([...a].sort((m,n)=>ex(m)-ex(n)),SEWER_CUT,TUNNEL);
+TOWN[0].splice(0,TOWN[0].length,...tunnel(TOWN[0]));TOWN[1].splice(0,TOWN[1].length,...tunnel(TOWN[1]));LAMPS.splice(0,LAMPS.length,...tunnel(LAMPS));
 // boxes of rubbish to shoot open. a few have something useful buried in them
-const TRASH=[[260,'0'],[430,'0'],[640,'S'],[800,'0'],[990,'0'],[1180,'0'],[1420,'0'],[1600,'M'],[1830,'0'],[2030,'0'],[2220,'0'],[2500,'0'],[2560,''],[2760,'0'],[2990,'0'],[3200,''],[3400,'0'],[3460,'0'],[3600,'S'],[3720,'0']];
+const TRASH=tunnel([[260,'0'],[430,'0'],[640,'S'],[800,'0'],[990,'0'],[1180,'0'],[1420,'0'],[1600,'M'],[1830,'0'],[2030,'0'],[2220,'0'],[2500,'0'],[2560,''],[2760,'0'],[2990,'0'],[3200,''],[3400,'0'],[3460,'0'],[3600,'S'],[3720,'0']]);
 // the cleaner who was burning them, and the module still on him
 const MOD_X=2300,SNIFF_AT=1300;let sniffAt=null,modAt=null;
 const LEDGES=[0,1,2,3,4,5,6,7,8].map(i=>[CAVE+[30,110,190,110][i%4],FLOOR-42*(i+1),64]),TOP_FLOOR=[CAVE-20,FLOOR-HIGH,W+40];
@@ -175,7 +182,7 @@ let blocks=YARD[0],holes=YARD[1],plats=YARD[2],SURF=[],lamps=[];
 let crushed=0,scars=[],lurk=0,walkFrom=0,mounted=0; // mounted: one bit per player on a bike
 const farewell=()=>road()&&!riding&&boss&&boss.on&&boss.hp<=0,bikeAt=i=>cam+W-58-i*48;
 const standing=()=>road()&&!riding?blocks.filter((e,i)=>!(crushed>>i&1)):station()?blocks.filter(([x])=>!crates.some(c=>c.k==='c'&&c.open&&c.x===x)):blocks;
-function layout(){END=ride()?1e6:station()?SPLIT+1500:road()?520:city()?4140+STRETCH:bay()?3600:lab()?4760:duct()?3400:grave()?6280:3800;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;
+function layout(){END=ride()?1e6:station()?SPLIT+2100:road()?520:city()?4140+STRETCH:bay()?3600:lab()?4760:duct()?3400:grave()?6280:5200;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;
  SURF=[...plats,...standing().map(([x,w,h])=>[x,FLOOR-h,w]),...climb?[...LEDGES,TOP_FLOOR]:[]]}
 const wide=f=>f.rider?30:f.win?28:f.hound?70:f.dog?26:f.big?26:f.crawl?24:18,tall=f=>f.win?28:f.hound?44:f.dog?21:f.big?46:f.crawl?15:33,worth=f=>f.rider?500:f.win?400:f.hound?5000:f.gunner?400:f.dog?250:f.big?500:f.swat?600:f.crawl?300:200;
 const lean=n=>Math.min(1,Math.pow(Math.max(0,n-30)/26,2))*Math.PI/2;
@@ -325,8 +332,8 @@ function heap(x,y,n,i){for(let k=0;k<n;k++)sack(x+k*11-n*5,y-5-rnd(i+k,4)-(k>0&&
 function gore_(x,y,i){g.globalAlpha=.8;disc(x,y,4+rnd(i,4),'#5c0808');for(let k=0;k<14;k++)R(x-14+rnd(i+k*11,29),y-12+rnd(i*3+k*5,25),1+rnd(k+i,3),1+rnd(k*3+i,3),k&1?'#8c1010':'#5c0808');
  for(let k=-4;k<=4;k+=4)R(x+k,y,1+(k===0),9+rnd(i+k+9,22),'#6c0c0c');g.globalAlpha=1}
 // work lamps along the tunnel. each has its own bad wiring, worked out from the clock so both devices and a pause agree
-const BURST_PIPES=[1180,2960];
-const LAMP_X=Array.from({length:22},(_,i)=>150+i*185),LAMP_Y=74;
+const BURST_PIPES=tunnel([1180,2960]);
+const LAMP_X=Array.from({length:30},(_,i)=>150+i*185),LAMP_Y=74;
 // the lamps stay on until the cave-in
 // (each still stutters now and then)
 function lampOn(i){const k=(t+i*131)%(190+(i*53)%110);return k<8||k>12&&k<15?0:1}
@@ -423,11 +430,11 @@ function nextStage(){use(0);const k={tally:tally(),owed,n:stage+1,left:tries};S[
  begin()}
 function end(s){go(s);t=0;sel=tries>0?0:1;if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}
 // ---- stage 3: the carbine wakes up. weapon chips are stashed in crates around the police station ----
-const BRIEF=480,CRATE_AT=[[196,FLOOR,'S'],...long([1400,2470,3080]).map(x=>[x,FLOOR])];
+const BRIEF=480,CRATE_AT=[[196,FLOOR,'S'],...long([1400,2470,3080]).map(x=>[x<HALL_CUT?x:x+HALL,FLOOR])];
 // empty wooden crates: nothing inside, they just break (and soak up a shot)
-const EMPTY=[450,1050,1080,1560,1800,2340,2370,2610,3120,3330,3900,4140,4170,4830];
+const EMPTY=halls([450,1050,1080,1560,1800,2340,2370,2610,3120,3330,3900,4140,4170,4830]);
 // sandbags: [x, whose]. a low shot stops at any of them; the second kind is where the armed ones dig in
-const BAG_W=44,BAG_H=12,bags=()=>[...long([470,960,1490,1990,2390,2990]),...GUNMEN.map(x=>x-13)];
+const BAG_W=44,BAG_H=12,bags=()=>[...halls(long([470,960,1490,1990,2390,2990])),...GUNMEN.map(x=>x-13)];
 const bagged=(x,y)=>station()&&(y>FLOOR-BAG_H&&bags().some(b=>x>=b&&x<=b+BAG_W)||y>FLOOR-18&&CARS.some(c=>x>=c+4&&x<=c+40));
 const cbox=c=>c.k==='c'?[c.x+2,c.y-22,40,22]:c.k==='0'||city()?[c.x,c.y-16,18,16]:[c.x,c.y-22,24,22];
 let scan=0,briefed=false,crates=[];
@@ -888,10 +895,10 @@ function spitting(f){if(!f.spit)return false;const live=[];each(()=>live.push(p)
  return false}
 // Stage 4 (police station) and Stage 5 (bike chase) — all original art
 // HARD is the meaner Stage 5, kept for a harder setting: road barriers and the old hound
-const HARD=false,RS=3.8,RIDE_END=12560,GUNMEN=[...long([640,1120,1650,2150,2540,3150]),SPLIT+480,SPLIT+960],BARS=HARD?[900,1650,2350,3100,3800,4500,5150,5850,6500,7200,7900,8600,9300,10000,10650,11350,12000]:[];
+const HARD=false,RS=3.8,RIDE_END=17580,GUNMEN=[...halls(long([640,1120,1650,2150,2540,3150])),SPLIT+480,SPLIT+960,SPLIT+1480],BARS=HARD?[900,1650,2350,3100,3800,4500,5150,5850,6500,7200,7900,8600,9300,10000,10650,11350,12000]:[];
 const shielded=f=>(f.gunner&&!f.charge&&!ride())||(f.win&&!f.charge);
 // windows along the upper floor: [x, sniper or bomber]. shut until something leans out
-const WINDOWS=[...[4900,5130,5360].map(x=>[x,'s']),...[5540,5650,5760,5870,5980,6090,6200,6310,6420].map(x=>[x,'b'])],WIN_Y=FLOOR-122;
+const WINDOWS=[...[4900,5130,5360].map(x=>[x+HALL,'s']),...[5540,5650,5760,5870,5980,6090,6200,6310,6420].map(x=>[x+HALL,'b'])],WIN_Y=FLOOR-122;
 let wi=0,fires=[],cover=[],wrecked=0; // wrecked: one bit for each window blown out
 // whoever was behind it is dead: the window goes too, and a bomber takes the frame with him
 function wreck(f){const i=WINDOWS.findIndex(([x])=>x+4===f.x);if(i<0||wrecked>>i&1)return;wrecked|=1<<i;
@@ -1074,7 +1081,7 @@ const gap=q.x+9-(b.x+24),fast=b.hp<b.max/2,floor=FLOOR-96,
  else b.w=0;
  each(()=>{if(touch(b.x+10,b.y+18,28,78))hurt()})}
 // in the sewers he can't be killed: he breaks through the wall behind, shots only stagger him
-const CHASE=[700,1750,2700,3350];
+const CHASE=[700,2200,3800,4800];
 function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;if(Math.abs(b.vx)!==1)b.vx=1;
  // beaten: he stays where he dropped until you have left him behind
  if(b.reach){b.reach++;if(b.x<cam-130){b.on=false;b.reach=0}return}
@@ -1496,7 +1503,7 @@ function barricades(G){
  smear(x+72,104,17)}
 // tall windows over the moonlit city. something comes through each one as you get to it, with no warning:
 // [left edge, a dog?]. smashed holds one bit for each that is already broken
-const PANES=[[1770,0],[2340,0],[2910,1],[3480,0],[4050,1],[4620,0]],PANE_Y=72,PANE_W=66,PANE_H=FLOOR-18-PANE_Y;
+const PANES=halls([[1770,0],[2340,0],[2910,1],[3480,0],[4050,1],[4620,0]]),PANE_Y=72,PANE_W=66,PANE_H=FLOOR-18-PANE_Y;
 let smashed=0,crashed=[];
 function vista(x,i){const Y=PANE_Y,w=PANE_W,h=PANE_H;
  for(const [c,a,b] of [['#0c1434',0,34],['#132048',34,28],['#1c2c5c',62,48]])R(x,Y+a,w,b,c);
