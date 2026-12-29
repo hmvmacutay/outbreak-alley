@@ -3608,7 +3608,7 @@ function breakout(n){const two=S.length>1?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=
  // far off: the facility they came from, small against the dawn, already burning
  // a far ridge for it to stand on, so it is not hanging in the sky over the water
  for(let i=0;i<W+4;i+=4){const v=i+cam*.12,h=Math.round(Math.sin(v/38)*4+Math.sin(v/13)*2);R(i,142-h,4,WY-142+h,'#5c3450')}
- const fx=sx(150,.12);R(fx-30,118,60,24,'#2c2040');R(fx-18,104,14,16,'#2c2040');R(fx+10,96,6,24,'#2c2040');
+ const fx=sx(150,.12);R(fx-30,118,60,32,'#2c2040');R(fx-18,104,14,16,'#2c2040');R(fx+10,96,6,24,'#2c2040');
  for(let i=0;i<8;i++)if(((t>>4)+i)&1)R(fx-26+i*7,124+(i&1)*7,3,3,'#f04830');
  for(let i=0;i<8;i++){const k=(n+i*19)%80;g.globalAlpha=.55*(1-k/80);disc(fx+13+k*.4+(i%3)*3,94-k*.45,3+k/9,'#584858');g.globalAlpha=1}
  if(n%130<22){g.globalAlpha=(22-n%130)/30;disc(fx,116,26,'#ffb040');g.globalAlpha=1}
