@@ -264,7 +264,7 @@ function quakeTalk(cm){if(!city()||state!=='play'||climbed)return;const two=S.le
  if(boss.on&&boss.reach){if(boss.reach>15&&boss.reach<110)say(me,two?['"HE\'S DOWN!','COME ON!"']:['"ALRIGHT, HE\'S DOWN.','GOTTA KEEP MOVING."']);return}
  if(blk===null||modAt!==null&&t-modAt<240)return;const n=t-blk;
  if(n>=12&&n<110)say(me,['"WHAT\'S HAPPENING?!"']);
- else if(n>=125&&n<225)say(me,['"...DID YOU HEAR THAT?"']);
+ else if(n>=125&&n<225)say(me,two?['"...DID YOU HEAR THAT?"']:['"WHAT IS THAT NOISE?"']);
  if(known===null){if(boss.on&&n>=360)known=t;return}
  const k=t-known;if(k>=8&&k<100)say(me,['"NO WAY...','IT\'S STILL ALIVE?"']);
  else if(k>=112&&k<215)say(two?1:me,two?['"HE FOLLOWED US DOWN.','KEEP MOVING!"']:['"HE FOLLOWED ME','DOWN HERE..."'])}
