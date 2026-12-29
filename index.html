@@ -362,7 +362,7 @@ function reset(){use(0);S=[{keys,prevA}];if(duo)S.push({keys:remote,prevA:0,p:ne
  riding=false;S.forEach(q=>Object.assign(q,{score:0,bonus:20000}));owed=0;begin()}
 // set the chosen stage up and show its card
 const MH=()=>END-150;
-const BOSS_HP=[150,500,280,999,330,0,300,450]; // the worm only shows about half of its figure: 260 // the last Warden takes three times the punishment
+const BOSS_HP=[150,500,280,999,330,0,300,300]; // the worm only shows about half of its figure: 260 // the last Warden takes three times the punishment
 let topT=0,ci=0,hadLives=[],dropped=[]; // dropped: who went down the hole, first one first
 // picking something up: a bright two-note chime. it rides along with the effects so player two hears it too
 function chime(){beep(988,.09,988);setTimeout(()=>beep(1976,.22,1976),80)}
@@ -382,7 +382,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;if(!duct()){woke=false;gateHeard=false}power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -682,9 +682,12 @@ const atHeart=s=>(city()||road()||(duct()||lab())&&eyesOpen())&&!!boss&&s.vx*(bo
 // at half health the last of him heals right back. an outbreak that size trips the alarm, which releases
 // the one thing made to end it. healAt is the frame he started healing
 let healAt=null;
-const HEAL={up:150,drop:240},healing=()=>lab()&&healAt!==null&&t-healAt<HEAL.drop;
+const SUPPLY=30*60;let supplyN=0;
+function supply(){if(!lab()||cutscene()||boss.on&&(boss.hp<=0||boss.dying)||boss.gone)return;
+ if(++supplyN>=SUPPLY){supplyN=0;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0});beep(700,.12,1000,'square')}}
+const HEAL={up:150,drop:240,max:400},healing=()=>lab()&&healAt!==null&&t-healAt<HEAL.drop;
 function healStep(){if(!lab()||state!=='play'||healAt===null||!boss.on||boss.hp<=0)return;const n=t-healAt,b=boss;
- if(n<=HEAL.up){b.hp=Math.min(b.max,b.max/2+n*b.max/2/HEAL.up);if(n%8===0){splat(b.x+4+Math.random()*44,b.y+10+Math.random()*70,9,['#60d830','#2c8c20','#a0f060','#185810']);beep(120+n*3,.14,300+n*4,'sawtooth')}}
+ if(n<=HEAL.up){b.hp=Math.min(b.max,BOSS_HP[7]/2+n*(b.max-BOSS_HP[7]/2)/HEAL.up);if(n%8===0){splat(b.x+4+Math.random()*44,b.y+10+Math.random()*70,9,['#60d830','#2c8c20','#a0f060','#185810']);beep(120+n*3,.14,300+n*4,'sawtooth')}}
  if(n===HEAL.up){flash=8;beep(880,.6,440,'square')}
  if(n>HEAL.up&&n<HEAL.drop&&n%24===0)beep(520,.35,880,'square');
  // one chip for whoever is without, and another lot if it is lost along with them
@@ -697,7 +700,7 @@ function healTalk(cm){if(!lab()||state!=='play'||healAt===null||!boss.on||boss.h
  if(n>=HEAL.drop+60&&n<HEAL.drop+170)says(x,96,['"THAT CHIP!',two?'GRAB IT!"':'THAT\'S THE ONE!"'],'#3c6cd8')}
 function hitBoss(dmg,weak,fire,laser){if(city()&&boss.reach)return;if(weak){dmg*=3;splat(boss.x+24+(boss.vx<0?-2:2),boss.y+(duct()?27:45),9,['#e8283c','#8c0c18','#ff8c70']);beep(320,.09,90,'sawtooth')}
  if(lab()){
-  if(healAt===null){dmg*=2;if(boss.hp-dmg<=boss.max/2){boss.hp=boss.max/2;healAt=t;flash=6;beep(60,1.2,30,'sawtooth');return}}
+  if(healAt===null){dmg*=2;if(boss.hp-dmg<=boss.max/2){boss.hp=boss.max/2;boss.max=HEAL.max;healAt=t;flash=6;beep(60,1.2,30,'sawtooth');return}}
   // healing, nothing lands. after it, only the countermeasure does, and it hits hard
   else{if(t-healAt<HEAL.drop||!laser){boss.flash=2;return}dmg*=3}}
  if(city()){boss.stag=Math.max(boss.stag||0,weak?Math.min(45,(boss.stag||0)+20):Math.min(14,(boss.stag||0)+7));boss.x-=(weak?6:2)*(boss.vx<0?-1:1);boss.hp-=dmg;
@@ -1800,7 +1803,8 @@ function step(){
  dig7();search();gateStep();brief();curtainStep();sewerStep();quakeStep();moduleStep();healStep();traps();fallStep();giveWay();coverStep();jamStep();
  for(const b of bangs){b.n--;each(()=>{if(touch(b.x-20,FLOOR-34,40,34))hurt()})}bangs=bangs.filter(b=>b.n>0);
  if(state!=='play')return;
- if(city()&&!climbed){while(dt<DROPS.length&&cam>=past(DROPS[dt]))dt++}else if(!ride()&&!hood()&&!grave()&&!station()&&dt<DROPS.length&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
+ if(city()&&!climbed){while(dt<DROPS.length&&cam>=past(DROPS[dt]))dt++}else if(!ride()&&!hood()&&!grave()&&!station()&&!lab()&&dt<DROPS.length&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
+ supply();
  for(const q of drones){q.age++;q.x+=ride()?RS+1.1:1.7;q.y=q.base+Math.sin(q.age/18)*18}
  for(const s of shots){
   if(s.k==='H'){let best,bd=160;for(const e of [...foes,...birds,...drones,...(boss.on&&boss.hp>0?grave()&&!boss.talk?(boss.arms||[]).filter(a=>a.hp>0&&a.n>=30).map(a=>({x:a.x-9,y:FLOOR-48})):[{x:boss.x+20,y:boss.y+35}]:[])]){const m=Math.hypot(e.x+9-s.x,e.y+8-s.y);if(m<bd){bd=m;best=e}}
