@@ -1465,7 +1465,7 @@ function step(){
  foes=foes.filter(f=>f.hp>0&&(f.hound||f.x>cam-40)&&f.x<cam+W+44);birds=birds.filter(v=>!v.done&&v.x>cam-30&&v.x<cam+W+34);
  items=items.filter(i=>{if(i.k!=='C'&&(i.x<cam-16||i.y>FLOOR+40))return false;
   // power-ups don't wait around; the carbine does, since the stage needs it
-  if(i.k!=='C'&&i.vy===undefined&&(i.age=(i.age||0)+1)>=ITEM_LIFE)return false;let who=-1;each(n=>{if(who<0&&hit(p.x,p.y,18,33,i.x,i.y,PICK,PICK))who=n});if(who<0)return true;use(who);if(i.k!=='1'&&i.k!=='C'&&++chips===NOSTALGIA)chipBy=who;if(i.k==='1'){lives++;}else if(i.k==='C'){for(let n=0;n<S.length;n++){const q=n===cur?p:S[n].p;q.gun='N'}}else if(i.k==='X')nuke();else{if(i.k==='M')p.rapid=true;else{if(i.k!==p.gun)p.rapid=false;p.lvl=i.x2||p.gun===i.k?2:1;p.gun=i.k}}award(who,400);powerUp();use(0);return false});
+  if(i.k!=='C'&&i.vy===undefined&&(i.age=(i.age||0)+1)>=ITEM_LIFE)return false;let who=-1;each(n=>{if(who<0&&hit(p.x,p.y,18,33,i.x,i.y,PICK,PICK))who=n});if(who<0)return true;use(who);if(i.k!=='1'&&i.k!=='C'&&station()&&chips<NOSTALGIA){chips=Math.max(chips,++grabbed[who]);if(chips===NOSTALGIA)chipBy=who}if(i.k==='1'){lives++;}else if(i.k==='C'){for(let n=0;n<S.length;n++){const q=n===cur?p:S[n].p;q.gun='N'}}else if(i.k==='X')nuke();else{if(i.k==='M')p.rapid=true;else{if(i.k!==p.gun)p.rapid=false;p.lvl=i.x2||p.gun===i.k?2:1;p.gun=i.k}}award(who,400);powerUp();use(0);return false});
  // the bonus life goes straight onto everyone still in the game: nothing to pick up
  each(n=>{const q=S[n];if(q.score>=q.bonus){q.bonus+=40000;lives++}},true);
  if(boss.on&&city())chase(boss);
@@ -2350,8 +2350,8 @@ function upgradeTalk(cam){if(state==='title')second=null;
  if(n>80&&n<260)say(finder,['"LEVEL 2 UPGRADE? NICE.','WONDER IF THERE\'S MORE."'])}
 // an easter egg: enough chips and somebody remembers a game from their childhood. once a game
 const NOSTALGIA=3,retro=()=>[523,523,1047,784,0,698,784,1047].forEach((f,i)=>f&&setTimeout(()=>beep(f,.09,f,'square'),i*95));
-let chips=0,chipBy=0,recalled=null;
-function retroTalk(cam){if(state==='title'){chips=chipBy=0;recalled=null}
+let chips=0,chipBy=0,recalled=null,grabbed=[0,0];
+function retroTalk(cam){if(state==='title'){chips=chipBy=0;recalled=null;grabbed=[0,0]}
  if(!station()||state!=='play'||cutscene()||caving()||chips<NOSTALGIA)return;
  if(recalled===null){if(!talking()){recalled=t;retro()}return}
  const n=t-recalled;if(n<0||n>=520){recalled=-1e9;return}
