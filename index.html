@@ -618,7 +618,7 @@ function spitting(f){if(!f.spit)return false;const live=[];each(()=>live.push(p)
 const RS=2.2,RIDE_END=5000,GUNMEN=[...long([640,1120,1650,2150,2540,3150]),SPLIT+480,SPLIT+960],BARS=[600,1100,1500,2050,2500,3000,3500,4100,4600];
 const shielded=f=>(f.gunner&&!f.charge&&!ride())||(f.win&&!f.charge);
 // windows along the upper floor: [x, sniper or bomber]. shut until something leans out
-const WINDOWS=[[930,'s'],[1500,'s'],[2175,'s'],[2640,'s'],[3180,'s'],[3480,'b'],[3930,'b'],[4290,'b']],WIN_Y=FLOOR-122;
+const WINDOWS=[[930,'s'],[1500,'s'],[2175,'s'],[2640,'s'],[3180,'s'],...[3480,3610,3740,3870,4000,4130,4260,4390,4520,4650].map(x=>[x,'b'])],WIN_Y=FLOOR-122;
 let wi=0,fires=[],cover=[],wrecked=0; // wrecked: one bit for each window blown out
 // whoever was behind it is dead: the window goes too, and a bomber takes the frame with him
 function wreck(f){const i=WINDOWS.findIndex(([x])=>x+4===f.x);if(i<0||wrecked>>i&1)return;wrecked|=1<<i;
@@ -626,12 +626,12 @@ function wreck(f){const i=WINDOWS.findIndex(([x])=>x+4===f.x);if(i<0||wrecked>>i
  if(f.win==='b'){for(const [a,b] of [[0,0],[-14,8],[13,-6],[4,14]])boom(x+a,y+b);beep(45,.9,25,'sawtooth');flash=5}else beep(1800,.18,300,'square')}
 function peek(f){const q=nearest(f.x);if(!q)return;const sniper=f.win==='s',x=f.x+14,y=f.y+18;
  if(!f.charge){if(f.wait>0){f.wait--;return}
-  // never more than two open at once, and a bomber waits until somebody is nearly underneath
-  if(f.x>cam+6&&f.x<cam+W-34&&foes.filter(o=>o.win&&o.charge).length<2&&(sniper||Math.abs(q.x+9-x)<100)){f.charge=sniper?76:48;beep(sniper?260:200,.12,120,'sawtooth')}return}
+  // never more than two snipers or three bombers at once, and a bomber waits until somebody is fairly close
+  if(f.x>cam+6&&f.x<cam+W-34&&foes.filter(o=>o.win&&o.charge).length<(sniper?2:3)&&(sniper||Math.abs(q.x+9-x)<170)){f.charge=sniper?76:48;beep(sniper?260:200,.12,120,'sawtooth')}return}
  f.charge--;
  if(sniper){if(f.charge===26){f.tx=q.x+9;f.ty=q.y+(q.prone?27:16);beep(2200,.04,2600)}
   if(f.charge===12&&f.tx!==undefined){const m=Math.hypot(f.tx-x,f.ty-y)||1;shots.push({x,y,vx:(f.tx-x)/m*5,vy:(f.ty-y)/m*5,bad:true});beep(1300,.12,90,'square')}}
- else if(f.charge===30){shots.push({x,y,vx:Math.max(-3,Math.min(3,(q.x+9-x)/27)),vy:1.2,k:'b',bad:true});beep(500,.2,200,'triangle')}
+ else if(f.charge===30){shots.push({x,y,vx:Math.max(-6.5,Math.min(6.5,(q.x+9-x)/27)),vy:1.2,k:'b',bad:true});beep(500,.2,200,'triangle')}
  if(!f.charge)f.wait=(sniper?110:55)+(Math.random()*60|0)}
 // cover that wears out, low enough that only someone lying down is behind it. 'w' sandbags, 'c' fallen ceiling
 const wall=x=>({x,y:FLOOR-BAG_H,w:BAG_W,h:BAG_H,hp:14,max:14,k:'w',wait:0,vy:0});
@@ -656,7 +656,7 @@ function burst(x){boom(x,FLOOR-6);boom(x,FLOOR-18);beep(70,.45,30,'sawtooth');ba
  if(a>4500&&a+w<SPLIT-60&&!blocks.some(([b,bw])=>a<b+bw+30&&a+w>b-30)&&!SINK.some(([b,bw])=>a<b+bw+56&&a+w>b-56)&&!crates.some(c=>!c.open&&a<c.x+22&&a+w>c.x-4)){SINK.push([a,w,deep]);craters++}}
 // a window bomb goes off the moment it lands: a blast that catches anyone close, and takes a bite out
 // of any cover there, with the fire left burning behind it
-function shatter(x){for(const [a,b] of [[0,-7],[-12,-5],[12,-5],[0,-21]])boom(x+a,FLOOR+b);beep(55,.6,28,'sawtooth');beep(100,.35,40,'square');flash=4;
+function shatter(x){for(const [a,b] of [[-8,-7],[8,-15]])boom(x+a,FLOOR+b);beep(55,.6,28,'sawtooth');beep(100,.35,40,'square');flash=4;
  bangs.push({x,n:10});fires.push({x,n:70});
  for(const c of cover)if(!c.wait&&x>c.x-16&&x<c.x+c.w+16)c.hp-=3}
 const nearest=x=>{const live=[];each(()=>live.push(p));return live.sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0]};
@@ -1296,6 +1296,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
  if(station()){for(const C of [COP,ARMED])for(let n=0;n<6;n++)add('g'+C.kind+n,64,80,s=>paintGhoul(s,C,n),[true,false],[false,true]);
   for(let n=0;n<4;n++){for(const on of [true,false])add('swat'+n+(on?'a':'b'),64,80,s=>paintSwat(s,n,on),[true]);add('dog'+n,72,48,s=>paintDog(s,n,1,'#6c5040'),[true])}
   for(let n=0;n<5;n++)for(const mad of [false,true])add('strain'+n+(mad?'m':''),160,140,s=>paintStrain(s,n,mad),[true,false],[false,true]);
+  for(let n=0;n<4;n++)add('brute#4c4434'+n,80,100,s=>paintBrute(s,{...FOLK[0],skin:'#a8806c',shirt:'#4c4434'},n),[true],[false,true]);
   add('straindown',180,70,paintStrainDown);add('officer',48,64,paintOfficer,[false])}
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
  if(duct()||lab()||road()){const form=road()?1:duct()?2:3;for(let n=0;n<6;n++)add('w'+form+n,280,240,s=>{paintWarden(s,n,true);if(form>1)paintGrown(s,form,n)},[true]);
@@ -1646,16 +1647,15 @@ function disc(x,y,r,col){for(let j=-r;j<r;j+=2){const w=Math.sqrt(Math.max(0,r*r
 // scenery is painted once per stage and then only slid across the screen
 const LAY={};
 // scenery is painted ahead of time, in pieces. one picture as wide as a whole stage is more than a
-// phone can keep on its graphics chip, and it stutters. only the pieces around the screen are kept.
+// phone can keep on its graphics chip, and it stutters. every piece is painted while the card is up.
 const PIECE=512;
 function piece(key,i,w,paint){const id=key+'#'+i;let c=LAY[id];
  if(!c){c=LAY[id]=document.createElement('canvas');c.width=Math.min(PIECE,w-i*PIECE);c.height=240;const keep=g;g=c.getContext('2d');g.translate(-i*PIECE,0);paint(w);g=keep}
  return c}
 function layer(key,par,cm,paint,dx=0,dy=0){const w=W+Math.ceil((END-W)*par)+8,sx=Math.max(0,Math.round(cm*par)),end=Math.min(w,sx+W+4),first=sx/PIECE|0,last=(end-1)/PIECE|0;
  for(let i=first;i<=last;i++){const c=piece(key,i,w,paint),a=Math.max(sx,i*PIECE),n=Math.min(end,i*PIECE+c.width)-a;if(n>0)g.drawImage(c,a-i*PIECE,0,n,240,dx+a-sx,dy,n,240)}
- // the next one is made before it is needed, on a frame that did not have to make another
- if((last+1)*PIECE<w&&!LAY[key+'#'+(last+1)]&&sx+W>(last+1)*PIECE-160)piece(key,last+1,w,paint);
- for(const id in LAY){const [k,i]=id.split('#');if(k===key&&(+i<first-1||+i>last+1)){LAY[id].width=0;delete LAY[id]}}}
+ // none are left to be painted while you walk
+ if(state==='intro')for(let i=0;i*PIECE<w;i++)piece(key,i,w,paint)}
 // a shambling corpse seen from far off
 function lurker(x,y,c,eyes){R(x+1,y,6,6,c);R(x,y+6,8,11,c);R(x-6,y+8+(x&1),7,2,c);R(x+1,y+17,2,10,c);R(x+5,y+17,2,10,c);if(eyes){R(x+2,y+2,1,1,'#ff3020');R(x+5,y+2,1,1,'#ff3020')}}
 function skies(cols){cols.forEach((c,i)=>R(0,i?50+i*24:0,W,i?26:76,c));disc(W-52,vy+36,13,'#c8503c');disc(W-56,vy+32,3,'#a83c30')}
