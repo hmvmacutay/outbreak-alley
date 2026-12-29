@@ -262,7 +262,7 @@ function begin(){zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=3
  if(road()&&!riding)Object.assign(boss,{x:12,y:FLOOR,w:0,cool:60,vx:1,rise:110,on:true});
  for(let i=0;i<S.length;i++){use(i);p.y=FLOOR-33;p.on=true;p.gun=stage===1?'P':p.gun==='P'?'N':p.gun;if(stage===1){p.lvl=1;p.rapid=false}p.x=ride()?60+i*44:road()?120+i*30:30+i*26;
   // the stages you reach by dropping down a hole start with you dropping in
-  if(city()||duct()){const turn=dropped.includes(i)?dropped.indexOf(i):dropped.length||i;p.y=-40-turn*60;p.on=false;p.vy=1}}use(0);mark={tally:tally(),riding,owed};go('intro')}
+  if(city()||duct()){const turn=dropped.includes(i)?dropped.indexOf(i):dropped.length||i;p.y=-40-turn*60;p.on=false;p.vy=1}}use(0);curtain();mark={tally:tally(),riding,owed};go('intro')}
 // each player scores for themselves, and earns their own bonus lives
 const tally=()=>S.map(q=>[q.score||0,q.bonus||20000]),restore=a=>a.forEach(([v,b],i)=>S[i]&&Object.assign(S[i],{score:v,bonus:b}));
 const award=(n,pts)=>{const q=S[n]||S[0];q.score=(q.score||0)+pts},leader=()=>Math.max(0,...S.map(q=>q.score||0));
@@ -342,6 +342,45 @@ function briefScene(cm){if(!briefing()||state!=='play')return;const n=scan,two=S
  else if(n>=150&&n<250)say(who,['"WAIT... JONES\' GUN','IS TALKING?"']);
  else if(n>=255&&n<365)two?say(1,['"THE SPARE TOO!','WHY DID HE HAVE TWO?"']):say(who,['"WHAT KIND OF GUN','WAS HE CARRYING?"']);
  else if(n>=370)say(who,two?['"WHAT DID HE KNOW?','LET\'S FIND OUT."']:['"ONLY ONE WAY','TO FIND OUT."'])}
+// ---- stage 1 opens at your own front door. frames count up; -1 once it has played ----
+let op=0,met=false;
+const opening=()=>op>0&&hood(),duet=()=>S.length>1,
+ // when each comes out, where the neighbour walks in from, when the shot lands, and when it is over
+ SCENE=()=>duet()?{cam:40,out:[24,62],from:[62,304],to:[126,222],z:[200,344,.4],shot:292,chop:565,end:720}:{cam:0,out:[24],from:[62],to:[96],z:[70,226,.42],shot:302,chop:430,end:580},
+ indoors=()=>opening()&&op<SCENE().out[cur];
+function curtain(){op=hood()&&!met?1:0;if(!op)return;const c=SCENE();cam=c.cam;each(n=>{p.x=c.from[n];p.dir=n?-1:1},true)}
+// where the neighbour is, worked out from the clock so both devices agree
+const cruz=()=>{const c=SCENE(),[at,x,v]=c.z;return{on:op<0||op>=at,x:x-v*(Math.max(at,Math.min(c.shot,op<0?c.shot:op))-at),down:op<0?1:Math.max(0,Math.min(1,(op-c.shot)/16))}};
+function curtainKeys(){const c=SCENE();if(indoors())return NOKEYS;const d=c.to[cur]-p.x,walk=Math.abs(d)>2&&op<c.out[cur]+90;
+ if(!walk)p.dir=cur?-1:1;
+ // player two hits the pavement while the shot goes over
+ return{...NOKEYS,l:+(walk&&d<0),r:+(walk&&d>0),d:+(duet()&&cur===1&&op>250&&op<335)}}
+function curtainStep(){if(!opening())return;const c=SCENE(),n=++op;
+ c.out.forEach((at,i)=>{if(n===at){beep(90,.25,40,'square');beep(500,.08,200,'square')}});
+ if(n===c.z[0])beep(110,.9,60,'sawtooth');
+ if(n===c.shot-6){use(0);p.kick=6;beep(700,.12,100)}
+ if(n===c.shot){splat(cruz().x+9,FLOOR-22,30);beep(120,.3,40,'sawtooth');flash=2}
+ if(n>=c.chop&&n%9===0)beep(60,.06,45,'square');
+ if(n>=c.end){op=-1;met=true}}
+function curtainDraw(cm){if(!hood()||!op||state!=='play'&&state!=='intro'&&state!=='pause')return;const c=SCENE(),n=op;
+ // the doors they came through, thrown open
+ if(n>0)c.out.forEach((at,i)=>{if(n<at)return;const x=[70,312][i]-cm;R(x,FLOOR-30,16,30,'#e8b860');R(x+2,FLOOR-28,12,28,'#f8dc98');R(x+(i?12:0),FLOOR-30,4,30,'#6c2c24');g.globalAlpha=.18;R(x-6,FLOOR,28,6,'#ffe8a0');g.globalAlpha=1});
+ const z=cruz(),x=z.x-cm;if(!z.on||x<-40||x>W+20)return;const C=FOLK[1],pose=z.down?0:(t>>3)&3;
+ g.save();g.translate(x+9,FLOOR+1-z.down*7);g.rotate(z.down*1.48);blit('z'+C.kind+pose,64,80,s=>paintGhoul(s,C,pose),0,0,true,false);g.restore()}
+function curtainTalk(cm){if(!opening()||state!=='play')return;const c=SCENE(),n=op,two=duet();
+ const say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,100,l,i?'#d83c48':'#3c6cd8'),between=(a,b)=>n>=a&&n<b;
+ // the one shot of the scene
+ if(between(c.shot-6,c.shot+1)){const a=(cur===0?p:S[0].p)||p,x0=a.x-cm+24,x1=cruz().x-cm+9,k=(n-c.shot+6)/6,hx=x0+(x1-x0)*k;R(hx-10,FLOOR-20,10,2,'#ffe060');R(hx-3,FLOOR-21,4,4,'#fff')}
+ if(two){
+  if(between(130,232))say(1,['"DON\'T SHOOT!','I\'M HUMAN!"']);
+  else if(between(242,296))say(0,['"GET DOWN!"']);
+  else if(between(345,485))say(0,['"WE WON\'T LAST OUT HERE ALONE.','WE GET OUT OF THIS TOWN...','TOGETHER."']);
+  else if(between(495,565))say(1,['"...OKAY. TOGETHER."'])}
+ else{if(between(105,195))say(0,['"MR. CRUZ...?"']);
+  else if(between(205,296))say(0,['"STAY BACK!','PLEASE... STOP!"']);
+  else if(between(340,430))say(0,['"...I\'M SORRY."'])}
+ if(n>=c.chop){const k=(n-c.chop)/(c.end-c.chop),cx=W+30-k*(W*.75);g.globalAlpha=.14;for(let i=0;i<14;i++)R(cx-i*3-4,52+i*10,8+i*6,10,'#fff8c0');g.globalAlpha=1;chopper(46,(W+40-cx)/.68);
+  if(n>c.chop+20)says(W/2,66,['CHOPPER: "THIS IS AN EVACUATION.','PROCEED TO THE POLICE STATION!"'],'#f0c030')}}
 // ---- who judges what. online, player two's own device says when they are hit and what their shots hit ----
 let haz=[],hazSeen=new Set(),nid=0;
 const guestLink=()=>role==='host'&&!!mate,idOf=e=>e.id||(e.id=++nid);
@@ -580,7 +619,7 @@ function precinct(cm){const x=Math.round(END-166-cm),top=FLOOR-140;if(x>W)return
  const on=(t>>4)&1;for(const [i,c] of [[20,on?'#4880ff':'#203058'],[136,on?'#582030':'#ff4050']]){R(x+i,top-9,9,9,'#0c0a10');R(x+i+1,top-8,7,7,c)}
  R(x+46,FLOOR-3,72,3,'#8890a0')}
 // the wounded officer gets his last words out, then the strain takes him. CUT frames, counting down
-const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||mourning()||digging()||wormDying()||briefing();
+const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||mourning()||digging()||wormDying()||briefing()||opening();
 // the gravekeeper does not blow apart. he was somebody. frames count up from the last shot
 const mourning=()=>hood()&&!!boss&&boss.on&&boss.dying>0,// with two of you it runs longer: player two has to find the spare
   pair=()=>S.length>1&&!S[0].out&&!S[1].out,SPARE=240,MOURN={fall:60,drop:96,walk:110,tag:330,pick:900,get end(){return pair()?1440+SPARE:1440},get done(){return this.end+160}};
@@ -776,6 +815,7 @@ function step(){
  if(caving()||cutscene()){const k=K;K=NOKEYS;
   if(mourning()){const n=boss.dying,d=boss.x-86-cur*26-p.x+(!pair()?0:cur?(n>MOURN.pick+390?-58:0):n>MOURN.pick-60?23:0); // each walks to their own carbine
   if(boss.dying>MOURN.walk&&boss.dying<MOURN.done&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1}
+  else if(opening())K=curtainKeys();
   else if(cutscene()){const d=cam+150-cur*30-p.x;if(hood()&&p.x>cam+48+cur*28||(duct()||lab())&&p.x>cam+130-cur*30&&!holeAt(p.x))K={...NOKEYS,l:1};if(grave()&&boss.intro<=FOUND.walk&&boss.intro>FOUND.burst&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)}}
   move(false);K=k;p.inv=0;p.safe=40}
  else if(r&&r[0]===p.gen){p.x=Math.max(cam,Math.min(cam+W-18,ride()?cam+r[1]:r[1]));p.y=r[2];p.vx=r[3];p.dir=r[4];p.on=!!r[5];p.prone=!!r[6]}else move(press);
@@ -788,7 +828,7 @@ function step(){
  },true);
  if(state!=='play')return;
  let lead=-1e9,tail=1e9;each(()=>{lead=Math.max(lead,p.x);tail=Math.min(tail,p.x)});
- if(lead>-1e9&&!ride())cam=Math.max(cam,Math.min(lead-125,S.length>1?tail-8:END,city()&&!climbed?CAVE:END,END-W,grave()?[DIG,CATA_END,1e9][zone]:1e9));
+ if(lead>-1e9&&!ride()&&!opening())cam=Math.max(cam,Math.min(lead-125,S.length>1?tail-8:END,city()&&!climbed?CAVE:END,END-W,grave()?[DIG,CATA_END,1e9][zone]:1e9));
  if(city()&&!climbed&&!climb&&cam>=CAVE)caveIn();
  if(climb)climbStep();
  if(ride())rideStep();
@@ -802,7 +842,7 @@ function step(){
  const over=climbed||boss.dying>0||boss.on&&boss.hp<=0;
  if(over){for(const f of foes)splat(f.x+wide(f)/2,f.y+14,10);foes=[];birds=[];shots=shots.filter(s=>!s.bad)}
  if(!over&&station()&&gi<GUNMEN.length&&cam+W+6>=GUNMEN[gi])foes.push({x:GUNMEN[gi++],y:FLOOR-33,gunner:true,wait:20,hp:3,vx:-.1,flash:0});
- if(!ride()&&!road()&&!briefing()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&--spawn<=0){
+ if(!ride()&&!road()&&!briefing()&&!opening()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&--spawn<=0){
   // 1 and 2: walkers. 3: cops and dogs. 4 (sewers): spitters and spiders, busier the closer you get
   const near=Math.min(1,cam/(END-W)),cap=bay()?5:duct()||lab()?6:city()?4:3;
   if(foes.filter(f=>f.ledge===undefined&&!f.gunner).length<cap){
@@ -827,11 +867,11 @@ function step(){
   if(f.vy!==undefined||deep&&deep[2]&&f.y>=FLOOR-(tall(f))-1){f.vy=(f.vy||0)+.25;f.y+=f.vy;if(f.flash)f.flash--;if(f.y>FLOOR+40){f.hp=0;beep(160,.25,40)}continue}
   if(!spitting(f)){if(scramble(f))continue;leap(f);if(f.jv!==undefined)continue;f.x+=f.vx*Math.min(1.3,1+.1*(stage-1))}const fh=tall(f),top=ground(f.x+(wide(f)/2))-fh;f.y+=Math.max(-4,Math.min(4,top-f.y));if(f.flash)f.flash--;
   each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()})}
- if(!over&&!caving()&&(hood()||grave()||city())&&--bt<=0){const left=Math.random()<.35,y=65+Math.random()*50;
+ if(!over&&!caving()&&!opening()&&(hood()||grave()||city())&&--bt<=0){const left=Math.random()<.35,y=65+Math.random()*50;
   birds.push({x:left?cam-14:cam+W+4,y,base:y,vx:(left?1:-1)*(city()?.8:1.1),age:0});bt=(city()?300:380)+Math.random()*140;const l=lift();birds[birds.length-1].y-=l;birds[birds.length-1].base-=l;beep(900,.08,500,'sawtooth')}
  for(const v of birds){v.age++;v.x+=v.vx;v.y=v.base+Math.max(0,Math.sin(v.age/(city()?44:32)))*((city()?162:172)-lift()-v.base);
   each(()=>{if(!v.done&&touch(v.x,v.y,21,12,2)){v.done=1;hurt()}})}
- brief();traps();
+ brief();curtainStep();traps();
  if(state!=='play')return;
  if(!hood()&&!grave()&&!station()&&dt<DROPS.length&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
  for(const q of drones){q.age++;q.x+=ride()?RS+1.1:1.7;q.y=q.base+Math.sin(q.age/18)*18}
@@ -1584,7 +1624,7 @@ function digTalk(cam){if(!digging()||state!=='play')return;
   else if(trip>UNDER+60&&trip<UNDER+180)say(me,two?['"THE WHOLE GROUND JUST','GAVE OUT. YOU OKAY?"']:['"THE WHOLE GROUND','JUST GAVE OUT..."']);
   else if(trip>UNDER+180&&trip<TALKED-5)say(two?1:me,two?['"YEAH... ARE WE UNDER','THE CEMETERY?"']:['"AM I... UNDER','THE CEMETERY?"'])}
  else if(trip<TOP-10)say(me,['"STAIRS! THIS WAY UP!"'])}
-function yardTalk(cam){if(state==='title'){armed=praised=null;briefed=false}
+function yardTalk(cam){if(state==='title'){armed=praised=null;briefed=met=false}
  if(!grave()||state!=='play'||trip)return;
  const sum=S.reduce((a,q)=>a+(q.score||0),0);if(armed===null)armed=sum;
  if(praised===null&&sum-armed>=600&&!boss.on&&!tremor)praised=t;
@@ -1636,11 +1676,11 @@ function crack(x,y,len,col='#08060a'){for(let i=0,cx=x;i<len;i+=3){cx+=rnd(i+x|0
 function rubble(x,y,w,cols){for(let i=0;i<w;i+=3){const h=3+Math.sin(i/w*3.14)*7+rnd(i+x|0,4);R(x+i,y-h,4,h,cols[rnd(i*3+x|0,cols.length)]);R(x+i,y-h,3,1,'#b0a8a0')}R(x+w*.3,y-14,2,10,'#685850');R(x+w*.6,y-12,9,2,'#685850')}
 function words(x,y,s,col,size=9){g.font='bold '+size+'px monospace';g.textAlign='center';g.fillStyle=col;g.fillText(s,x,y)}
 function window_(x,y,lit){R(x-1,y-1,26,32,'#0a080c');R(x,y,24,30,lit?'#c87830':'#141420');R(x+11,y,2,30,'#0a080c');R(x,y+14,24,2,'#0a080c')}
-function chopper(y){const n=t%1500;if(n>620)return;const x=Math.round(W+40-n*.68);
+function chopper(y,n=t%1500){if(n>620)return;const x=Math.round(W+40-n*.68);
   R(x-12,y,24,9,'#08080c');R(x+10,y+2,20,3,'#08080c');R(x+28,y-4,3,9,'#08080c');R(x-9,y+2,7,4,'#50607c');R(x-10,y+11,22,1,'#08080c');R(x-(t&2?24:12),y-3,t&2?48:24,1,'#8c8c98');if(t&16)R(x+29,y-5,2,2,'#ff3020')}
 // the only sign of how close the source is: the air turns redder. the chopper belongs to the story on your street
 const rot=x=>ride()?.92:bay()?Math.max(0,x/END-.3):under()?(duct()?.42:.55)+.2*Math.min(1,x/END):Math.min(1,(theme()+Math.min(1,x/(road()?520:END)))/5);
-function ruin(cm){if(climb)return;if(theme()===0)chopper(vy+26);const k=rot(cm+W/2);if(k>=.3){g.globalAlpha=(k-.3)*.09;R(0,0,W,FLOOR,'#8c0028');g.globalAlpha=1}}
+function ruin(cm){if(climb)return;if(theme()===0&&!opening())chopper(vy+26);const k=rot(cm+W/2);if(k>=.3){g.globalAlpha=(k-.3)*.09;R(0,0,W,FLOOR,'#8c0028');g.globalAlpha=1}}
 function car(x,y,w,h,i){const c=['#a83838','#386890','#b08828','#607048','#785080'][i%5],o='#101018';
  R(x+8,y,w-18,9,o);R(x,y+7,w,h-11,o);R(x+9,y+1,w-20,8,c);R(x+1,y+8,w-2,h-13,c);
  R(x+11,y+2,10,6,'#90c0d8');R(x+23,y+2,w-35,6,'#90c0d8');R(x+14,y+3,2,4,o);R(x+1,y+10,4,3,'#ffe060');R(x+w-5,y+10,4,3,'#f03030');
@@ -2026,6 +2066,7 @@ function draw(){
     if(boss.on&&boss.intro>SMASH.smash)blit('mutant'+((t>>3)&1),152,168,s=>paintMutant(s,(t>>3)&1),boss.x-cm+30+(boss.intro%30>22?(t&2)-1:0),boss.y+97,false,false);gate(cm)}if(grave())precinct(cm);if(station())cell(cm);if(bay())hatch(cm);
   if(ride())for(const x of BARS)if(x-cm>-20&&x-cm<W+4)barrier(x-cm);
   if(city())LAMPS.forEach((x,i)=>{if(x-cm>-20&&x-cm<W+80)(x<CAVE?pipeTrap:streetlight)(x-cm,lamps[i]||0)});
+  curtainDraw(cm);
   if(station())for(const c of crates)if(!c.open&&c.x-cm>-30&&c.x-cm<W+6)armoury(c.x-cm,c.y);
   for(const i of items){if(i.age>ITEM_WARN&&(i.age>>(i.age>ITEM_LIFE-60?2:3))&1)continue;g.save();g.beginPath();g.rect(0,-HIGH,W,FLOOR+37+HIGH);g.clip();if(i.x2)R(i.x-cm-2,i.y-2,PICK+4,PICK+4,(t>>3)&1?'#ffe060':'#fff');if(i.k==='C'){g.save();g.translate(i.x-cm+8.5,i.y+8.5);g.scale(1.2,1.2);carbine(-7,-7);g.restore()}else crate(i.x-cm,i.y,i.k,PICK);g.restore()}
   for(const q of drones){const k=(q.age>>2)&1;g.drawImage(art('drone'+k,52,36,s=>paintDrone(s,k),false,false),q.x-cm-1,q.y-2,31.2,21.6)}
@@ -2078,6 +2119,7 @@ function draw(){
   else if((state==='exit'||state==='clear')&&grave()&&Math.abs(p.x+9-DOORS())<2){}// through the doors
   else if((state==='exit'||state==='clear')&&(station()||bay())&&p.y>FLOOR-33){// down the hole: clipped at the floor, then gone
    if(p.y<FLOOR+8){g.save();g.beginPath();g.rect(0,0,W,FLOOR);g.clip();hero(p.x-cm,p.y);g.restore()}}
+  else if(indoors()){}
   else if(!(p.inv&&(t>>2)&1)||cutscene()||caving()){if(hidden()){g.save();g.beginPath();g.rect(0,0,W,FLOOR+20);g.clip();hero(p.x-cm,p.y+14);g.restore()}else hero(p.x-cm,p.y)}
   },true);
   for(const s of shots){const x=s.x-cm,y=s.y;
@@ -2118,7 +2160,7 @@ function draw(){
    if(q.out){g.textAlign='center';g.fillStyle=col;g.fillText('GAME OVER',W/2,y+12);return}herb(x,y-1,i?'#d83c48':'#3c6cd8',15);g.textAlign='left';g.font='bold 14px monospace';g.fillStyle='#fff';g.fillText('× '+n,x+20,y+12)});
   if(ph<30){g.globalAlpha=1-ph/30;R(0,0,W,300,'#000');g.globalAlpha=1}}
  if(state==='play'&&items.some(i=>i.k==='C'))txt('PICK UP THE CARBINE',96,13,'#f0c030');
- if(state==='play'&&stage===1&&cam<430)says(W/2,34,['CHOPPER: "THIS IS AN EVACUATION.','PROCEED TO THE POLICE STATION."'],'#f0c030');
+ if(state==='play'&&stage===1&&cam<430&&!opening())says(W/2,34,['CHOPPER: "THIS IS AN EVACUATION.','PROCEED TO THE POLICE STATION."'],'#f0c030');
  if(state==='play'&&wormDying()&&boss.dying>DEATH.flat+10){const two=!!S[1],x=(S[0].p&&cur?S[0].p.x:p.x)-cam;
   says(x,96,two&&boss.dying>DEATH.flat+80?['"IT\'S NOT MOVING.','GET INSIDE!"']:two?['"TELL ME THAT THING','IS DEAD."']:['"IT\'S FINALLY STILL...','GET INSIDE."'],two&&boss.dying>DEATH.flat+80?'#d83c48':'#3c6cd8')}
  if(state==='play'&&grave()&&cutscene()&&!trip&&!wormDying()){const n=boss.intro,x=S[0].p&&cur?S[0].p.x-cam:p.x-cam;
@@ -2135,7 +2177,7 @@ function draw(){
  if(state==='play'&&station()&&cutscene()&&!briefing()){const n=boss.intro,x=OFFICER()-cam;if(n>TURN+10)says(x,78,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
  if(state==='play'&&station()&&!briefing()&&crates[0]&&!crates[0].open&&cm<160)txt('SHOOT THE CRATE',96,11,'#f0c030');
- briefScene(cm);upgrades(cm);
+ briefScene(cm);curtainTalk(cm);upgrades(cm);
  if(station()&&boss&&boss.on&&boss.dying>140&&state==='play'){txt("HE ISN'T DEAD...",88,16,'#f03838')}
  if(bay()&&boss&&boss.on&&boss.dying>130&&state==='play'){txt('THE FLOOR GAVE WAY',88,14,'#f0c030')}
  if(lab()&&boss&&boss.dying>BOOM+110&&state!=='title')txt('GET TO THE BOAT!',88,18,'#f0c030');
@@ -2235,7 +2277,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0]:0,l:lamps,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -2253,7 +2295,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  items=o.it.map(a=>({x:a[0],y:a[1],k:a[2],x2:!!a[3],age:a[4]|0}));
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
  boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16]}:boss;
- lamps=o.l||lamps;layout();
+ lamps=o.l||lamps;layout();op=o.op|0;
  {const [n,m]=o.cr||[0,0];scan=n;if(!station())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
  for(const e of o.fx)if(e[0]>lastFx){lastFx=e[0];if(e[1]===2)chime();else if(e[1])splat(e[2],e[3],e[4],e[5]===2?['#8c6c54','#57505c','#c8b0a0','#38303c']:e[5]?['#60d830','#2c8c20','#a0f060','#185810']:undefined);else boom(e[2],e[3])}}
 // between host updates, keep things moving the way they were going
