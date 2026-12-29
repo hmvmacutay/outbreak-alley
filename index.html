@@ -2561,7 +2561,8 @@ let letter=0;const LETTER=18;
 const cine=()=>state==='exit'||state==='clear'||state==='play'&&!!(cutscene()||caving()||(duct()||lab())&&boss&&boss.on&&boss.dying>0);
 // the power cut upstairs. cutAt is the frame it happened; every gun has a light under the barrel
 let cutAt=null;const ON_AT=44;
-const gloom=()=>{if(cutAt===null||!station()||sunk)return 0;const n=t-cutAt,d=n<6?.6:n<12?.1:n<18?.75:n<26?.2:1;return d*Math.max(0,1-sag/100)};
+// it stays out all the way down. the story scenes are lifted a little so they can be read
+let soft=1;const gloom=()=>{if(cutAt===null||!station())return 0;const n=t-cutAt;soft+=((cutscene()&&!dropping()?.6:1)-soft)*.08;return(n<6?.6:n<12?.1:n<18?.75:n<26?.2:1)*soft};
 let veil=null,cone=null,halo=null;
 function lamps2(){veil=document.createElement('canvas');veil.width=W+16;veil.height=VH+40;
  // the beam and the glow are painted once and only ever stamped
@@ -2586,7 +2587,13 @@ function darkness(cm,up){const d=gloom();if(!d)return;if(!veil)lamps2();
  for(const s of shots)if(s.bad)glow(s.x-cm,s.y,s.k==='b'?30:14,.9);else glow(s.x-cm,s.y,11,.55);
  for(const i of items)glow(i.x-cm+7,i.y+7,18,.8);
  for(const f of foes){if(f.charge&&(f.gunner||f.win==='s'))glow(f.x-cm+9,f.y+12,18,.6);if(f.flash)glow(f.x-cm+9,f.y+14,22,.7)}
+ // downstairs: the exit sign runs on its own battery, falling concrete catches the light,
+ // and there is always enough of the Warden to aim at
+ if(sunk){glow(END-120-cm+88,FLOOR-108,34,.85);
+  for(const k of cover)if(k.k==='c')glow(k.x-cm+13,k.wait?70:k.y+k.h/2,k.wait?34:28,.7);
+  if(boss.on&&!boss.gone)glow(boss.x-cm+24,boss.y+46,74,.6)}
  g.globalAlpha=d;g.drawImage(veil,ox,oy);
+ if(sunk&&boss.on&&!boss.gone&&!boss.dying&&!boss.intro){g.globalAlpha=1;R(W/2-64,vy-up+10,128,6,'#000');R(W/2-63,vy-up+11,Math.max(0,boss.hp)*126/boss.max,4,'#d83c48')}
  // eyes catch what little light there is, so nothing is ever wholly unseen
  for(const f of foes){const x=f.x-cm,dir=f.vx<0?-1:1;if(x<-20||x>W+4||f.win)continue;
   const ex=Math.round(f.dog?x+13+dir*11:x+9+dir*3),ey=Math.round(f.dog?f.y+7:f.y+6);
