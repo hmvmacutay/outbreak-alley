@@ -763,7 +763,7 @@ function spark(x,y,k,big){sparks=sparks.filter(q=>t-q.at>=0&&t-q.at<SPARK);spark
 // for the host: show it, and pass it on. whose: 1 if player two has already drawn this one on their own screen
 function struck(e,whose){spark(e.x,e.y,e.k,e.big);fx.push([++fxId,6,e.x|0,e.y|0,whose,e.k,+!!e.big])}
 const SPARK=8;
-function drawSparks(cm){g.lineWidth=1;g.globalAlpha=.8;for(const q of sparks){const a=t-q.at;if(a<0||a>=SPARK)continue;
+function drawSparks(cm){g.lineWidth=.6;g.globalAlpha=.8;for(const q of sparks){const a=t-q.at;if(a<0||a>=SPARK)continue;
   g.strokeStyle=q.k==='S'?'#f02830':q.k==='F'?'#ffa028':q.k==='L'?'#ff5878':'#eaa480';g.beginPath();g.arc(q.x-cm,q.y,q.big?4:2.6,0,6.2832);g.stroke()}
  g.globalAlpha=1}
 function hit(ax,ay,aw,ah,bx,by,bw,bh){return ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by}
