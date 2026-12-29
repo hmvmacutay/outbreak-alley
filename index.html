@@ -278,9 +278,10 @@ function findTalk(cm){if(!city()||state!=='play'||climb||climbed)return;const tw
   else if(n>=135&&n<240)say(two?1:me,['"SOMEONE KNEW ABOUT','THIS BEFORE WE DID."'])}}
 // the cleaner who was burning them, sat where he gave out. the chip has slipped from his glove
 function cleaner(cm){const x=Math.round(MOD_X-cm);if(x<-70||x>W+70)return;
- blit('cleaner',200,130,paintCleaner,x+4,FLOOR+2,false,false);
- if(modAt!==null)return;const bob=Math.round(Math.sin(t/12)*1.5),cx=x-31,cy=FLOOR-17+bob;
- g.save();g.translate(cx,cy);chip('F');g.restore();if((t>>3)&1){R(cx+6,cy-6,2,4,'#ffe880');R(cx-5,cy+5,4,2,'#ffe880');R(cx+16,cy+5,4,2,'#ffe880')}}
+ // a shade under the players' own scale, and dulled so he sits back against the brickwork
+ g.globalAlpha=.88;g.drawImage(art('cleaner',200,130,paintCleaner,false,false),x-25,FLOOR-33,52,34);g.globalAlpha=1;
+ if(modAt!==null)return;const bob=Math.round(Math.sin(t/12)*1.5),cx=x-24,cy=FLOOR-13+bob;
+ g.save();g.translate(cx,cy);g.scale(.7,.7);chip('F');g.restore();if((t>>3)&1){R(cx+4,cy-5,2,3,'#ffe880');R(cx-4,cy+4,3,2,'#ffe880');R(cx+11,cy+4,3,2,'#ffe880')}}
 // W200 H130: seated against the wall in a full protective suit, legs out toward the way you came
 function paintCleaner(S){S.soft=true;const gy=124,suit='#d8b028',lit='#f0d058',shade='#9c7818',deep='#6c5010',rubber='#24222a',rub2='#3c3a46',steel='#788088';
  S.ell(104,gy+1,82,4,'#3c060a');
@@ -325,6 +326,7 @@ const LAMP_X=Array.from({length:22},(_,i)=>150+i*185),LAMP_Y=74;
 function lampOn(i){if(blk===null)return 1;const n=t-blk;if(n<QUAKE.dark)return((n>>2)+i)&1;if(n<150)return 0;
  const k=(t+i*131)%(190+(i*53)%110);return k<55&&!(k>8&&k<15||k>30&&k<34)?1:0}
 function sewerLamps(cm){if(climb||climbed)return;
+ cleaner(cm);
  // the ladder you came down
  const lx=DOWN-cm;if(lx>-30&&lx<W+30){for(const x of [lx-11,lx+8]){R(x,vy-8,3,FLOOR-vy+8,'#6c3c1c');R(x,vy-8,1,FLOOR-vy+8,'#b0703c')}for(let y=4;y<FLOOR-4;y+=11){R(lx-11,y,22,3,'#6c3c1c');R(lx-11,y,22,1,'#b0703c')}}
  LAMP_X.forEach((wx,i)=>{const x=Math.round(wx-cm);if(wx>=CAVE||x<-20||x>W+20)return;const on=lampOn(i);
@@ -2856,7 +2858,7 @@ function darkness(cm,up){const d=gloom();if(!d)return;if(!veil)lamps2();
  each(()=>{const x=p.x-cm+9,y=p.y+(p.prone?27:14),[ax,ay]=aimVec();glow(x,y,30,.75);
   if(p.kick>3)glow(x+ax*18,y+ay*18,52,.8);
   if(city()?t-blk<QUAKE.dark+14:t-cutAt<ON_AT)return;c.globalAlpha=1;c.save();c.translate(x+ax*8,y+ay*8);c.rotate(Math.atan2(ay,ax));c.drawImage(cone,0,-56);c.restore()});
- if(city()){if(!climb)LAMP_X.forEach((wx,i)=>{if(wx<CAVE&&lampOn(i)){glow(wx-cm,LAMP_Y+22,62,.8);glow(wx-cm,FLOOR-6,54,.7)}});if(modAt===null)glow(MOD_X-22-cm,FLOOR-10,34,.75);if(!climb)LAMPS.forEach((wx,i)=>{const n=lamps[i];if(wx<CAVE&&n>0&&n<PIPE_DONE)glow(wx-cm,FLOOR-70,n<FUSE?40+n/3:110,.9)});
+ if(city()){if(!climb)LAMP_X.forEach((wx,i)=>{if(wx<CAVE&&lampOn(i)){glow(wx-cm,LAMP_Y+22,62,.8);glow(wx-cm,FLOOR-6,54,.7)}});if(modAt===null)glow(MOD_X-12-cm,FLOOR-10,32,.75);if(!climb)LAMPS.forEach((wx,i)=>{const n=lamps[i];if(wx<CAVE&&n>0&&n<PIPE_DONE)glow(wx-cm,FLOOR-70,n<FUSE?40+n/3:110,.9)});
   if(boss.on&&!boss.gone)glow(boss.x-cm+24,boss.y+46,74,.6)}
  // anything that burns or flashes lights the room
  for(const b of blasts)glow(b.x-cm,b.y,70,1-b.n/18);
@@ -2930,7 +2932,7 @@ function draw(){
   curtainDraw(cm);
   if(station()&&!sunk)WINDOWS.forEach(([x,k],i)=>{if(x-cm>-60&&x-cm<W+20){if(wrecked>>i&1)ruined(x-cm,k);else casement(x-cm,foes.find(f=>f.win&&f.x===x+4),k)}});
   if(station()||city()&&!climbed)for(const c of crates)if(!c.open&&c.k!=='c'&&c.x-cm>-30&&c.x-cm<W+6)(city()?rubbish:c.k==='0'?woodbox:armoury)(c.x-cm,c.y);
-  if(city()&&!climbed)cleaner(cm);
+
   for(const i of items){if(i.age>ITEM_WARN&&(i.age>>(i.age>ITEM_LIFE-60?2:3))&1)continue;g.save();g.beginPath();g.rect(0,-HIGH,W,FLOOR+37+HIGH);g.clip();if(i.x2)R(i.x-cm-2,i.y-2,PICK+4,PICK+4,(t>>3)&1?'#ffe060':'#fff');if(i.k==='C'){g.save();g.translate(i.x-cm+8.5,i.y+8.5);g.scale(1.2,1.2);carbine(-7,-7);g.restore()}else crate(i.x-cm,i.y,i.k,PICK);g.restore()}
   for(const q of drones){const k=(q.age>>2)&1;g.drawImage(art('drone'+k,52,36,s=>paintDrone(s,k),false,false),q.x-cm-1,q.y-2,31.2,21.6)}
   for(const f of foes){const x=f.x-cm,flip=f.vx<0,fr=(t>>3)&1;
