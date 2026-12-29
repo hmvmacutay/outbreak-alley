@@ -2768,7 +2768,7 @@ function ledgeBar(x,y,w,s){R(x,y,w,8,s?'#43584c':'#4c4450');R(x,y,w,2,s?'#90a898
 function roadAhead(dy){highway(0,dy);for(const c of roadCrates())armoury(c.x,c.y+dy);for(const [x,y,w] of HWAY[2])ledgeBar(x,y+dy,w,true);for(const [x,w,h] of HWAY[0])car(x,FLOOR-h+dy,w,h,x/20|0)}
 function spareBikes(cm){if(!farewell()&&!(road()&&!riding&&(state==='exit'||state==='clear')))return;
  S.forEach((q,i)=>{if(q.out||mounted>>i&1)return;const PAL=i?HP2:HP,x=bikeAt(i)-cm;blit('bike'+PAL.t+0,108,76,s=>paintBike(s,0,PAL),x+11,FLOOR+2,false,false)})}
-function finaleShow(cm){const b=boss;if(!lab()||!b||!b.on||b.hp>0||state!=='play'&&state!=='exit')return;const d=b.dying,x=Math.round(b.x-cm+24),two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,d<BOOM?54:96,l,i?'#d83c48':'#3c6cd8');
+function finaleShow(cm){const b=boss;if(!lab()||!b||!b.on||b.hp>0||state!=='play'&&state!=='exit')return;const d=b.dying,x=Math.round(b.x-cm+24),two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,54,l,i?'#d83c48':'#3c6cd8');
  // drawn in world height
  g.save();g.translate(0,lift()-vy-g.getTransform().f/2);
  if(d<BOOM)for(let j=0;j<5;j++){const sx=x+[-16,12,-4,20,-22][j],sy=FLOOR-[78,66,46,88,58][j],dir=j&1?1:-1;for(let i=0;i<9;i++){const k=(t*1.5+i*4+j*7)%36;R(sx+dir*k*(.8+j%3*.3),sy-k*1.6+k*k*.07,3,3,i&1?'#d81828':'#8c0c18')}}
@@ -2778,9 +2778,10 @@ function finaleShow(cm){const b=boss;if(!lab()||!b||!b.on||b.hp>0||state!=='play
  if(d>=FIN.run)say(two?1:me,two?['"THE BOAT\'S OUTSIDE.','MOVE!"']:['"GOT TO GET OUT OF','HERE QUICK!"'])}
 // the whole level coming down, and the voice saying why
 function selfDestruct(){const b=boss;if(!lab()||!b||!b.on||b.hp>0||b.dying<FIN.alarm||state!=='play'&&state!=='exit')return;const d=b.dying;
- g.globalAlpha=.12+.12*Math.sin(t/7);R(0,0,W,300,'#ff1010');g.globalAlpha=1;
+ g.globalAlpha=.38+.14*Math.sin(t/7);R(0,0,W,330,'#e00808');g.globalAlpha=1;
  for(let i=0;i<22;i++){const y=(t*(3+i%3)+i*47)%230+20;R((i*71+13)%W,y,3+i%4*2,3+i%3*2,i&1?'#585c68':'#34363e')}
- if(d<FIN.run){txt('! WARNING !',76,20,(t>>3)&1?'#fff':'#f03838');txt('SELF-DESTRUCT MECHANISM',94,13,'#fff');txt('HAS BEEN TRIGGERED',108,13,'#fff');txt('EVACUATE IMMEDIATELY',124,11,'#f0c030')}}
+ // the same voice box as the chopper's at the start, in red
+ if(d<FIN.run-20)says(W/2,66,['FACILITY: "SELF-DESTRUCT SEQUENCE','ACTIVATED. EVACUATE IMMEDIATELY!"'],'#ff8078','#b00c18')}
 function farewellTalk(cm){if(!farewell()||state!=='play')return;const n=boss.dying,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  if(n>50&&n<200)say(me,['"HOPEFULLY THAT THING','STAYS DEAD."']);
  else if(n>=230&&n<430)two?say(1,['"LOOK, BIKES! GRAB ONE.','LET\'S MOVE!"']):say(me,['"A MOTORBIKE! THAT\'S','MY WAY OUT OF HERE."'])}
@@ -3877,8 +3878,8 @@ function wardenTalk(cam){const b=boss;if(state!=='play'||!(duct()||lab())||!b||!
 // speech bubbles are collected while the frame is drawn and laid out together, so that none
 // covers another, or a caption. a bubble that had to move stays where it went for as long as it is up.
 let bubbles=[],captions=[],held=new Map();
-function says(x,y,lines,col){g.font='bold 8px monospace';const w=Math.max(...lines.map(l=>g.measureText(l).width))+10,h=lines.length*10+5;
- bubbles.push({x:Math.max(w/2+3,Math.min(W-w/2-3,x)),y,w,h,lines,col,key:lines.join('|')})}
+function says(x,y,lines,col,fill){g.font='bold 8px monospace';const w=Math.max(...lines.map(l=>g.measureText(l).width))+10,h=lines.length*10+5;
+ bubbles.push({x:Math.max(w/2+3,Math.min(W-w/2-3,x)),y,w,h,lines,col,fill,key:lines.join('|')})}
 // one thing on screen at a time. lines wait their turn in a queue, and hold while a banner or an alert is up
 let line=null,waiting=[],heard=new Set(),lineAt=0,lineStage=0,bannerAt=-9;
 const banner=()=>t-bannerAt<2&&t>=bannerAt;
@@ -3896,8 +3897,8 @@ function speak(){const top=32+letter;
  waiting=waiting.filter(q=>q.wait<420); // too old to still make sense
  if(!line&&waiting.length&&!busy)line={...waiting.shift(),age:0};
  if(!line||busy)return;
- const {x,w,h,lines,col}=line,y=Math.max(top,Math.min(222-letter-h,line.y));
- g.font='bold 8px monospace';g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,col);R(x-w/2,y,w,h,'#100c18');g.fillStyle='#f4f0e0';lines.forEach((l,i)=>g.fillText(l,x,y+10+i*10))}
+ const {x,w,h,lines,col,fill}=line,y=Math.max(top,Math.min(222-letter-h,line.y));
+ g.font='bold 8px monospace';g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,col);R(x-w/2,y,w,h,fill||'#100c18');g.fillStyle=fill?'#fff':'#f4f0e0';lines.forEach((l,i)=>g.fillText(l,x,y+10+i*10))}
 // a wounded officer slumped against the wall of his own station
 function paintOfficer(S){const gy=58;leg(S,24,gy-6,1.5,.1,'#1c2440','#181418',5,13);leg(S,22,gy-5,1.75,.5,'#283050','#201c20',5,13);
  S.cap(16,gy-30,8,22,gy-8,7,'#2c4488');S.ell(20,gy-26,2,2.4,'#f0c030');heroHead(S,17,gy-40,{skin:'#d8a080',hair:'#605448'});
