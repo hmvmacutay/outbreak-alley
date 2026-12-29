@@ -2004,6 +2004,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
  if(ride())for(let n=0;n<2;n++)add('bikeZ'+n,108,76,s=>paintBike(s,n,RUST),[false]);
  if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(let n=0;n<2;n++)add('w0'+n,280,240,s=>paintForm(s,0,n,true),[false,true],[false,true])}
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
+ if(bay())for(const [n,m] of [[0,0],[1,0],[4,0],[4,1],[4,1.6],[4,2],[5,0]])for(const open of [true,false])add('abom'+n+(open?'o':'')+m+'s0',380,340,s=>paintAbom(s,n,open,m,0),[true,false]);
  if(duct()||lab()||road()||city()){if(lab())for(const n of [0,1,4,5])for(const open of [true,false])for(const v of n===5?[0]:[0,1,-1])add('abom'+n+(open?'o':'')+0+'s'+v,380,340,s=>paintAbom(s,n,open,0,v),[true,false]);const form=road()||city()?1:duct()?2:3;for(let n=0;n<6&&!lab();n++)add('w'+form+n,280,240,s=>paintForm(s,form,n,true),city()?[true,false]:[true]);
   add('fallen'+form,300,116,s=>paintFallen(s,form),[true,false])}
  if(lab()){for(let n=0;n<4;n++){add('subject'+n,96,110,s=>paintSubject(s,n),[true,false],[false,true]);for(let v=0;v<3;v++)add('sci'+v+n,64,80,s=>paintScientist(s,v,n),[true,false])}}
@@ -2435,9 +2436,9 @@ function paintAbom(S,pose,open,mouth,sway=0){S.soft=true;const cx=190,gy=338,bob
   Q=(q,c)=>S.poly(q.map(([x,y])=>P(x,y)),c),L=(x,y,u,v,c,w)=>S.line(...P(x,y),...P(u,v),c,w),
   tooth=(x,y,w,h)=>{Q([[x-w-1,y],[x+w+1,y],[x,y+h+(h>0?2:-2)]],ink);Q([[x-w+1,y],[x+w-1,y],[x,y+h]],bone)};
  // the two arms from his back: [elbow, hand, claw direction] rear then front
- const limbs=[[[[-112,-226],[-142,-146],2.0],[[76,-250],[132,-186],1.1]],null,null,null,
+ const limbs=[[[[-112,-226],[-142,-146],2.0],[[76,-250],[132,-186],1.1]],null,[[[-100,-250],[-134,-208],2.5],[[10,-262],[58,-268],.3]],[[[-112,-204],[-142,-134],2.0],[[92,-208],[140,-134],.7]],
   [[[-100,-262],[-70,-296],-1.1],[[70,-262],[104,-290],-.7]],[[[-118,-160],[-138,-60],1.6],[[112,-168],[138,-56],1.5]],
-  [[[-112,-226],[-142,-146],2.0],null],[null,[[76,-250],[132,-186],1.1]]][pose]||[null,null];
+  [[[-112,-226],[-142,-146],2.0],null],[null,[[76,-250],[132,-186],1.1]]][pose===1?0:pose]||[null,null];
  limbs.forEach((limb,n)=>{if(!limb)return;let [e,h,aim]=limb;const m=n?sway:-sway;e=[e[0]+m*7,e[1]-m*6];h=[h[0]+m*12,h[1]+m*14];aim+=m*.3;
   const root=P(n?30:-30,-170),el=P(...e),fi=P(...h),tone=n?arm:far;
   thew(S,root,el,[20,24,30,26,15],tone,!n);thew(S,el,fi,[17,25,22,13,10],tone,!n);
@@ -2463,7 +2464,7 @@ function paintAbom(S,pose,open,mouth,sway=0){S.soft=true;const cx=190,gy=338,bob
  // belt and badge: what is left of the Warden
  Q([[-31,-86],[31,-86],[29,-74],[-29,-74]],ink);Q([[-29,-84],[29,-84],[27,-77],[-27,-77]],'#3c2c24');O(0,-80,8,7,'#f0c030');E(-2,-82,3,2.4,'#fff0a0');
  // the second mouth across his belly
- const gape=mouth?5:0;O(0,-103,26,11+gape,raw);E(0,-103,22,7+gape,dark);
+ const gape=mouth*3;O(0,-103,26,11+gape,raw);E(0,-103,22,7+gape,dark);
  for(let i=0;i<5;i++){const x=-16+i*8,d=Math.abs(i-2);tooth(x,-111-gape+d,4,9);tooth(x,-95+gape-d,4,-9)}
  // the heart, blazing in an open chest, watched round by five eyes
  O(0,-142,29,29,dark);E(0,-142,25,25,'#5c0c1c');
@@ -2478,20 +2479,20 @@ function paintAbom(S,pose,open,mouth,sway=0){S.soft=true;const cx=190,gy=338,bob
  for(const x of [-11,15]){E(x,hy-2,10,8,dark);E(x,hy-2,6.5,5,'#ffd820');E(x+1,hy-2,2.6,3.4,'#ff3010');S.dot(...P(x-3,hy-5),'#fff',3,3)}
  L(-23,hy-12,-2,hy-6,ink,5);L(27,hy-13,6,hy-6,ink,5);
  // the jaw
- const jaw=mouth?13:4;Q([[-21,hy+9],[25,hy+9],[18,hy+22+jaw],[-13,hy+22+jaw]],ink);Q([[-17,hy+11],[21,hy+11],[15,hy+19+jaw],[-10,hy+19+jaw]],dark);
+ const jaw=4+mouth*6;Q([[-21,hy+9],[25,hy+9],[18,hy+22+jaw],[-13,hy+22+jaw]],ink);Q([[-17,hy+11],[21,hy+11],[15,hy+19+jaw],[-10,hy+19+jaw]],dark);
  for(let i=0;i<4;i++){tooth(-12+i*9.5,hy+10,3.8,9);tooth(-8+i*7,hy+20+jaw,3,-8)}
  // one eye split open on a shoulder, and a few heavy runs of blood
  O(-52,-166,10,9,shade);E(-52,-166,7,6,'#fff8e0');E(-51,-166,3.4,4,'#ffa818');S.dot(...P(-52,-169),dark,3,6);
  for(const [x,y,h] of [[-22,-118,20],[20,-90,24],[50,-150,16],[-6,hy+26+jaw,14]]){S.cap(...P(x,y),3,...P(x+1,y+h),1.4,'#a80c18');E(x+1,y+h,2.6,3.4,'#a80c18')}}
 const THIRD=1.15,eyesOpen=()=>t%200<90;
 function third(x,feet,pose,flip,flash,size=THIRD,mouth=0,sway=0){const open=eyesOpen();g.save();g.translate(x,feet);g.scale(size,size);g.translate(-x,-feet);
- const last=lab();blit((last?'abom':'w3rd')+pose+(open?'o':'')+mouth+(last?'s'+sway:''),380,340,s=>last?paintAbom(s,pose,open,mouth,sway):paintSecond(s,pose,true,open,190,338,mouth),x,feet,flip,flash);g.restore()}
+ blit('abom'+pose+(open?'o':'')+mouth+'s'+sway,380,340,s=>paintAbom(s,pose,open,mouth,sway),x,feet,flip,flash);g.restore()}
 function clawTip(x,y){blit('claw3',90,90,s=>{s.soft=true;talonHand(s,45,34,1.57,1.3,'#9a729c','#e0d4bc')},x,y+22.5,false,false)}
 // open wide, two shades of groping, and clenched. [curl, how far the fingers fan]
 const GRIP=[[.05,1.35],[.4,1.1],[.85,.9],[1.65,.6]];
 function gripTip(x,y,pose){blit('grip'+pose,130,130,s=>{s.soft=true;talonHand(s,65,58,1.9,1.3,'#9a729c','#e0d4bc',...GRIP[pose])},x,y+29.5,false,false)}
 // one of the back limbs, stretched from (ax,ay) to (bx,by): an elbow cocked high, a spur on it, veins standing up
-function reach(ax,ay,bx,by,bow=40,hand=1){if(lab())return brawn(ax,ay,bx,by,bx<ax?2:5,bx<ax?-1:1,undefined,bow);const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math.min(ay,by)-bow,wy=by-10;g.lineCap='round';g.lineJoin='round';
+function reach(ax,ay,bx,by,bow=40,hand=1){if(lab()||bay())return brawn(ax,ay,bx,by,bx<ax?2:5,bx<ax?-1:1,undefined,bow);const ex=(ax+bx)/2+(bx-ax)*.12,ey=Math.min(ay,by)-bow,wy=by-10;g.lineCap='round';g.lineJoin='round';
  const seg=(x0,y0,x1,y1,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()};
  for(const [x0,y0,x1,y1,w] of [[ax,ay,ex,ey,15],[ex,ey,bx,wy,11]]){const nx=(y0-y1),ny=(x1-x0),m=Math.hypot(nx,ny)||1,o=(d,a,b)=>seg(x0+nx/m*d,y0+ny/m*d,x1+nx/m*d,y1+ny/m*d,a,b);
   o(0,w+2.5,'#0b080e');o(0,w,'#7c547c');o(-1.5,w*.55,'#9a729c');o(-2.5,w*.16,'#b494b4');
