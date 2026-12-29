@@ -2330,7 +2330,7 @@ function yardTalk(cam){if(state==='title'){armed=praised=null;briefed=met=false}
  else if(two&&n>205&&n<380)say(1,['"YOUR BUDDY KNEW HIS GUNS.','MAKE EVERY SHOT COUNT."'])}
 // one remark at a time: a new one waits until whoever is talking has finished
 const QUIET=360; // and then six seconds of nothing before the next
-const talking=()=>[[praised,380],[spotted,290],[second,420],[recalled,520],[lobbed,480],[sniped,140],[bombed,140],[cutAt===null?0:cutAt,270],[news&&news.at||0,240],[city()&&blk||0,345],[city()&&known||0,215],[city()&&sniffAt||0,230],[city()&&modAt||0,240]].some(([v,len])=>v>0&&t>=v&&t-v<len+QUIET);
+const talking=()=>[[praised,380],[spotted,290],[second,280],[recalled,520],[lobbed,480],[sniped,140],[bombed,140],[cutAt===null?0:cutAt,270],[news&&news.at||0,240],[city()&&blk||0,345],[city()&&known||0,215],[city()&&sniffAt||0,230],[city()&&modAt||0,240]].some(([v,len])=>v>0&&t>=v&&t-v<len+QUIET);
 // the first one that shoots at you gets noticed. said once a game, on the move
 let spotted=null;
 function armedTalk(cam){if(state==='title')spotted=null;
@@ -2345,10 +2345,9 @@ let second=null,finder=0;
 function upgradeTalk(cam){if(state==='title')second=null;
  if(state!=='play'||cutscene()||caving())return;
  if(second===null){if(talking())return;S.forEach((q,i)=>{const h=i===cur?p:q.p;if(second===null&&!q.out&&h&&h.lvl>1){second=t;finder=i}});return}
- const n=t-second;if(n<0||n>=420){second=-1e9;return}
- const two=S.length>1&&!S[0].out&&!S[1].out,other=two?1-finder:finder,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
- if(n>80&&n<220)say(finder,['"LEVEL 2 UPGRADE?','NICE."']);
- else if(n>240&&n<400)say(other,two?['"THINK THERE\'S A LEVEL','BEYOND THAT?"']:['"WONDER IF IT GOES','ANY HIGHER..."'])}
+ const n=t-second;if(n<0||n>=280){second=-1e9;return}
+ const say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
+ if(n>80&&n<260)say(finder,['"LEVEL 2 UPGRADE? NICE.','WONDER IF THERE\'S MORE."'])}
 // an easter egg: enough chips and somebody remembers a game from their childhood. once a game
 const NOSTALGIA=3,retro=()=>[523,523,1047,784,0,698,784,1047].forEach((f,i)=>f&&setTimeout(()=>beep(f,.09,f,'square'),i*95));
 let chips=0,chipBy=0,recalled=null;
