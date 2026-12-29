@@ -382,7 +382,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;raid=null;ri=0;breaches=[];power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -662,7 +662,8 @@ const spare=n=>S.findIndex((o,i)=>i!==n&&!o.out&&(i===cur?lives:o.lives)>1);
 function steal(){for(let i=0;i<S.length;i++){use(i);const q=S[i];if(!q.out||lives>0)continue;
   const down=!!(K.a||K.b),press=down&&!q.was;q.was=down;const d=press?spare(i):-1;
   if(d<0)continue;S[d].lives--;q.out=false;lives=1;prevA=K.a;respawn()}use(0)}
-function hitFoe(f,dmg,who){const had=f.hp;f.hp-=dmg;f.flash=5;if(f.rider&&f.hp<1&&had>0){bikeDown(f.x+15,f.y+20);fx.push([++fxId,3,f.x+15|0,f.y+20|0])}if(f.swat&&had>2){if(f.hp>2)beep(1100,.05,700);else if(f.hp>0){splat(f.x+9,f.y+12,14,['#48546c','#5c6884','#8c9cbc','#242a38']);beep(300,.2,80,'square')}}if(f.hp<1){splat(f.x+(wide(f)/2),f.y+(f.crawl?8:14),f.big?44:22,city()&&f.crawl?['#60d830','#2c8c20','#a0f060','#185810']:undefined);award(who,worth(f));beep(120,.15,40,'sawtooth');if(f.big&&under())for(const a of [-2.7,-2.1,-1,-.45])shots.push({x:f.x+13,y:f.y+20,vx:Math.cos(a)*1.7,vy:Math.sin(a)*1.7,bad:true})}}
+function hitFoe(f,dmg,who){if(f.shield>0){if(dmg<90){f.flash=5;f.shield--;
+  if(f.shield){beep(1500,.05,900,'square');splat(f.x+9+(f.vx<0?-9:9),f.y+14,4,['#c8d0e0','#8c9cbc','#ffe060'])}else{splat(f.x+9+(f.vx<0?-9:9),f.y+14,18,['#8c9cbc','#5c6884','#242a38','#c8d0e0']);beep(240,.3,60,'square')}return}f.shield=0}const had=f.hp;f.hp-=dmg;f.flash=5;if(f.rider&&f.hp<1&&had>0){bikeDown(f.x+15,f.y+20);fx.push([++fxId,3,f.x+15|0,f.y+20|0])}if(f.swat&&had>2){if(f.hp>2)beep(1100,.05,700);else if(f.hp>0){splat(f.x+9,f.y+12,14,['#48546c','#5c6884','#8c9cbc','#242a38']);beep(300,.2,80,'square')}}if(f.hp<1){splat(f.x+(wide(f)/2),f.y+(f.crawl?8:14),f.big?44:22,city()&&f.crawl?['#60d830','#2c8c20','#a0f060','#185810']:undefined);award(who,worth(f));beep(120,.15,40,'sawtooth');if(f.big&&under())for(const a of [-2.7,-2.1,-1,-.45])shots.push({x:f.x+13,y:f.y+20,vx:Math.cos(a)*1.7,vy:Math.sin(a)*1.7,bad:true})}}
 // the bike goes straight through a gunman and sends him cartwheeling
 function thrown(x,y){wrecks.push({x,y,at:t,man:1});beep(75,.3,45,'square')}
 function runOver(f){f.hp=0;splat(f.x+9,f.y+14,20);thrown(f.x+9,f.y+16);fx.push([++fxId,4,f.x+9|0,f.y+16|0]);award(cur,worth(f))}
@@ -1616,7 +1617,7 @@ function step(){
  if(state==='exit'&&bay()){let left=0;if(flash)flash--;each(()=>{if(p.dead)return;p.on=false;p.prone=false;p.vy=Math.min(2.2,p.vy+.07);p.y+=p.vy;if(p.y<FLOOR+70)left++},true);if(boss.res){boss.res++;if(ph>12)boss.y+=Math.min(5,(ph-12)*.2)}if(ph===2){beep(900,1.3,160,'sawtooth');beep(720,1.3,130,'square')}if(!left&&ph>110)go('clear');return}
  if(state==='exit'&&station()){let left=0;each(()=>{if(p.dead)return;p.prone=false;const d=MH()-9-p.x;if(Math.abs(d)>1.5){p.dir=Math.sign(d);p.vx=1.6*p.dir;p.x+=p.vx;p.y=Math.min(FLOOR-33,p.y+3);left++}else{p.vx=0;p.x+=d;p.on=false;if(!dropped.includes(cur))dropped.push(cur);if(p.y<FLOOR+8){p.y+=1.6;left++}}},true);if(!left)go('clear');return}
  // into the station: walk to the open doors from either side
- if(state==='exit'&&duct()&&!DUCT_WARDEN){let left=0;each(()=>{if(p.dead)return;p.on=true;p.prone=false;const d=MH()-9-p.x;if(Math.abs(d)>1.5){p.dir=Math.sign(d);p.vx=1.4*p.dir;p.x+=p.vx;left++}else{p.vx=0;p.x+=d}p.y=Math.min(FLOOR-33,p.y+3)},true);if(!left&&ph>40)go('clear');return}
+ if(state==='exit'&&duct()&&!DUCT_WARDEN){let left=0;rampage();each(()=>{if(p.dead)return;p.on=true;p.prone=false;const d=MH()-9-p.x;if(Math.abs(d)>1.5){p.dir=Math.sign(d);p.vx=1.4*p.dir;p.x+=p.vx;left++}else{p.vx=0;p.x+=d}p.y=Math.min(FLOOR-33,p.y+3)},true);if(!left&&ph>(raid?RAGE.door[1]+25:40))go('clear');return}
  if(state==='exit'&&grave()){let left=0;each(()=>{if(p.dead)return;p.on=true;p.prone=false;const d=DOORS()-9-p.x;if(Math.abs(d)>1.5){p.dir=Math.sign(d);p.vx=1.4*p.dir;p.x+=p.vx;left++}else{p.vx=0;p.x+=d}p.y=Math.min(FLOOR-33,p.y+3)},true);if(!left&&ph>30)go('clear');return}
   // to the bikes, then away down the road once everyone is aboard
  if(state==='exit'&&road()&&!riding){let left=0,all=true;each(n=>{if(!(mounted>>n&1))all=false},true);
@@ -1688,12 +1689,12 @@ function step(){
  if(upstairs)while(wi<WINDOWS.length&&WINDOWS[wi][0]<cam)wi++;
  if(!over&&station()&&!sunk&&upstairs&&wi<WINDOWS.length&&cam+W+6>=WINDOWS[wi][0]){const [x,k]=WINDOWS[wi++];foes.push({x:x+4,y:WIN_Y+3,win:k,hp:3,wait:20,charge:0,vx:0,flash:0})}
  if(!over&&station()&&!sunk&&ni<NADE_AT.length&&cam+W+6>=NADE_AT[ni])foes.push({x:NADE_AT[ni++],y:FLOOR-33,nade:true,swat:true,wait:30,hp:4,vx:-.1,flash:0});
- if(!ride()&&!road()&&!dropping()&&!briefing()&&!opening()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&!arriving()&&!waking()&&!breaking()&&!(duct()&&!DUCT_WARDEN&&cam>=END-W-40)&&--spawn<=0){
+ if(!ride()&&!road()&&!dropping()&&!briefing()&&!opening()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&!arriving()&&!waking()&&!breaking()&&!raid&&!(duct()&&!DUCT_WARDEN&&cam>=END-W-40)&&--spawn<=0){
   // 1 and 2: walkers. 3: cops and dogs. 4 (sewers): spitters and spiders, busier the closer you get
   const near=Math.min(1,cam/(END-W)),cap=bay()?3:duct()||lab()?6:city()?3:station()&&!sunk&&cam>3000?1:3;
   if(foes.filter(f=>f.ledge===undefined&&!f.gunner&&!f.win&&f.op===undefined).length<(duct()?alerted()?5:2:cap)){
-   const r=Math.random(),big=under()&&!bay()&&(!duct()||alerted())&&r<.1&&!foes.some(f=>f.big),suit=city()&&r<.14&&foes.filter(f=>f.suit).length<2,spit=(city()&&r<.34||lab()&&r<.28)&&!big,crawl=(city()&&r>.86||duct()&&r>.78||lab()&&r>.68)&&!big,dog=(station()&&r<.22||bay()&&r>.82),swat=(station()&&r<.42||duct()&&alerted()&&r<.3)&&!dog&&!big&&cam>500&&foes.filter(f=>f.swat).length<2,behind=!big&&!spit&&!swat&&stage>1&&Math.random()<(under()?.35:.12)&&cam>(under()?60:200);
-   const f={x:behind?cam-12:cam+W+4,y:0,crawl,big,spit,suit,dog,swat,wait:40,hp:big||swat?6:suit?4:crawl||dog?1:2,vx:(behind?1:-1)*(swat?.5:big?.45:dog?1.5:behind?1.6:crawl?1.2:.65+Math.random()*.3),flash:0};if(grave()&&Math.random()<.45)f.climber=true;while(under()&&!behind&&holeAt(f.x+wide(f)/2))f.x+=8;f.y=FLOOR-tall(f);foes.push(f)}
+   const r=Math.random(),big=under()&&!bay()&&!duct()&&r<.1&&!foes.some(f=>f.big),suit=city()&&r<.14&&foes.filter(f=>f.suit).length<2,spit=(city()&&r<.34||lab()&&r<.28)&&!big,crawl=(city()&&r>.86||duct()&&r>.78||lab()&&r>.68)&&!big,dog=(station()&&r<.22||bay()&&r>.82),swat=(station()&&r<.42||duct()&&alerted()&&r<.3)&&!dog&&!big&&cam>500&&foes.filter(f=>f.swat).length<2,behind=!big&&!spit&&!swat&&stage>1&&Math.random()<(under()?.35:.12)&&cam>(under()?60:200);
+   const f={x:behind?cam-12:cam+W+4,y:0,crawl,big,spit,suit,dog,swat,wait:40,hp:big||swat?6:suit?4:crawl||dog?1:2,vx:(behind?1:-1)*(swat?.5:big?.45:dog?1.5:behind?1.6:crawl?1.2:.65+Math.random()*.3),flash:0};if(grave()&&Math.random()<.45)f.climber=true;while(under()&&!behind&&holeAt(f.x+wide(f)/2))f.x+=8;f.y=FLOOR-tall(f);if(duct()&&swat){f.shield=4;f.vx*=.9}foes.push(f)}
   // once the alarm is up, the ones still wearing badges come with their guns
   if(duct()&&alerted()&&cam<END-W-60&&Math.random()<.45&&foes.filter(f=>f.gunner).length<2){const x=cam+W-30;if(!holeAt(x+9)&&!holeAt(x-4)&&ground(x+9)===FLOOR&&!foes.some(f=>f.gunner&&Math.abs(f.x-x)<50))foes.push({x,y:FLOOR-33,gunner:true,wait:30,charge:0,hp:3,vx:-.1,flash:4})}
   spawn=duct()&&!alerted()?130+Math.random()*60:city()?108-40*near+Math.random()*45:under()?46+Math.random()*30:station()?80+Math.random()*50:80+Math.random()*60}
@@ -1730,7 +1731,7 @@ function step(){
   each(()=>{if(!v.done&&touch(v.x,v.y,21,12,2)){v.done=1;hurt()}})}
  if(!over&&station()&&!sunk&&!cutscene())breakIn();
  if(bay()&&droneAt===null&&state==='play'&&!boss.on)droneAt=t; // the clock for the opening scene
- dig7();brief();curtainStep();sewerStep();quakeStep();moduleStep();traps();fallStep();giveWay();coverStep();jamStep();
+ dig7();rampage();brief();curtainStep();sewerStep();quakeStep();moduleStep();traps();fallStep();giveWay();coverStep();jamStep();
  for(const b of bangs){b.n--;each(()=>{if(touch(b.x-20,FLOOR-34,40,34))hurt()})}bangs=bangs.filter(b=>b.n>0);
  if(state!=='play')return;
  if(city()&&!climbed){while(dt<DROPS.length&&cam>=past(DROPS[dt]))dt++}else if(!ride()&&!hood()&&!grave()&&!station()&&dt<DROPS.length&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
@@ -1752,7 +1753,7 @@ function step(){
   const strike=e=>{s.seen.push(e);if(!s.pierce)s.done=1};
   // over the network the guest decides what their own bullets hit. here they only stop where they appear to land
   const theirs=s.own===1&&s.k!=='H'&&guestLink();
-  for(const f of foes)if(!s.done&&f.hp>0&&!shielded(f)&&!s.seen.includes(f)&&at(f.x,f.y,wide(f),tall(f))){strike(f);if(!theirs)hitFoe(f,s.dmg,s.own)}
+  for(const f of foes)if(!s.done&&f.hp>0&&!shielded(f)&&!s.seen.includes(f)&&at(f.x,f.y,wide(f),tall(f))){if(f.shield>0)s.done=1;strike(f);if(!theirs)hitFoe(f,s.dmg,s.own)}
   for(const v of birds)if(!s.done&&!v.done&&at(v.x,v.y,21,12)){strike(v);if(!theirs)hitBird(v,s.own)}
   for(const q of drones)if(!s.done&&!q.done&&at(q.x,q.y,29,18)){strike(q);if(!theirs)hitDrone(q)}
   for(const c of crates)if(!s.done&&!c.open&&!s.seen.includes(c)&&at(...cbox(c))){strike(c);if(!theirs)crack_(c)}
@@ -2058,7 +2059,13 @@ function arm2(S,sx,sy,ex,ey,hx,hy,skin,sleeve){S.cap(sx,sy,4,ex,ey,3,sleeve);S.c
 // the ones that kept their wits: a headband, a bandolier, and eyes that follow you
 const ARMED={skin:'#a8bc94',shirt:'#54603c',pants:'#3c3c2c',hair:'#201818',kind:7};
 const SWAT={skin:'#8cac6c',shirt:'#303844',pants:'#2c303c',hair:'#201818',kind:6};
-function paintSwat(S,pose,armor){const cx=30,gy=78,hy=gy-27+(pose&1?2:0),x=cx+5,sy=hy-19,hx=x+5,head=sy-7;paintGhoul(S,SWAT,pose);
+// the tall shield he carries in front, cracking a little more with every round it takes
+function riotShield(cx,y,left,flip,flash){const x=Math.round(cx-6),top=Math.round(y),lit=flash&&(flash>>1)&1;
+ R(x-1,top-2,14,36,'#0c0e14');R(x,top-1,12,34,lit?'#f4f0e0':'#4c5870');R(x+1,top,10,32,lit?'#f4f0e0':'#3c465c');R(flip?x+1:x+9,top,2,32,'#8c9cbc');
+ R(x+2,top+3,8,6,'#0c0e14');R(x+3,top+4,6,4,'#90b8d0');R(x+3,top+4,2,2,'#e8f8ff');
+ g.font='bold 5px monospace';g.textAlign='center';g.fillStyle='#e8ecf4';g.fillText('SWAT',x+6,top+17);for(const j of [1,9])for(const k of [1,30])R(x+j,top+k,2,2,'#c8d0e0');
+ [[[3,20],[5,23],[4,26],[7,30]],[[10,12],[7,14],[9,18],[5,19]],[[1,8],[4,12],[2,16],[6,22],[10,27]]].slice(0,4-left).forEach(c=>{for(let i=1;i<c.length;i++){const[a,b]=c[i-1],[d,e]=c[i];for(let k=0;k<=4;k++)R(x+a+(d-a)*k/4|0,top+b+(e-b)*k/4|0,1,1,'#f4f8ff')}})}
+function paintSwat(S,pose,armor,full){const cx=30,gy=78,hy=gy-27+(pose&1?2:0),x=cx+5,sy=hy-19,hx=x+5,head=sy-7;paintGhoul(S,SWAT,pose);
  if(!armor){ragged(S,x+1,sy+8,7,9,'#a4b088');wound(S,x+2,sy+9,4,5,true);S.cap(x-8,sy+2,1.4,x-3,sy+11,1.2,'#14181c');bleed(S,x,sy+4,8,4);bleed(S,hx-1,head-2,5,2);return}
  // plate vest with pouches and a stencil
  S.poly([[x-11,sy-1],[x+10,sy-2],[x+11,sy+13],[x+7,hy+2],[x-7,hy+2],[x-11,sy+13]],'#48546c');S.poly([[x-8,sy+2],[x+8,sy+1],[x+7,sy+9],[x-8,sy+9]],'#5c6884');
@@ -2066,7 +2073,11 @@ function paintSwat(S,pose,armor){const cx=30,gy=78,hy=gy-27+(pose&1?2:0),x=cx+5,
  // helmet and cracked visor
  S.ell(hx-1,head-3,9,7,'#3c465c');S.poly([[hx-10,head-3],[hx-6,head+5],[hx-2,head-1]],'#3c465c');S.dot(hx-6,head-9,'#8c9cbc',7,1);
  S.poly([[hx-1,head-4],[hx+9,head-3],[hx+8,head+2],[hx,head+1]],'#607890');S.dot(hx+2,head-2,'#ff3020',2,2);S.dot(hx+6,head-2,'#ff3020',2,2);S.line(hx+1,head+1,hx+5,head-3,'#d8e8f0',1);
- S.ell(x+1,hy+16,3.4,3,'#3c465c');bleed(S,x+4,sy+10,5,3)}
+ S.ell(x+1,hy+16,3.4,3,'#3c465c');bleed(S,x+4,sy+10,5,3);
+ if(full){// shut visor, throat guard, and plates down to the boots
+  S.ell(hx,head-4,11,8,'#2c3444');S.poly([[hx-3,head-5],[hx+10,head-4],[hx+9,head+5],[hx-2,head+4]],'#90b8d0');S.line(hx-1,head-4,hx+8,head-3,'#e8f8ff',1.4);S.cap(hx-5,head+7,3,hx+4,head+7,3,'#242a38');
+  for(const [px,py] of [[x-6,hy+9],[x+5,hy+9]]){S.ell(px,py,4.4,6,'#48546c');S.ell(px+1,py+14,3.8,6,'#3c465c');S.dot(px-1,py-3,'#8c9cbc',4,1)}
+  S.ell(x-11,sy+2,5,5,'#5c6884');S.ell(x+10,sy+1,5,5,'#5c6884')}}
 // a white bar with two dark notches stands in for lettering at this size
 function g_text(S,x,y){S.dot(x,y,'#d8dce8',11,4);for(const i of [3,7])S.dot(x+i,y,'#48546c',1,4)}
 // W80 H100: the swollen brute
@@ -2975,7 +2986,7 @@ function streetlight(x,n){const a=lean(n),sh=n&&n<30?(t&2)-1:0;
  const on=!n||(t>>2)&1&&n<56;R(-15,-LEN+1,9,5,on?'#fff0a0':'#585848');if(!n){g.globalAlpha=.1;R(-20,-LEN+6,19,LEN-6,'#ffe880');g.globalAlpha=1}
  g.restore();R(x-6,FLOOR-3,12,4,'#40404c');
  if(n&&n<30&&(t>>2)&1){R(x-22,FLOOR-LEN-22,10,12,'#ffe040');R(x-18,FLOOR-LEN-20,2,5,'#101018');R(x-18,FLOOR-LEN-13,2,2,'#101018')}}
-function quake(){const b=boss;if(rescuing()&&state==='play'){const n=b.res,since=at=>n-at;
+function quake(){const b=boss;if(duct()&&raid&&state!=='pause'){const n=raid.n;if(state==='exit')return ph>RAGE.door[0]&&ph<RAGE.door[1]&&ph%26<9?5:0;if(n<RAGE.crack)return 1+n/30;if(n<RAGE.crack+24)return 7-(n-RAGE.crack)/4;if(n>=RAGE.roar&&raid.sw&&(n-RAGE.roar)%RAGE.cycle>=RAGE.wind&&(n-RAGE.roar)%RAGE.cycle<RAGE.wind+10)return 3}if(rescuing()&&state==='play'){const n=b.res,since=at=>n-at;
  if(n<HELP.drop)return 1;if(n>=HELP.land&&n<HELP.land+34)return 7*(1-since(HELP.land)/34)+1;if(n>HELP.turn&&n<HELP.grown)return n%24<8?1:0;
  if(n>=HELP.roar&&n<HELP.roar+60)return 3;if(n>=HELP.slam[0])for(let i=HELP.slam.length-1;i>=0;i--)if(n>=HELP.slam[i])return since(HELP.slam[i])<18?4+i*.6:1.5;return 0}
  if(city()&&blk!==null&&t-blk<75&&state==='play')return 3;if(dropping()&&sag<LAND+20&&state==='play')return 3;if(wormDying()&&state==='play'){const n=b.dying;return n<60?3:n<DEATH.out?1.5:n>=DEATH.slam&&n<DEATH.slam+16?5:0}if(grave()&&b&&b.on&&state==='play'&&!b.dying&&b.hp>0&&(b.talk?b.w<45:b.arms&&b.arms.some(a=>a.hp>0&&a.n<60)))return 2.5;if(digging()&&trip<UNDER&&state==='play')return 3;if(hood()&&b&&b.on&&state==='play'&&(b.intro>SMASH.smash-16&&b.intro<=SMASH.smash||b.intro>SMASH.land-14&&b.intro<=SMASH.land))return 3;if(b&&b.on&&state==='play'){if((station()||road())&&(b.w>=140&&b.w<158||b.w>=261&&b.w<276))return 3;if(road()&&b.rise>30&&b.rise<95)return 4;if(city()&&b.w<40)return 3}if(grave()&&tremor&&state==='play'&&!(b&&b.on))return 3*Math.min(1,tremor/40);if(caving()&&state==='play')return climb.n>CINE-50?1+3*(CINE-climb.n)/50:climb.n%60<22?5:2.5;if(!grave()||!b||!b.on||b.gone||b.w===undefined||state!=='play')return 0;const w=b.w;
@@ -3314,7 +3325,7 @@ function helpTalk(cm){const b=boss;if(!rescuing()||state!=='play')return;const n
  else if(n>HELP.shoot+26&&n<HELP.roar)say(a,['"WHAT THE F-"']);
  else if(n>HELP.slam[1])say(z,['"THE FLOOR! HOLD ON!"'])}
 // stage 7 starts in the dark with no sign of him. now and then he lets them know he is near
-const STALK=[[800,'"WHAT WAS THAT?"'],[1700,null],[2500,'"HE\'S FOLLOWING US."']];
+const STALK=[[560,null],[880,'"WHAT WAS THAT?"']];
 function stalk(cm){if(state==='title'){woke=false}if(state==='title'||state==='intro'){under7=null;heard7=[];return}if(!duct())return;
  STALK.forEach(([at],i)=>{if(cm>=at&&!heard7[i]&&state==='play'&&!boss.on){heard7[i]={t,x:cm+W-70-i*30};beep(55,1.1,30,'sawtooth');beep(90,.5,40,'square')}
   const h=heard7[i];if(!h)return;const n=t-h.t;if(n>110)return;const x=Math.round(h.x-cm),k=Math.min(1,n/8)*Math.min(1,(110-n)/24),y=92+i*8;
@@ -3351,6 +3362,8 @@ function ductWorld(cm){if(!duct()||state==='title'||state==='intro')return;
   R(ox+10,FLOOR-22,13,22,'#100c10');R(ox+11,FLOOR-21,11,20,'#46505c');R(ox+12,FLOOR-19,9,7,live?((t&8)?'#50f090':'#209850'):'#201010');R(ox+13,FLOOR-9,3,3,live?'#ff4030':'#404048')});
  const dx=MH()-cm;
  if(dx>-40&&dx<W+40){R(dx-24,FLOOR-66,48,66,'#100c10');R(dx-22,FLOOR-64,44,64,'#6c7480');R(dx-19,FLOOR-58,18,58,'#3c444c');R(dx+1,FLOOR-58,18,58,'#3c444c');R(dx-1,FLOOR-58,2,58,'#90f4c0');
+  if(state==='exit'&&raid&&ph>RAGE.door[0]){const k=ph-RAGE.door[0];R(dx-22,FLOOR-64,44,64,'#6c7480');R(dx-19,FLOOR-58,38,58,'#3c444c');R(dx-1,FLOOR-58,2,58,'#10141c');
+    if(k>20)for(let j=0;j<Math.min(3,(k/26|0));j++){const cx=dx-10+j*10,cy=FLOOR-48+(j*17)%30,w=Math.sin(t/3+j)*2;disc(cx,cy,7,'#08060a');for(let a=0;a<5;a++)crack(cx-12+a*6,cy-8+(a*7)%14,9,'#14101a');g.save();g.translate(cx+w,cy);g.rotate(1.2);g.translate(-cx-w,-cy);clawTip(cx+w,cy-8);g.restore()}}
   R(dx-20,FLOOR-78,40,11,'#10281c');g.font='bold 8px monospace';g.textAlign='center';g.fillStyle='#90f4c0';g.fillText('LAB',dx,FLOOR-69)}}
 function alarmLight(cm){if(!duct()||!alerted()||state==='title'||state==='intro'||state==='over')return;const k=Math.sin((t-power)/11);
  g.globalAlpha=.13+.12*k;R(0,-40,W,300,'#e01020');
@@ -3363,10 +3376,64 @@ function breakerTalk(cm){if(!breaking())return;const n=t-power,two=S.length>1&&!
  else if(n>ALERT.lit+30&&n<ALERT.alarm)say(a,['"MUCH BETTER."']);
  else if(n>ALERT.alarm+10&&n<ALERT.alarm+80){say(b,two?['"...WHAT DID WE JUST DO?"']:['"...WHAT DID I JUST DO?"'])}
  else if(n>ALERT.alarm+80)say(a,two?['"THEY KNOW WE\'RE HERE!"']:['"THEY KNOW I\'M HERE!"'])}
+// after the alarm he stops poking about and tears through the walls after you
+const RAIDS=[{at:1300,side:-1},{at:1800,side:1},{at:2400,side:-1},{at:2930,side:-1,last:true}],RAGE={crack:60,roar:128,cycle:104,wind:42,strike:56,stay:430,reach:100,door:[60,185]};
+let raid=null,ri=0,breaches=[];
+const bandOf=k=>k?[FLOOR-10,10]:[FLOOR-36,19]; // high: get down. low: jump
+function leave(){breaches.push(raid.x|0);boom(raid.x,FLOOR-60);boom(raid.x,FLOOR-20);beep(55,.6,30,'square');raid=null}
+function rampage(){if(!duct()||!alerted())return;
+ let lead=-1e9,rear=1e9,down=false;each(()=>{if(p.dead)down=true;else{lead=Math.max(lead,p.x);rear=Math.min(rear,p.x)}},true);
+ if(!raid){const r=RAIDS[ri];if(state==='play'&&r&&t-power>=ALERT.end&&lead>=r.at){raid={i:ri++,n:0,dir:-r.side,kind:0,rest:0,x:r.side>0?cam+W-64:Math.min(cam+34,rear-60)};beep(45,1,30,'sawtooth')}return}
+ const R7=RAIDS[raid.i],n=++raid.n;
+ if(state==='exit'){const[a,b]=RAGE.door;raid.dir=1;raid.sw=0;if(ph<a)raid.x=Math.min(raid.x+2,MH()-110);else{raid.x=Math.min(MH()-58,raid.x+5);
+   if(ph===a){beep(60,.5,30,'square');flash=3}if(ph>a+20&&ph<b&&ph%26===0){beep(50,.3,25,'square');flash=2;boom(MH()-16+Math.random()*32,FLOOR-24-Math.random()*30)}}return}
+ if(n<RAGE.crack){if(n%12===0)beep(60,.2,30,'square');return}
+ if(n===RAGE.crack){breaches.push(raid.x|0);flash=6;beep(40,1.1,25,'sawtooth');beep(100,.8,35,'square');for(let j=0;j<6;j++)boom(raid.x-30+j*12,FLOOR-14-j%3*26)}
+ if(n===RAGE.crack+14)beep(70,1.2,130,'sawtooth');
+ // nothing you have even slows him
+ for(const q of shots)if(!q.bad&&!q.done&&Math.abs(q.x-raid.x)<22&&q.y>FLOOR-110){q.done=true;splat(q.x,q.y,3,['#9a729c','#7c547c','#b494b4'])}
+ for(const f of foes)if(f.op===undefined&&f.hp>0&&Math.abs(f.x+9-raid.x)<40){f.hp=0;splat(f.x+9,f.y+12)}
+ if(!R7.last&&(n>RAGE.stay||RIGS.some((g,i)=>opOut[i]===null&&lead>g.x-46&&lead<g.op))){leave();return}
+ // once he has taken someone he hangs back, so they can get up
+ if(down&&!raid.rest&&n>RAGE.crack){raid.rest=200;raid.sw=0}
+ if(lead<-1e8)return;
+ if(raid.rest){raid.rest--;raid.x+=(Math.min(cam-60,raid.x)-raid.x)*.06;if(!R7.last&&!raid.rest){leave();return}return}
+ const near=raid.dir>0?lead:rear,gap=(near+9-raid.x)*raid.dir;
+ if(n>=RAGE.roar&&!raid.sw&&gap>56)raid.x+=raid.dir*(R7.last?1.15:.95);
+ // behind you he stays at the edge of the screen, ahead of you he keeps to the far side
+ raid.x=raid.dir>0?Math.min(Math.max(raid.x,cam+16),cam+54,rear-44):Math.max(raid.x,cam+206);
+ if(n>=RAGE.crack+30&&n<RAGE.roar){}else if(n>=RAGE.roar)each(()=>{if(touch(raid.x-18,FLOOR-70,36,70))hurt()});
+ const c=(n-RAGE.roar)%RAGE.cycle;
+ if(n<RAGE.roar)return;
+ if(c===0){raid.sw=1;raid.kind^=1;beep(300,.25,700,'square')}
+ if(raid.sw&&c===RAGE.wind){beep(90,.25,40,'sawtooth')}
+ if(raid.sw&&c>=RAGE.wind+3&&c<RAGE.wind+9){const[y,h]=bandOf(raid.kind),x0=raid.dir>0?raid.x:raid.x-RAGE.reach;each(()=>{if(touch(x0,y,RAGE.reach,h))hurt()})}
+ if(c>=RAGE.strike+8)raid.sw=0}
+// the holes he has left, and the man himself. drawn behind everyone
+function raidWorld(cm){if(!duct()||state==='title'||state==='intro')return;
+ for(const bx of breaches){const x=Math.round(bx-cm);if(x<-50||x>W+50)continue;
+  const pts=[[-30,0],[-34,-28],[-24,-44],[-30,-72],[-12,-92],[-4,-80],[10,-104],[18,-78],[32,-70],[24,-46],[35,-24],[28,0]];
+  poly(pts.map(([a,b])=>[x+a*1.14,FLOOR+b*1.06]),'#3c3038');poly(pts.map(([a,b])=>[x+a,FLOOR+b]),'#08060a');
+  for(let j=0;j<5;j++)crack(x-40+j*20,FLOOR-104+(j*29)%50,14,'#08060a');R(x-20,FLOOR-52,2,30,'#7c5434');R(x+12,FLOOR-86,2,24,'#7c5434');rubble(x-26,FLOOR+2,52,['#54505c','#38303c','#6c6878'])}
+ if(state==='exit'||state==='clear'){const x=Math.round(MH()-cm);R(x-22,FLOOR-64,44,64,'#08060a')}
+ if(!raid)return;const n=raid.n,x=Math.round(raid.x-cm);
+ if(n<RAGE.crack){const k=n/RAGE.crack;for(let j=0;j<7;j++){const a=j*.9;crack(x+Math.cos(a)*22*k|0,FLOOR-70+Math.sin(a)*30*k|0,6+26*k,'#08060a')}
+  for(let j=0;j<8;j++)R(x-28+j*8,FLOOR-96+(t*3+j*23)%90,2,3,'#c8b0a0');if(n>24){R(x-9,FLOOR-74,4,3,'#ff4828');R(x+5,FLOOR-74,4,3,'#ff4828')}return}
+ const roar=n<RAGE.roar,pose=raid.sw?6:roar||raid.rest?0:(t>>3)&1;
+ third(x,FLOOR+1,pose,raid.dir<0,false,.95,roar&&n>RAGE.crack+12||state==='exit'?1+((t>>2)&1):0)}
+// the warning, and the limb that follows it. drawn in front
+function raidClaw(cm){if(!duct()||!raid||!raid.sw||state!=='play')return;const c=(raid.n-RAGE.roar)%RAGE.cycle,[y,h]=bandOf(raid.kind),d=raid.dir,x=raid.x-cm,sx=x+d*14,sy=FLOOR-112;
+ if(c<RAGE.wind){if((c>>2)&1){g.globalAlpha=.38;R(d>0?x+24:x-RAGE.reach,y,RAGE.reach-24,h,'#ff3040');g.globalAlpha=1}reach(sx,sy,x-d*6,FLOOR-156,20)}
+ else{const k=c<RAGE.strike?Math.min(1,(c-RAGE.wind)/5):Math.max(0,1-(c-RAGE.strike)/8),tx=x+d*RAGE.reach;reach(sx,sy,sx+(tx-sx)*k,sy+(y+h-2-sy)*k,30*(1-k)+12)}}
 function stalkTalk(cm){if(!duct()||state!=='play')return;if(under7===null)under7=t;const n=t-under7,two=S.length>1&&!S[1].out,x=i=>(cur===i?p:S[i].p).x-cm+9,a=S[0].out?1:0;
  if(!woke&&!boss.on){const both=two&&!S[0].out;for(const [at,who,l] of both?WAKE_TWO:WAKE_ONE){const i=both?who:a;if(n>=at&&n<at+105)says(x(i),96,l,i?'#d83c48':'#3c6cd8')}}
  if(n>=wakeLen()){woke=true}
- STALK.forEach(([,l],i)=>{const h=heard7[i];if(l&&h&&t-h.t>20&&t-h.t<170&&!boss.on)says(x(a),96,[l],a?'#d83c48':'#3c6cd8')})}
+ STALK.forEach(([,l],i)=>{const h=heard7[i];if(l&&h&&t-h.t>20&&t-h.t<170&&!boss.on)says(x(a),96,[l],a?'#d83c48':'#3c6cd8')});
+ if(raid&&raid.n>RAGE.crack+8&&raid.n<RAGE.crack+170){const b=two&&!S[0].out,say=(i,l)=>says(x(i),96,l,i?'#d83c48':'#3c6cd8'),m=raid.n-RAGE.crack-8;
+  if(raid.i===0){if(m<70)say(a,['"IT\'S HIM!"']);else say(b?1:a,['"RUN!"'])}
+  else if(raid.i===1)say(b?1:a,['"HE\'S TEARING THROUGH','THE WALLS!"']);
+  else if(raid.i===2)say(a,['"DOES HE EVER STOP?!"']);
+  else say(a,['"THE LAB DOOR! GO, GO!"'])}}
 function wardenTalk(cam){const b=boss;if(state!=='play'||!(duct()||lab())||!b||!b.on)return;
  const x=(cur?S[0].p:p).x-cam,two=S.length>1;
  if(!b.dying){if(b.intro&&b.intro<=(lab()?LAST.hold+30:AGAIN.hold+20))says(x,96,lab()?['"HOW MANY TIMES DO '+(two?'WE':'I'),'HAVE TO KILL YOU UNTIL','YOU STAY DEAD?!"']:['"YOU\'RE STILL NOT DEAD?!"'],'#3c6cd8')}
@@ -3508,7 +3575,7 @@ function draw(){
  if(ride()&&boss&&boss.dying&&state!=='title')hangar(170-(travel(WR.hit)-travel(boss.dying))/1.15);
  const up2=lift();g.translate(0,up2);
  if(state!=='title'){
-  if(bay())hatch(cm);if(duct())stalk(cm);
+  if(bay())hatch(cm);if(duct()){stalk(cm);raidWorld(cm)}
   if(climb)for(const [lx,y,w] of LEDGES){const x=lx-cm,c=['#43584c','#90a898'];R(x,y,w,8,c[0]);R(x,y,w,2,c[1]);for(let k=8;k<w;k+=14)R(x+k,y+3,2,5,'#201820')}
   if(road()&&!riding)for(const [sx,big] of scars)roadScar(Math.round(sx-cm),big);
   for(const [bx,w,h] of climbed?[]:blocks){const x=bx-cm,y=FLOOR-h;if(x+w<-20||x>W+8)continue;
@@ -3556,7 +3623,7 @@ function draw(){
    if(f.rider)drawRider(f,x);
    else if(f.leap){const pose=f.charge===1?1:(t>>4)&1?0:2;soldier(x,f.y,GANG,pose,true,f.flash)}
    else if(f.dog||f.hound)drawDog(f,x);
-   else if(f.swat){const pose=f.nade?0:(t>>3)&3,on=f.hp>2;blit('swat'+pose+(on?'a':'b'),64,80,s=>paintSwat(s,pose,on),x+9,f.y+34,flip,f.flash);
+   else if(f.swat){const pose=f.nade?0:(t>>3)&3,on=f.hp>2;blit('swat'+pose+(on?'a':'b')+(f.shield>0?'f':''),64,80,s=>paintSwat(s,pose,on,f.shield>0),x+9,f.y+34,flip,f.flash);if(f.shield>0)riotShield(x+9+(flip?-8:8),f.y,f.shield,flip,f.flash);
     // arm up with the pin out: the warning
     if(f.nade&&f.charge){const d=flip?-1:1,hx=x+9-d*7;R(hx-2,f.y-2,4,10,'#48546c');disc(hx,f.y-5,4,'#0c100c');disc(hx,f.y-5,3,'#4c6c38');R(hx-1,f.y-11,2,3,(t>>1)&1?'#ff3020':'#ffe060')}}
    else if(f.tough){const v=Math.floor(Math.abs(f.vx)*29)%3,pose=(t>>3)&3;g.save();g.translate(x+9,f.y+33);g.scale(1.14,1.14);g.translate(-x-9,-f.y-33);blit('hard'+v+pose,64,80,s=>paintHardened(s,v,pose),x+9,f.y+34,flip,f.flash);g.restore()}
@@ -3638,7 +3705,7 @@ function draw(){
   if(dropping()&&sag>=100&&sag<LAND)slideScene();
   for(const k of gore)R(k.x-cm,k.y-(k.y<FLOOR?0:1),k.y<FLOOR?k.s:k.s+2,k.y<FLOOR?k.s:2,k.c);
   for(const b of blasts){const r=4+b.n*1.6;g.globalAlpha=1-b.n/18;for(const [rr,col] of [[r,'#e06018'],[r*.65,'#ffe060'],[r*.3,'#fff']])for(let y=-rr|0;y<=rr;y+=2){const w=Math.sqrt(Math.max(0,rr*rr-y*y));R(b.x-cm-w,b.y+y,w*2,2,col)}g.globalAlpha=1}
-  ductWorld(cm);
+  ductWorld(cm);raidClaw(cm);
   if(state!=='title')darkness(cm,up2);
   alarmLight(cm);
   // how close he is to going down, lit or dark
@@ -3782,11 +3849,11 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
  const all=S.map((q,i)=>{const live=[];use(i);live.push(n0(p.x),n0(p.y),+p.vx.toFixed(1),p.dir,+p.on,+p.prone,p.dead,+!!p.pit,p.inv,K.l|K.r<<1|K.u<<2|K.d<<3|K.b<<4,lives,+!!q.out,p.gen,p.gun,p.lvl,+p.rapid,p.kick|0);return live});use(0);
  const b=boss;fx=fx.slice(-10);
  const o={g:mate,st:state,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,cs:crushed,sc2:scars,rg:rigs.map(r=>[r.id,r.x,r.gone]),mt:mounted,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),fl:flash,sc:S.map(q=>q.score||0),p:all,
-  f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.win==='s'?10:f.win==='b'?11:f.nade?9:f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.rider?13:f.leap?14:f.swat?(f.hp>2?5:6):f.tough?7:f.suit?12:f.op!==undefined?15:0,idOf(f),f.op|0]),hz:haz,
+  f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.win==='s'?10:f.win==='b'?11:f.nade?9:f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.rider?13:f.leap?14:f.shield>0?16:f.swat?(f.hp>2?5:6):f.tough?7:f.suit?12:f.op!==undefined?15:0,idOf(f),f.shield?f.shield:f.op|0]),hz:haz,
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),dk:[power,opOut],fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n]),dk:[power,opOut,raid&&[raid.i,raid.n,raid.x|0,raid.dir,raid.kind,raid.sw|0,raid.rest],breaches],fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -3798,14 +3865,14 @@ function unpack(o){if(o.st==='title'){state='title';return}
   Object.assign(p,{dead:a[6],pit:!!a[7],inv:a[8],gen:a[12],gun:a[13],lvl:a[14],rapid:!!a[15]});if(!mine||o.b?.[18])p.kick=a[16];
   if(!mine){const m=a[9];Object.assign(K,{l:m&1,r:m>>1&1,u:m>>2&1,d:m>>3&1,b:m>>4&1})}lives=a[10];S[i].out=!!a[11]});use(0);
  state=o.st;[zone,trip]=o.zn||[0,0];[tremor,tremors]=o.tm||[0,0];SINK.length=0;SINK.push(...o.tm&&o.tm[2]||[]);cracks=o.tm&&o.tm[3]||[];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;topside=!!o.ts;if(crushed!==(o.cs|0)){crushed=o.cs|0;SURF=[]}scars=o.sc2||[];rigs=(o.rg||[]).map(([id,x,gone])=>({id,x,gone}));mounted=o.mt|0;riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
- foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,rider:a[8]===13,leap:a[8]===14,nade:a[8]===9,win:a[8]===10?'s':a[8]===11?'b':undefined,swat:a[8]===5||a[8]===6||a[8]===9,tough:a[8]===7,suit:a[8]===12,id:a[9],op:a[8]===15?a[10]:undefined,hp:a[8]===5?6:2,spit:(city()||lab())&&a[7]>0}));
+ foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,rider:a[8]===13,leap:a[8]===14,nade:a[8]===9,win:a[8]===10?'s':a[8]===11?'b':undefined,swat:a[8]===5||a[8]===6||a[8]===9||a[8]===16,shield:a[8]===16?a[10]:0,tough:a[8]===7,suit:a[8]===12,id:a[9],op:a[8]===15?a[10]:undefined,hp:a[8]===5||a[8]===16?6:2,spit:(city()||lab())&&a[7]>0}));
  birds=o.v.map(a=>({x:a[0],y:a[1],vx:a[2],age:a[3],id:a[4]}));drones=o.q.map(a=>({x:a[0],y:a[1],age:a[2],id:a[3]}));
  haz=o.hz||[];hazCam=o.c;
  items=o.it.map(a=>({x:a[0],y:a[1],k:a[2],x2:!!a[3],age:a[4]|0}));
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
  boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16],vx:o.b[17],res:o.b[18],ax:o.b[19]}:boss;
  lamps=o.l||lamps;layout();op=o.op|0;
- [chips,chipBy]=o.ck||[0,0];first2=o.ck?.[2]??null;tomb=o.tb?{x:o.tb[0],n:o.tb[1],dir:o.tb[2],down:o.tb[3]}:null;falls=(o.fl2||[]).map(([id,x,y,r,hp,flash])=>({id,x,y,r,hp,flash,vy:0}));[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;sw=o.ld|0;power=o.dk?o.dk[0]:null;opOut=o.dk?o.dk[1]:[null,null,null];sniffAt=o.sn??null;modAt=o.md??null;blk=o.bk??null;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
+ [chips,chipBy]=o.ck||[0,0];first2=o.ck?.[2]??null;tomb=o.tb?{x:o.tb[0],n:o.tb[1],dir:o.tb[2],down:o.tb[3]}:null;falls=(o.fl2||[]).map(([id,x,y,r,hp,flash])=>({id,x,y,r,hp,flash,vy:0}));[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;sw=o.ld|0;power=o.dk?o.dk[0]:null;opOut=o.dk?o.dk[1]:[null,null,null];{const r=o.dk&&o.dk[2];raid=r?{i:r[0],n:r[1],x:r[2],dir:r[3],kind:r[4],sw:r[5],rest:r[6]}:null;breaches=o.dk&&o.dk[3]||[]}sniffAt=o.sn??null;modAt=o.md??null;blk=o.bk??null;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n])=>({x,n}));
  {const [n,m]=o.cr||[0,0];scan=n;if(road()&&!riding){if(!crates[0]?.road)crates=roadCrates();crates.forEach((c,i)=>c.open=!!(m>>i&1))}else if(!station()&&!city())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
  for(const e of o.fx)if(e[0]>lastFx){lastFx=e[0];if(e[1]===2)chime();else if(e[1]===3)wrecks.push({x:e[2],y:e[3],at:t});else if(e[1]===4)thrown(e[2],e[3]);else if(e[1])splat(e[2],e[3],e[4],e[5]===2?['#8c6c54','#57505c','#c8b0a0','#38303c']:e[5]?['#60d830','#2c8c20','#a0f060','#185810']:undefined);else boom(e[2],e[3])}}
 // between host updates, keep things moving the way they were going
