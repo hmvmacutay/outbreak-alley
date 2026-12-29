@@ -333,7 +333,7 @@ function briefScene(cm){if(!briefing()||state!=='play')return;const n=scan,two=S
   holo(x,y,118*k,42);if(k===1){holoWords(x,y+15,'WEAPON UPGRADE');holoWords(x,y+27,'NEARBY','#fff06c',11);for(let i=0;i<4;i++)if(i<((t>>3)&3)+1)R(x+38+i*4,y+27-i*3,3,4+i*3,'#fff06c');holoWords(x-42,y+28,'>>>','#90f4ff',8)}}
  const say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,100,l,i?'#d83c48':'#3c6cd8');
  if(n>120&&n<220)say(who,['"WAIT... JONES\' GUN','IS TALKING?"']);
- else if(n>=220&&n<320)two?say(1,['"MINE\'S DOING IT TOO!','WAS HE CARRYING A SPARE?"']):say(who,['"WHAT KIND OF GUN','WAS HE CARRYING?"']);
+ else if(n>=220&&n<320)two?say(1,['"THE SPARE\'S DOING IT TOO!','WHY DID HE HAVE TWO?"']):say(who,['"WHAT KIND OF GUN','WAS HE CARRYING?"']);
  else if(n>=320)say(who,two?['"WHAT DID HE KNOW?','LET\'S FIND OUT."']:['"ONLY ONE WAY','TO FIND OUT."'])}
 // ---- who judges what. online, player two's own device says when they are hit and what their shots hit ----
 let haz=[],hazSeen=new Set(),nid=0;
@@ -575,7 +575,8 @@ function precinct(cm){const x=Math.round(END-166-cm),top=FLOOR-140;if(x>W)return
 // the wounded officer gets his last words out, then the strain takes him. CUT frames, counting down
 const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||mourning()||digging()||wormDying()||briefing();
 // the gravekeeper does not blow apart. he was somebody. frames count up from the last shot
-const mourning=()=>hood()&&!!boss&&boss.on&&boss.dying>0,MOURN={fall:60,drop:96,walk:110,tag:330,pick:900,end:1440,done:1600};
+const mourning=()=>hood()&&!!boss&&boss.on&&boss.dying>0,// with two of you it runs longer: player two has to find the spare
+  pair=()=>S.length>1&&!S[0].out&&!S[1].out,SPARE=240,MOURN={fall:60,drop:96,walk:110,tag:330,pick:900,get end(){return pair()?1440+SPARE:1440},get done(){return this.end+160}};
 function breakOut(b){const n=--b.intro,x=OFFICER();b.y=FLOOR-96;b.w=0;
  if(n===TURN){beep(90,.5,40,'sawtooth')}
  if(n<TURN&&n>BURST&&n%30===0){flash=2;beep(60+(TURN-n),.25,40,'square');splat(x+(n%60?8:-8),FLOOR-24-(TURN-n)/5,8)}
@@ -913,7 +914,8 @@ function mourn(b){b.y=FLOOR-96;b.w=0;birds=[];if(b.flash)b.flash--;
  if(n===MOURN.fall){flash=6;beep(50,.8,25,'sawtooth');splat(b.x+30,FLOOR-14,36);for(let i=0;i<4;i++)boom(b.x+i*18,FLOOR-3)}
  if(n===MOURN.drop){beep(1200,.12,500,'triangle')}
  if(n===MOURN.tag)beep(330,1.4,165,'triangle');
- if(n===MOURN.pick){for(let i=0;i<S.length;i++){const q=i===cur?p:S[i].p;q.gun='N'}chime();powerUp()}
+ if(n===MOURN.pick){const two=pair();for(let i=0;i<S.length;i++){const q=i===cur?p:S[i].p;if(!two||i===0)q.gun='N'}chime();powerUp()}
+ if(n===MOURN.pick+500&&pair()){(cur===1?p:S[1].p).gun='N';chime();powerUp()}
  if(n>=MOURN.done){state='exit';shots=[];each(()=>p.inv=0,true)}}
 // what is left of him, on his back: the growth slumping off, the face his own again
 function paintJones(S){S.soft=true;const gy=96,fl='#8c4450',dk='#5c2434',pale='#d0a894',coat='#4c4030',bone='#d8ccb4';
@@ -938,6 +940,8 @@ function deathScene(cm){const b=boss,n=b.dying,x=Math.round(b.x-cm+30);
  blit('jones',212,100,paintJones,x,FLOOR+3,false,false);
  if(n>=MOURN.drop){const fall=Math.min(1,(n-MOURN.drop)/14),y=FLOOR-30+28*fall*fall;
   if(n<MOURN.pick){const gx=x-84;g.save();g.translate(gx,y-7);g.rotate((1-fall)*2);carbine(-7,-2);g.restore()}
+  if(pair()){const px=x+62;R(px-9,FLOOR-9,18,10,'#14100c');R(px-8,FLOOR-8,16,8,'#54582c');R(px-8,FLOOR-8,16,3,'#74783c');R(px-2,FLOOR-6,4,3,'#c8ccd8');
+   if(n>=MOURN.pick+390&&n<MOURN.pick+500){g.save();g.translate(px+1,FLOOR-13);g.rotate(-.5);carbine(-7,-7);g.restore()}}
   const tx=x-62;R(tx-9,y+1,8,1,'#b8b8c4');R(tx-4,y-1,1,2,'#b8b8c4');R(tx,y-3,9,6,'#20202c');R(tx+1,y-2,7,4,'#c8ccd8');R(tx+2,y-1,5,1,'#606878');if(!(t&24))R(tx+7,y-4,2,2,'#fff')}}
 // the tag, held up close
 function idTag(){const x=W/2-66,y=46,ink='#20202c',faint='#5c6272';g.globalAlpha=.9;R(x-10,y-12,152,82,'#0c0a14');g.globalAlpha=1;
@@ -964,7 +968,9 @@ function eulogy(me,two,who){const n=boss.dying,M=MOURN,say=(i,l)=>says(who(i),n>
  else if(n>=M.tag+(two?395:310)&&n<M.pick-20)say(me,['"HE WAS MY BUDDY."']);
  else if(n>=M.pick+40&&n<M.pick+200)say(me,['"YOU CAME OUT HERE TO STOP','THEM, DIDN\'T YOU?"']);
  else if(n>=M.pick+210&&n<M.pick+380)two?say(1,['"GOOD THING YOU GOT HIS GUN.','NOW IT\'S YOUR TURN TO FINISH','WHAT HE STARTED."']):say(me,['"GOOD THING I GOT YOUR GUN.','NOW IT\'S MY TURN TO FINISH','WHAT YOU STARTED."']);
- else if(n>=M.pick+390&&n<M.end)say(me,['"I\'LL FINISH IT, JONES.','I PROMISE."'])}
+ else if(two&&n>=M.pick+390&&n<M.pick+500)say(1,['"HOLD ON... THERE\'S ANOTHER','ONE IN HIS PACK."']);
+ else if(two&&n>=M.pick+505&&n<M.pick+625)say(me,['"A SPARE? JONES,','WHO WAS IT FOR?"']);
+ else if(n>=M.pick+(two?630:390)&&n<M.end)say(me,['"I\'LL FINISH IT, JONES.','I PROMISE."'])}
 function R(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
 // ---- sprite studio: every model is painted once at double resolution, with light from the upper left ----
 const PAINT=new Map(),TONE=new Map(),EDGE='#0b080e';
