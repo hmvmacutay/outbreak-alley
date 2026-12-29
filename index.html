@@ -166,10 +166,31 @@ let K=keys,S=[{keys,prevA:0}],cur=0,duo=false,fx=[],fxId=0;
 function use(i){const a=S[cur];a.p=p;a.lives=lives;a.prevA=prevA;const b=S[i];cur=i;p=b.p;lives=b.lives;prevA=b.prevA;K=b.keys}
 // an enemy at the lip of a hole leaps it. some misjudge it, the heavy ones more often, and drop in
 const AIR=27,REACH=3.5; // frames in the air for a narrow hole, and the fastest they cross a wide one
+// some of the dead in the cemetery can climb: they hop roof by roof after whoever is up there
+const REACH_UP=56;
+function scramble(f){if(!f.climber)return false;
+ let goal=-1,prey=null;each(()=>{if(!p.on||p.y+33>FLOOR-20)return;const i=plats.findIndex(([x,y,w])=>p.x+15>x&&p.x+3<x+w&&Math.abs(p.y+33-y)<2);
+  if(i>=0&&Math.abs(p.x-f.x)<230&&(!prey||Math.abs(p.x-f.x)<Math.abs(prey.x-f.x))){goal=i;prey={x:p.x}}});
+ if(goal<0)return false;
+ const mid=f.x+wide(f)/2,feet=f.perch===undefined?FLOOR:plats[f.perch][1],dir=Math.sign(prey.x+9-mid)||1;f.vx=dir*Math.abs(f.vx);
+ if(f.perch===goal)return false;
+ // straight up if it can, otherwise by way of the roof next door
+ let to=goal;if(feet-plats[goal][1]>REACH_UP)to=plats.findIndex(([x,y,w],i)=>i!==f.perch&&y<feet&&feet-y<=REACH_UP&&Math.abs(x+w/2-plats[goal][0]-plats[goal][2]/2)<150);
+ if(to<0)return false;
+ const [x,y,w]=plats[to],gap=dir>0?x-mid:mid-x-w;if(gap<-4||gap>40)return false;
+ const up=Math.max(8,feet-y+14),v=Math.sqrt(.5*up),air=v/.25+Math.sqrt(8*14);
+ f.jv=-v;f.jx=dir*(Math.max(0,gap)+14)/air;f.to=to;delete f.perch;return true}
+// standing on a roof: walk it, and drop off the end
+function perched(f){const [x,y,w]=plats[f.perch],mid=f.x+wide(f)/2;
+ if(mid<x||mid>x+w){delete f.perch;return false}
+ if(!scramble(f)){f.x+=f.vx;f.y=y-tall(f)}
+ return true}
 function leap(f){const dir=Math.sign(f.vx),mid=f.x+wide(f)/2;
  if(!dir||f.y<FLOOR-tall(f)-2||f.y>FLOOR-tall(f)+2)return;
  for(const [x,w] of holes){const gap=dir>0?x-mid:mid-x-w;if(gap>=-1&&gap<=10){const short=Math.random()<(f.big?.45:.18);const far=gap+w+8,air=Math.max(AIR,far/REACH);f.jv=-.25*(air+1)/2;f.jx=dir*far/air*(short?.5:1);return}}}
-function leaping(f){f.x+=f.jx;f.jv+=.25;f.y+=f.jv;const floor=FLOOR-tall(f);if(f.jv<=0||f.y<floor)return;
+function leaping(f){f.x+=f.jx;f.jv+=.25;f.y+=f.jv;
+ if(f.to!==undefined){const [x,y,w]=plats[f.to];if(f.jv>0&&f.y>=y-tall(f)){f.y=y-tall(f);f.x=Math.max(x-wide(f)/2+1,Math.min(x+w-wide(f)/2-1,f.x));f.perch=f.to;delete f.to;delete f.jv;delete f.jx}return}
+ const floor=FLOOR-tall(f);if(f.jv<=0||f.y<floor)return;
  const h=holeAt(f.x+wide(f)/2);if(h){if(h[2])f.vy=f.jv}else f.y=floor;delete f.jv;delete f.jx}
 function each(fn,all){for(let i=0;i<S.length;i++){use(i);if(!S[i].out&&(all||!p.dead))fn(i)}use(0)}
 let gen=0,vy=48;
@@ -635,7 +656,7 @@ function step(){
   const near=Math.min(1,cam/(END-W)),cap=bay()?5:duct()||lab()?6:city()?4:3;
   if(foes.filter(f=>f.ledge===undefined&&!f.gunner).length<cap){
    const r=Math.random(),big=(city()&&r<.1||under()&&r<.1)&&!foes.some(f=>f.big),spit=(city()&&r<.45||lab()&&r<.28)&&!big,crawl=(city()&&r>.86||duct()&&r>.78||lab()&&r>.68)&&!big,dog=(station()&&r<.22||bay()&&r>.82),swat=(station()&&r<.42||duct()&&r<.3)&&!dog&&!big&&cam>500&&foes.filter(f=>f.swat).length<2,behind=!big&&!spit&&!swat&&stage>1&&Math.random()<(under()?.35:.12)&&cam>(under()?60:200);
-   const f={x:behind?cam-12:cam+W+4,y:0,crawl,big,spit,dog,swat,wait:40,hp:big||swat?6:crawl||dog?1:2,vx:(behind?1:-1)*(swat?.5:big?.45:dog?1.5:behind?1.6:crawl?1.2:.65+Math.random()*.3),flash:0};while(under()&&!behind&&holeAt(f.x+wide(f)/2))f.x+=8;f.y=FLOOR-tall(f);foes.push(f)}
+   const f={x:behind?cam-12:cam+W+4,y:0,crawl,big,spit,dog,swat,wait:40,hp:big||swat?6:crawl||dog?1:2,vx:(behind?1:-1)*(swat?.5:big?.45:dog?1.5:behind?1.6:crawl?1.2:.65+Math.random()*.3),flash:0};if(grave()&&Math.random()<.45)f.climber=true;while(under()&&!behind&&holeAt(f.x+wide(f)/2))f.x+=8;f.y=FLOOR-tall(f);foes.push(f)}
   spawn=city()?78-38*near+Math.random()*35:under()?46+Math.random()*30:station()?80+Math.random()*50:80+Math.random()*60}
  // test subjects break out of their tanks as you come by
  if(!over&&lab()&&ci<TANKS.length&&cam+W-60>=TANKS[ci]){const x=TANKS[ci++];foes.push({x,y:FLOOR-33,hp:3,vx:-.8,wait:40,flash:6});splat(x+10,FLOOR-30,18,['#70e0a0','#a0f0c8','#d8f8f0','#308868']);beep(900,.25,90,'square')}
@@ -647,9 +668,10 @@ function step(){
   if(f.ledge!==undefined){const [x,y,w]=LEDGES[f.ledge];if(!caving()&&!spitting(f))f.x+=f.vx;if(f.x<x){f.x=x;f.vx=Math.abs(f.vx)}if(f.x>x+w-wide(f)){f.x=x+w-wide(f);f.vx=-Math.abs(f.vx)}
    f.y=y-tall(f);if(f.flash)f.flash--;each(()=>{if(touch(f.x,f.y,wide(f),tall(f)))hurt()});continue}
   if(f.jv!==undefined){leaping(f);if(f.flash)f.flash--;each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()});continue}
+  if(f.perch!==undefined&&perched(f)){if(f.flash)f.flash--;each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()});continue}
   const deep=holeAt(f.x+(wide(f)/2));
   if(f.vy!==undefined||deep&&deep[2]&&f.y>=FLOOR-(tall(f))-1){f.vy=(f.vy||0)+.25;f.y+=f.vy;if(f.flash)f.flash--;if(f.y>FLOOR+40){f.hp=0;beep(160,.25,40)}continue}
-  if(!spitting(f)){leap(f);if(f.jv!==undefined)continue;f.x+=f.vx*Math.min(1.3,1+.1*(stage-1))}const fh=tall(f),top=ground(f.x+(wide(f)/2))-fh;f.y+=Math.max(-4,Math.min(4,top-f.y));if(f.flash)f.flash--;
+  if(!spitting(f)){if(scramble(f))continue;leap(f);if(f.jv!==undefined)continue;f.x+=f.vx*Math.min(1.3,1+.1*(stage-1))}const fh=tall(f),top=ground(f.x+(wide(f)/2))-fh;f.y+=Math.max(-4,Math.min(4,top-f.y));if(f.flash)f.flash--;
   each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()})}
  if(!over&&!caving()&&(hood()||grave()||city())&&--bt<=0){const left=Math.random()<.35,y=65+Math.random()*50;
   birds.push({x:left?cam-14:cam+W+4,y,base:y,vx:(left?1:-1)*(city()?.8:1.1),age:0});bt=(city()?300:380)+Math.random()*140;const l=lift();birds[birds.length-1].y-=l;birds[birds.length-1].base-=l;beep(900,.08,500,'sawtooth')}
@@ -1434,6 +1456,16 @@ function car(x,y,w,h,i){const c=['#a83838','#386890','#b08828','#607048','#78508
  R(x+16,y+10,9,5,'#20141c');crack(x+w-16,y+2,8,'#e0f0f8');R(x+w-9,y+10,7,3,'#181014');R(x+4,y+h-11,8,2,'#6c3c20');R(x+26,y+3,7,2,o);R(x+6,y+h-7,5,3,'#5c0810');}
 // rusty drums to hop over
 function drum(x,y,w,h){for(let k=0;k<w-10;k+=w/2){const d=w/2-1;R(x+k,y,d,h,'#101410');R(x+k+1,y+1,d-2,h-2,'#8c5424');R(x+k+1,y+1,d-2,2,'#c88840');R(x+k+1,y+6,d-2,2,'#54301c');R(x+k+1,y+h-7,d-2,2,'#54301c');R(x+k+7,y+9,7,5,'#78c840')}}
+// where the turf has ripped: ragged earth, roots, and grass hanging on over the edge
+function torn(x,w,h,seed,deep){const void_=deep?'#000':'#4c3018',soil='#9c7044',G=['#38843c','#64b450','#9ce070'];
+ for(const [ex,d] of [[x,-1],[x+w,1]]){
+  for(let j=-3,k=0;j<h;j+=3,k++){const b=rnd(seed+k*7+d*3|0,6)+(j<3?2:0),a=d<0?ex-b:ex;R(a,FLOOR+j,b,3,void_);R(d<0?ex-b-2:ex+b,FLOOR+j,2,3,j<6?G[0]:soil)}
+  // tufts along the lip, a few bent into the hole
+  for(let k=0;k<7;k++){const o=rnd(seed+k*5|0,4)+k*2,gx=ex+d*o,len=4+rnd(seed+k*11+d|0,6);R(gx,FLOOR-2-len,1,len,G[1+k%2]);R(gx+d,FLOOR-1-len,1,2,G[2])
+   if(k<3){const n=6+rnd(seed+k*3|0,9);for(let j=0;j<n;j++)R(ex-d*(1+k*2+Math.round(j*j*.025)),FLOOR-2+j,1,1,G[k%2])}}
+  // a slab of sod torn loose, and the roots that held it
+  const sx=ex-d*(d<0?1:9),sy=FLOOR+4+rnd(seed+d|0,5);R(sx,sy,8,3,G[0]);R(sx+1,sy+3,6,3,'#6c4c30');R(sx,sy,8,1,G[1]);
+  for(let k=0;k<2;k++){const ry=FLOOR+10+k*9+rnd(seed+k|0,4);if(ry>FLOOR+h-3)break;for(let j=0;j<8-k*2;j++)R(ex-d*j,ry+Math.round(Math.sin(j+k*2)),1,1,'#c8a070')}}}
 function lips(x,w,danger){const h=danger?30:23;
  for(const [ex,d] of [[x-5,1],[x+w,-1]]){R(ex-1,FLOOR-5,7,h+2,'#08060a');R(ex,FLOOR-4,5,h,danger?'#ffd21c':'#f0e8d0');
   if(danger)for(let y=2;y<h-4;y+=8)R(ex,FLOOR-4+y,5,4,'#14100c')}}
@@ -1673,6 +1705,7 @@ function draw(){
    R(x,y+3,w,h-3,'#14141c');R(x+2,y,w-4,4,'#14141c');R(x+1,y+4,w-2,h-4,'#6c7488');R(x+3,y+1,w-6,4,'#6c7488');R(x+3,y+1,w-6,1,'#b0b8c8');R(x+1,y+4,2,h-4,'#9098ac');R(x+w-4,y+4,3,h-4,'#4c5266');
    R(x+w/2-1,y+5,3,10,'#30323c');R(x+w/2-4,y+8,9,3,'#30323c');R(x+1,y+h-4,w-2,4,'#2c6c30');R(x+3,y+h-6,3,2,'#38983c')}
   for(const [hx,w,deep] of holes){const x=hx-cm;if(x+w<-30||x>W+8)continue;const h=deep?40:20;if(city()){if(hx<CAVE)sludge(x,w);else manhole(x,w);continue}
+   if(grave()){R(x,FLOOR-3,w,h+3,deep?'#000':'#4c3018');if(!deep){R(x,FLOOR-3,w,6,'#1c1006');R(x,FLOOR+17,w,3,'#8c6440')}torn(x,w,h,hx,deep);continue}
    if(deep){R(x,FLOOR-3,w,h+3,'#000');lips(x,w,true)}
    else{R(x,FLOOR-3,w,h+3,'#5c3c24');R(x,FLOOR-3,w,6,'#241408');R(x,FLOOR+17,w,3,'#c8a070');lips(x,w,false)}}
   // the ground splitting before it goes
