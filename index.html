@@ -237,7 +237,7 @@ function reset(){use(0);S=[{keys,prevA}];if(duo)S.push({keys:remote,prevA:0,p:ne
  riding=false;S.forEach(q=>Object.assign(q,{score:0,bonus:20000}));owed=0;begin()}
 // set the chosen stage up and show its card
 const MH=()=>END-150;
-const BOSS_HP=[150,500,350,999,280,0,300,450]; // the worm only shows about half of its figure: 260 // the last Warden takes three times the punishment
+const BOSS_HP=[150,500,280,999,280,0,300,450]; // the worm only shows about half of its figure: 260 // the last Warden takes three times the punishment
 let topT=0,ci=0,hadLives=[],dropped=[]; // dropped: who went down the hole, first one first
 // picking something up: a bright two-note chime. it rides along with the effects so player two hears it too
 function chime(){beep(988,.09,988);setTimeout(()=>beep(1976,.22,1976),80)}
@@ -292,7 +292,9 @@ const bagged=(x,y)=>station()&&(y>FLOOR-BAG_H&&bags().some(b=>x>=b&&x<=b+BAG_W)|
 const cbox=c=>c.k==='c'?[c.x+2,c.y-22,40,22]:c.k==='0'?[c.x,c.y-16,18,16]:[c.x,c.y-22,24,22];
 let scan=0,briefed=false,crates=[];
 const briefing=()=>scan>0&&station();
-const pickGun=()=>Math.random()<NUKE?'X':'SMLFH'[Math.random()*5|0];
+// the gun wakes up as the story goes: spread and rapid first, then flame, the super bomb, homing and laser
+const GUN_POOL=()=>stage>=7?'SMFHL':stage>=6?'SMFH':stage>=4?'SMF':'SM';
+const pickGun=()=>(stage>5||ride())&&Math.random()<NUKE?'X':GUN_POOL()[Math.random()*GUN_POOL().length|0];
 function stock(){crates=station()?[...CRATE_AT.map(([x,y,k])=>({x,y,k,open:false})),...EMPTY.map(x=>({x,y:FLOOR,k:'0',open:false})),...[SPLIT+150,SPLIT+690].map(x=>({x,y:FLOOR,k:'',open:false})),...CARS.map(x=>({x,y:FLOOR,k:'c',hp:3,open:false}))]:[];scan=station()&&!briefed?1:0}
 function crack_(c){if(c.open)return;
  if(c.k==='c'){if(--c.hp>0){beep(300,.08,120,'square');return}c.open=true;
@@ -423,6 +425,17 @@ function briefScene(cm){if(!briefing()||state!=='play')return;const n=scan,two=S
  else if(n>=150&&n<250)say(who,['"WAIT... JONES\' GUN','IS TALKING?"']);
  else if(n>=255&&n<365)two?say(1,['"THE SPARE TOO!','WHAT\'S GOING ON?"']):say(who,['"WHAT KIND OF GUN','WAS HE CARRYING?"']);
  else if(n>=370)say(who,two?['"LET\'S FIND OUT."']:['"ONLY ONE WAY','TO FIND OUT."'])}
+// a new module comes online, announced once, when nothing else is being said
+const MODULES={4:['F','FLAME',['"FIRE... THAT COULD','COME IN HANDY."']],5:['X','SUPER BOMB',['"ONE SHOT TO CLEAR','THE WHOLE ROAD?!"']],6:['H','HOMING',['"IT CAN TRACK','THEM NOW?"']],7:['L','LASER',['"A LASER? JONES WAS','CARRYING SERIOUS GEAR."']]};
+let told={},news=null;
+function moduleTalk(cm){if(state==='title'){told={};news=null;return}
+ const m=MODULES[stage];if(!m||state!=='play'||cutscene()||caving()||stage===5&&!ride())return;
+ if(!news||news.stage!==stage){if(told[stage])return;told[stage]=1;news={stage,wait:0,at:null}}
+ if(news.at===null){if(++news.wait>90&&!talking())news.at=t;return}
+ const n=t-news.at;if(n<0||n>=240)return;
+ holo(W/2,38,128,42);if(m[0]==='X'){g.save();g.translate(W/2-55,53);chip('X');g.restore()}else gunArt(W/2-55,56,m[0]);holoWords(W/2+6,53,'NEW MODULE');holoWords(W/2+6,66,m[1],'#fff06c',11);
+ const two=S.length>1&&!S[0].out&&!S[1].out,i=two?(stage===6?1:0):S[0].out?1:0,q=(i===cur?p:S[i].p)||p;
+ if(n>30)says(q.x-cm+9,118,m[2],i?'#d83c48':'#3c6cd8')}
 // ---- stage 1 opens at your own front door. frames count up; -1 once it has played ----
 let op=0,met=false;
 const opening=()=>op>0&&hood(),duet=()=>S.length>1,
@@ -483,7 +496,7 @@ function steal(){for(let i=0;i<S.length;i++){use(i);const q=S[i];if(!q.out||live
   if(d<0)continue;S[d].lives--;q.out=false;lives=1;prevA=K.a;respawn()}use(0)}
 function hitFoe(f,dmg,who){const had=f.hp;f.hp-=dmg;f.flash=5;if(f.swat&&had>2){if(f.hp>2)beep(1100,.05,700);else if(f.hp>0){splat(f.x+9,f.y+12,14,['#48546c','#5c6884','#8c9cbc','#242a38']);beep(300,.2,80,'square')}}if(f.hp<1){splat(f.x+(wide(f)/2),f.y+(f.crawl?8:14),f.big?44:22,city()&&f.crawl?['#60d830','#2c8c20','#a0f060','#185810']:undefined);award(who,worth(f));beep(120,.15,40,'sawtooth');if(f.big&&under())for(const a of [-2.7,-2.1,-1,-.45])shots.push({x:f.x+13,y:f.y+20,vx:Math.cos(a)*1.7,vy:Math.sin(a)*1.7,bad:true})}}
 function hitBird(v,who){v.done=1;splat(v.x+10,v.y+6,12);award(who,400);beep(500,.1,100)}
-function hitDrone(q){q.done=1;boom(q.x+14,q.y+11);const k=Math.random()<NUKE?'X':'SMLFH'[Math.random()*5|0];items.push({x:q.x+6,y:q.y,vy:-2,k,x2:k!=='M'&&k!=='X'&&Math.random()<.25});beep(800,.2,200)}
+function hitDrone(q){q.done=1;boom(q.x+14,q.y+11);const k=pickGun();items.push({x:q.x+6,y:q.y,vy:-2,k,x2:k!=='M'&&k!=='X'&&Math.random()<.25});beep(800,.2,200)}
 function hitBoss(dmg){if(city()){boss.stag=Math.min(14,(boss.stag||0)+7);boss.x-=2}else if(!boss.rise)boss.hp-=dmg;boss.flash=4;beep(90,.05)}
 const GUNS={P:{name:'PISTOL',cool:18},N:{name:'CARBINE',cool:5},S:{name:'SPREAD',cool:7,col:'#e8a020'},M:{name:'RAPID',col:'#2860d8'},L:{name:'LASER',cool:20,col:'#d83c48'},F:{name:'FLAME',cool:4,col:'#e06018'},H:{name:'HOMING',cool:7,col:'#8838c0'}};
 function nuke(){flash=14;beep(900,1,30,'sawtooth');
@@ -2081,7 +2094,7 @@ function yardTalk(cam){if(state==='title'){armed=praised=null;briefed=met=false}
  else if(two&&n>205&&n<380)say(1,['"YOUR BUDDY KNEW HIS GUNS.','MAKE EVERY SHOT COUNT."'])}
 // one remark at a time: a new one waits until whoever is talking has finished
 const QUIET=360; // and then six seconds of nothing before the next
-const talking=()=>[[praised,380],[spotted,290],[second,420],[recalled,520],[lobbed,480],[sniped,140],[bombed,140],[cutAt===null?0:cutAt,270]].some(([v,len])=>v>0&&t>=v&&t-v<len+QUIET);
+const talking=()=>[[praised,380],[spotted,290],[second,420],[recalled,520],[lobbed,480],[sniped,140],[bombed,140],[cutAt===null?0:cutAt,270],[news&&news.at||0,240]].some(([v,len])=>v>0&&t>=v&&t-v<len+QUIET);
 // the first one that shoots at you gets noticed. said once a game, on the move
 let spotted=null;
 function armedTalk(cam){if(state==='title')spotted=null;
@@ -2785,7 +2798,7 @@ function draw(){
  if(state==='play'&&station()&&cutscene()&&!briefing()){const n=boss.intro,x=OFFICER()-cam;if(n>TURN+10)says(x,78,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
  if(state==='play'&&station()&&!briefing()&&crates[0]&&!crates[0].open&&cm<160)pointAt(crates[0],cm);
- briefScene(cm);curtainTalk(cm);upgrades(cm);
+ briefScene(cm);moduleTalk(cm);curtainTalk(cm);upgrades(cm);
  if(bay()&&boss&&boss.on&&boss.dying>130&&state==='play'){txt('THE FLOOR GAVE WAY',88,14,'#f0c030')}
  if(lab()&&boss&&boss.dying>BOOM+110&&state!=='title')txt('GET TO THE BOAT!',88,18,'#f0c030');
   if(state==='play'&&bay()&&boss&&boss.on&&boss.hp>0){const {n,u,rest}=phase(boss);
