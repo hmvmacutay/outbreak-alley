@@ -2350,10 +2350,10 @@ function upgradeTalk(cam){if(state==='title')second=null;
  if(n>80&&n<220)say(finder,['"LEVEL 2 UPGRADE?','NICE."']);
  else if(n>240&&n<400)say(other,two?['"THINK THERE\'S A LEVEL','BEYOND THAT?"']:['"WONDER IF IT GOES','ANY HIGHER..."'])}
 // an easter egg: enough chips and somebody remembers a game from their childhood. once a game
-const NOSTALGIA=5,retro=()=>[523,523,1047,784,0,698,784,1047].forEach((f,i)=>f&&setTimeout(()=>beep(f,.09,f,'square'),i*95));
+const NOSTALGIA=3,retro=()=>[523,523,1047,784,0,698,784,1047].forEach((f,i)=>f&&setTimeout(()=>beep(f,.09,f,'square'),i*95));
 let chips=0,chipBy=0,recalled=null;
 function retroTalk(cam){if(state==='title'){chips=chipBy=0;recalled=null}
- if(state!=='play'||cutscene()||caving()||digging()||chips<NOSTALGIA)return;
+ if(!station()||state!=='play'||cutscene()||caving()||chips<NOSTALGIA)return;
  if(recalled===null){if(!talking()){recalled=t;retro()}return}
  const n=t-recalled;if(n<0||n>=520){recalled=-1e9;return}
  const two=S.length>1&&!S[0].out&&!S[1].out,me=two?chipBy:S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
