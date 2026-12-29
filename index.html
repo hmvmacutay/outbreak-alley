@@ -679,16 +679,17 @@ function strain(b){b.y=FLOOR-BT();const q=nearest(b.x+24);if(!q)return;const gap
  else{const n=++b.w-STRAIN.aim,k=b.volley%3,x=b.x+24+d*24,y=FLOOR-26;
   // one: a flat stream. two: walked down onto wherever you are. three: the gun waved down, up and down again. always one round at a time
   if(b.marks){// into the ceiling, and some of the ceiling comes down
-   if(n>=0&&n<=48&&n%6===0){shots.push({x:b.x+24+d*8,y:FLOOR-66,vx:d*(.4+Math.random()),vy:-6,bad:true});beep(700,.06,110,'square')}
+   if(n>=0&&n<=48&&n%15===0){shots.push({x:b.x+24+d*8,y:FLOOR-66,vx:d*(.4+Math.random()),vy:-6,bad:true});beep(700,.06,110,'square')}
    if((n===6||n===30)&&cover.filter(c=>c.k==='c').length<3){
     // one side of him, then the other
     const right=(b.drops=(b.drops||0)+1)&1,lo=right?b.x+50:cam+12,hi=right?cam+W-32:b.x-34;let cx=0;
     for(let i=0;i<12&&hi>=lo;i++){const v=Math.round(right?lo+Math.random()*(hi-lo):Math.max(lo,Math.min(hi,q.x+(Math.random()-.5)*130)));if(!cover.some(c=>c.k==='c'&&v<c.x+c.w+6&&v+30>c.x-6)){cx=v;break}}
     if(cx)cover.push({x:cx,y:28,w:30,h:14,hp:6,max:6,k:'c',wait:34,vy:0})}}
   else if(n>=0&&n<=48){const fire=vy=>shots.push({x,y,vx:d*3,vy,bad:true});
-   if(k===1){if(n%6===0){fire(0);beep(700,.06,110,'square')}}
-   else if(k===2){if(n%7===0){fire(Math.max(0,Math.min(1.6,(q.y+(q.prone?27:16)-y)*3/Math.max(30,Math.abs(q.x+9-x)))));beep(650,.06,100,'square')}}
-   else if(n%5===0){fire(.55*Math.cos(n/48*6.283));beep(650,.06,100,'square')}}
+   if(n%15){} // four a burst, four a second. faster than that is for a harder difficulty
+   else if(k===1){{fire(0);beep(700,.06,110,'square')}}
+   else if(k===2){{fire(Math.max(0,Math.min(1.6,(q.y+(q.prone?27:16)-y)*3/Math.max(30,Math.abs(q.x+9-x)))));beep(650,.06,100,'square')}}
+   else{fire([.55,0,-.55,0][n/15]);beep(650,.06,100,'square')}}
   if(b.w>=STRAIN.end){b.w=0;b.cool=fast?26:48}}
  each(()=>{if(touch(b.x+8,FLOOR-54,32,54))hurt()})}
 // the Warden: a slow giant in broken riot plate who swings one chained arm. On the highway he has mutated and can leap
@@ -865,13 +866,13 @@ function paintStrainDown(S){S.soft=true;const gy=66,skin='#9a729c',shirt='#2c448
  bleed(S,62,gy-20,7,4);bleed(S,30,gy-6,5,3)}
 function drawStrain(b,cm){const x=b.x-cm+24,left=!!b.face,dir=left?1:-1,w=b.w|0,fl=!!b.flash,n=w-STRAIN.aim;
  if(b.dying>=26){R(x-44,FLOOR-1,88,4,'#4c040c');R(x-22,FLOOR+3,44,3,'#70080f');blit('straindown',180,70,paintStrainDown,x,FLOOR+3,!left,false);return}
- const roaring=w>=STRAIN.end+50,mad=b.hp<=b.max/2,shooting=w&&!roaring&&n>=0&&n<=50,pose=roaring||b.marks&&w?4:shooting?(n%6<3?3:2):w?2:(t>>3)&1;
+ const roaring=w>=STRAIN.end+50,mad=b.hp<=b.max/2,shooting=w&&!roaring&&n>=0&&n<=50,pose=roaring||b.marks&&w?4:shooting?(n%15<4?3:2):w?2:(t>>3)&1;
  g.save();if(b.dying){const k=Math.min(1,b.dying/26);g.translate(x,FLOOR-k*6);g.rotate(dir*k*k*1.3);g.translate(-x,-FLOOR)}
  blit('strain'+pose+(mad?'m':''),160,140,s=>paintStrain(s,pose,mad),x+(left?-2:2)+(roaring?(t&2)-1:0),FLOOR+2,left,fl);g.restore();
  // muzzle flash, and the tell before he opens up
  if(roaring)return;
  const mx=x+(b.marks?dir*-4*-1:left?-28:28),my=b.marks?FLOOR-72:FLOOR-26;
- if(shooting&&n%6<3){R(mx-4,my-3,8,6,'#e06018');R(mx-2,my-2,5,4,'#ffe060');R(mx-1,my-1,2,2,'#fff')}
+ if(shooting&&n%15<4){R(mx-4,my-3,8,6,'#e06018');R(mx-2,my-2,5,4,'#ffe060');R(mx-1,my-1,2,2,'#fff')}
  else if(w&&n<0&&(t>>2)&1){disc(mx,my,3.5,'#ff3020');disc(mx,my,1.5,'#fff')}}
 function drawWarden(b,cm){if(station())return drawStrain(b,cm);
  const d=b.vx<0,w=b.w|0,form=road()?1:duct()?2:lab()?3:0,m=form>0,fl=!!(b.flash||(lab()&&b.dying&&(t>>2)&1)),jx=lab()&&b.dying?(t%3-1)*2:0;
