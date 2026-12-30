@@ -5913,7 +5913,7 @@ function tick(){sent++;pollPad();
 const DEMO={wait:900,len:1200,every:480,again:200,blind:150,lapse:[180,420],clips:[{stage:1,cam:520,guns:['P','P']},{stage:2,cam:60,once:[0,150],guns:['N','N']},{stage:3,cam:240,once:[1,150],guns:['S','N']}]};
 function demoClip(i){const c=DEMO.clips[i];demo=null;toTitle();duo=true;reset();stage=c.stage;begin();demo={i,n:0};
  op=0;scan=0;tremorAt=1e9;cam=c.cam;go('play');
- S.forEach((q,j)=>{q.keys={l:0,r:0,u:0,d:0,a:0,b:0,n:0};use(j);lives=30;Object.assign(p,{gun:c.guns[j],x:cam+56+j*34,y:FLOOR-33,vx:0,vy:0,on:true,dir:1,inv:0,last:null})});use(0);K=S[0].keys;spawn=1}
+ S.forEach((q,j)=>{q.keys={l:0,r:0,u:0,d:0,a:0,b:0,n:0};use(j);lives=30;Object.assign(p,{gun:c.guns[j],x:cam+(j?48:116),y:FLOOR-33,vx:0,vy:0,on:true,dir:1,inv:0,last:null})});use(0);K=S[0].keys;spawn=1}
 function stopDemo(){demo=null;idle=0;toTitle();duo=false;mu=keys.u;md=keys.d;ml=keys.l;mr=keys.r;mb=keys.b}
 // each one shoots whatever is nearest, ducks for the crawlers, and jumps what is in the way
 function demoBot(){if(S.some((q,i)=>(i===cur?p:q.p).dead))demo.died=1; // a hole counts as the one
@@ -5922,8 +5922,8 @@ function demoBot(){if(S.some((q,i)=>(i===cur?p:q.p).dead))demo.died=1; // a hole
  const stuck=p.last!==null&&p.on&&Math.abs(p.x-p.last)<.3;p.last=null;
  const pit=holeAt(me+14)||holeAt(me+28);
  if(near){p.dir=near.x+9<me?-1:1;k.b=1;if(near.y+16<p.y-6&&best<110)k.u=1}
- // the one in front leads, the other covers from a step behind
- const lead=j?118:168;
+ // player one leads, player two covers from a few paces back
+ const lead=j?58:168;
  if(!p.on||pit){k.r=1;p.dir=1}
  else if(sx<lead&&(!near||best>70||sx<40)){k.r=1;p.dir=1;p.last=p.x}
  else if(near&&near.crawl&&best<120)k.d=1;
