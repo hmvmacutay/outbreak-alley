@@ -4662,7 +4662,7 @@ function gateStep(){if(!duct()||state!=='play')return;
   if(n>=GATE.go){state='exit';ph=0;shots=[];foes=[];each(()=>p.inv=0,true)}}}
 // every round stops at the door. only the ones that find the lock housing do anything
 function gateShot(q){if(!gateShut()||q.x<DX()+LOCK+1)return false;q.done=true;if(gateDown!==null||q.bad)return true;
- const h=FLOOR-q.y;if(gateSeen!==null&&!gateTalking()&&h>=GATE.lo&&h<=GATE.hi){lockHits++;splat(DX()+LOCK+2,q.y,7,['#ffe060','#ff9030','#f4f0e0']);beep(520,.05,200,'square');
+ const h=FLOOR-q.y;if(gateSeen!==null&&!gateTalking()&&h>=GATE.lo&&h<=GATE.hi){lockHits++;splat(DX()+LOCK+2,q.y,7,['#ffe060','#ff9030','#f4f0e0']);clang();
   if(lockHits>=GATE.hp){gateDown=t;flash=8;beep(45,1.3,22,'sawtooth');beep(90,1,40,'square');beep(700,.4,60,'sawtooth');
    for(let i=0;i<10;i++)boom(DX()+18+(i*37)%48,FLOOR-12-(i*29)%92);splat(DX()+LOCK+11,FLOOR-52,30,['#ff8a18','#ffc040','#fff0b0','#8890a0']);splat(DX()+42,FLOOR-50,40,['#8c94a0','#6c7480','#c8b0a0','#38303c'])}}
  else{gateClank++;splat(DX()+LOCK,q.y,3,['#f4f0e0','#9c98a4']);beep(900,.03,600,'triangle')}
