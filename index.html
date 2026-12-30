@@ -1198,9 +1198,13 @@ const gap=q.x+9-(b.x+24),fast=b.hp<b.max/2,floor=FLOOR-96,
 // in the sewers he can't be killed: he breaks through the wall behind, shots only stagger him
 const CHASE=[700,1750,2700,3350];
 function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;if(Math.abs(b.vx)!==1)b.vx=1;
+ // nobody left standing: once he has finished what he was doing, he roars over it, backs off and tries again
+ if(!b.away&&!b.reach&&!nearest(b.x+15))b.away=1;
  if(b.mv&&!b.reach){chargeMoves(b);return}
  // beaten: he stays where he dropped until you have left him behind
  if(b.reach){b.reach++;if(b.x<cam-130){b.on=false;b.reach=0}return}
+ if(b.away===1){b.away=2;b.side=b.x+24>cam+W/2?1:-1;b.mv=6;b.mt=0;return}
+ if(b.away){retreat(b);return}
  b.w++;if(b.face>0)b.face--;
  // he hunts whoever is nearest, turning round (with a moment's pause) if they get behind him.
  // he gathers speed the longer he is after you, until he is faster than you are
@@ -1216,6 +1220,13 @@ function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;if(Math.abs(b.vx)!==1)b.vx=1
 const WIND=42,DAZE=80,PINNED=150,NADE={grab:30,throw:56,fuse:60};
 let fin=0,toss=null;
 const rest_=b=>{b.mv=0;b.mt=0;b.cd=150};
+// away: 1 you are down, 2 roaring then walking off, 3 gone and waiting, 4 heard and about to step back in
+function retreat(b){b.w=Math.max(b.w,40);
+ if(b.away===2){b.vx=b.side||-1;b.x+=b.vx*3;if(b.x<cam-80||b.x>cam+W+32){b.away=3;b.mt=0}return}
+ b.x=cam-80;let ready=!!nearest(b.x);each(()=>{if(p.inv)ready=false});
+ if(b.away===3){b.mt=ready?b.mt+1:0;if(b.mt<30)return;b.away=4;b.mt=0;beep(130,.7,50,'sawtooth');beep(70,.6,30,'square');return}
+ if(++b.mt<36)return;
+ b.away=0;b.mt=0;b.vx=1;b.x=cam-44;b.w=40;b.cd=90;b.stag=0}
 function chargeMoves(b){const n=b.mt=(b.mt|0)+1,contact=(top,h,x=10,w=28)=>each(()=>{if(touch(b.x+x,top,w,h))hurt()});
  if(b.mv===1){contact(FLOOR-78,78);if(n%10===0)splat(b.x+24-b.vx*14,FLOOR-3,4,['#8c8490','#57505c','#c8b0a0']);if(n>=WIND){b.mv=2;b.mt=0;beep(220,.5,70,'sawtooth')}}
  else if(b.mv===2){b.x+=b.vx*2.7;
@@ -1227,6 +1238,7 @@ function chargeMoves(b){const n=b.mt=(b.mt|0)+1,contact=(top,h,x=10,w=28)=>each(
   const wall=b.vx>0?cam+W-50:cam+2;
   if((b.x-wall)*b.vx>=0||n>100){b.x=b.vx>0?Math.min(b.x,wall):Math.max(b.x,wall);b.mv=3;b.mt=0;flash=5;beep(50,.8,25,'sawtooth');beep(90,.5,40,'square');boom(b.x+24+b.vx*24,FLOOR-30);boom(b.x+24+b.vx*24,FLOOR-64)}}
  else if(b.mv===3){if(n>=DAZE)rest_(b)}
+ else if(b.mv===6){if(n===1){beep(90,.9,35,'sawtooth');beep(55,.9,30,'square')}if(n>=36){b.mv=0;b.mt=0}}
  else if(b.mv===4){if(n>=PINNED||lamps[b.pin]>=FUSE)rest_(b)}
  else if(b.mv===5){if(n===1)beep(120,.6,60,'sawtooth');
   if(n===NADE.throw){const q=nearest(b.x+24),x=b.x+24,tx=Math.max(cam+24,Math.min(cam+W-24,q?q.x+9:x+b.vx*110));toss={x,y:FLOOR-80,vx:(tx-x)/57,vy:-3,n:0};beep(420,.2,180,'triangle')}
@@ -1236,7 +1248,7 @@ function lastThrow(){const b=boss;
  if(!fin){fin=1;toss=null;shots=shots.filter(s=>!s.bad);
   // wherever he was, he is up again and behind you
   const x=b.on&&!b.reach&&b.x>cam-8&&b.x<cam+W-44?b.x:cam+6;
-  Object.assign(b,{on:true,x,y:FLOOR-96,reach:0,stag:0,face:0,flash:6,mv:5,mt:0,max:CHASE_HP[3],hp:CHASE_HP[3]});const q=nearest(x+24);b.vx=q&&q.x+9<x+24?-1:1;flash=4;return}
+  Object.assign(b,{on:true,away:0,x,y:FLOOR-96,reach:0,stag:0,face:0,flash:6,mv:5,mt:0,max:CHASE_HP[3],hp:CHASE_HP[3]});const q=nearest(x+24);b.vx=q&&q.x+9<x+24?-1:1;flash=4;return}
  const g_=toss;if(!g_)return;
  if(g_.y<FLOOR-4){g_.x+=g_.vx;g_.vy+=.15;g_.y=Math.min(FLOOR-4,g_.y+g_.vy);return}
  if(++g_.n%(g_.n<36?12:6)===0)beep(1100+g_.n*10,.05,600,'square');
@@ -1256,7 +1268,7 @@ function floorHim(){const b=boss;b.mv=0;b.hp=1;b.reach=1;b.stag=0;b.face=0;flash
  award(cur,2000);items.push({x:b.x+40,y:FLOOR-60,vy:-3,k:pickGun()})}
 // a gas main going off beside him takes most of the fight out of him
 function blastHim(x){const b=boss;if(!city()||!b.on||b.reach||Math.abs(b.x+24-x)>70)return;b.hp-=Math.ceil(b.max*.6);b.stag=75;b.flash=8;splat(b.x+24,FLOOR-45,30);if(b.hp<=0)floorHim()}
-function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,mv:0,cd:90,w:0,x:cam-24,vx:1,stag:45,hp:CHASE_HP[ci-1],max:CHASE_HP[ci-1],reach:0,face:0});
+function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,away:0,mv:0,cd:90,w:0,x:cam-24,vx:1,stag:45,hp:CHASE_HP[ci-1],max:CHASE_HP[ci-1],reach:0,face:0});
  flash=6;beep(70,1,200,'sawtooth');beep(45,.8,30,'square');for(let i=0;i<5;i++)boom(cam+8+i*7,FLOOR-20-i*19)}}
 // how each boss makes an entrance. intro counts down, and nothing can hurt either side until it is over
 function arrive(){const b=boss;b.on=true;if(bay()){Object.assign(b,{x:-999,w:150,hp:HOLD,max:HOLD,res:0});flash=8;beep(880,.5,440,'square');beep(660,1.4,330,'sawtooth')}if(duct()||lab()){b.intro=lab()?LAST.len:AGAIN.len;b.y=-300;foes=[];shots=[]}if(hood()){b.intro=SMASH.len;b.x=END-106;b.y=FLOOR-96;b.sx=b.x;foes=[];shots=[];birds=[]}else if(grave()){b.intro=FOUND.len;b.x=END-150;b.y=FLOOR+4;foes=[];shots=[];birds=[]}else if(station()){b.intro=CUT;b.x=OFFICER()-24;b.y=FLOOR-BT();b.face=1;b.mad=0;b.vx=-1;b.w=0;foes=[];shots=[];birds=[]}}
@@ -1518,10 +1530,10 @@ function drawWarden(b,cm){if(station())return drawStrain(b,cm);
  if(form<2){const fx0=b.x-cm+24,fy=b.y+96;g.translate(fx0,fy);g.scale(.9,.9);g.translate(-fx0,-fy)}
  if(form<2){const q=road()&&nearest(b.x+24),stands=q&&(b.y<FLOOR-100||Math.abs(q.x+9-b.x-24)<=60),walking=!down&&(city()||!w&&!stands),
   mv=city()&&!down?b.mv|0:0,
-  air=road()&&w>200&&w<296?w<230?6:w<260?7:w<280?5:0:pose,P=down?0:mv?[0,2,3,4,4,4][mv]:air,o=down?{ph:0,beat:0,sway:0}:jailerArt(P,walking&&!mv);
+  air=road()&&w>200&&w<296?w<230?6:w<260?7:w<280?5:0:pose,P=down?0:mv?[0,2,3,4,4,4,3][mv]:air,o=down?{ph:0,beat:0,sway:0}:jailerArt(P,walking&&!mv);
   const cx=b.x-cm+24;
   // he bunches up before he drops
-  if(mv===1)g.translate((t&2)-1,0);
+  if(mv===1||mv===6)g.translate((t&2)-1,0);
   const B=road()&&!riding&&!down?beltArt(b,w):mv===5?throwArt(b.mt):BELT;
   blit('j'+P+o.ph+o.beat+B.key,280,240,s=>paintJailer(s,P,{...o,...B}),b.x-cm+24+jx,b.y+97,d,fl)}
  else blit('w'+form+(down?0:pose),280,240,s=>paintForm(s,form,down?0:pose,m),b.x-cm+24+jx,b.y+97,d,fl);
