@@ -1495,6 +1495,9 @@ function drawWarden(b,cm){if(station())return drawStrain(b,cm);
  const pose=city()||!w?(t>>3)&1:w>300?w<322?2:3:w>200?w<=260?4:5:w>180?5:w<40?2:w<60?3:w<100?0:w<140?4:5;
  const down=(station()||duct()||road())&&b.dying;
  // once he has toppled, he is drawn lying on his back with his head away from you
+ const low=city()&&!b.reach&&(b.mv===2||b.mv===1&&b.mt>WIND-14);
+ // he drops flat at the end of his roar, and stays flat while he runs
+ if(low){const f=b.mv===2?(t>>2)&1:0;blit('lunge'+f,270,124,s=>paintLunge(s,f),b.x-cm+24,FLOOR+5,d,fl);return}
  if(down&&b.dying>=26){const x=b.x-cm+24,dir=d?1:-1,tw=b.dying>130&&b.dying<190&&(t&4)?1:0;
   R(x+dir*24-62,FLOOR-1,124,4,'#4c040c');R(x+dir*40-30,FLOOR+3,60,3,'#70080f');
   blit('fallen'+form,300,116,s=>paintFallen(s,form),x+dir*24+tw,FLOOR+4,!d,false);return}
@@ -1509,9 +1512,8 @@ function drawWarden(b,cm){if(station())return drawStrain(b,cm);
   mv=city()&&!down?b.mv|0:0,
   air=road()&&w>200&&w<296?w<230?6:w<260?7:w<280?5:0:pose,P=down?0:mv?[0,2,3,4,4,4][mv]:air,o=down?{ph:0,beat:0,sway:0}:jailerArt(P,walking&&!mv);
   const cx=b.x-cm+24;
-  // he bunches up, then drops behind his shoulder and runs
+  // he bunches up before he drops
   if(mv===1)g.translate((t&2)-1,0);
-  if(mv===2){g.translate(cx,FLOOR);g.rotate(b.vx*.32);g.scale(1,.72);g.translate(-cx,-FLOOR)}
   const B=road()&&!riding&&!down?beltArt(b,w):mv===5?throwArt(b.mt):BELT;
   blit('j'+P+o.ph+o.beat+B.key,280,240,s=>paintJailer(s,P,{...o,...B}),b.x-cm+24+jx,b.y+97,d,fl)}
  else blit('w'+form+(down?0:pose),280,240,s=>paintForm(s,form,down?0:pose,m),b.x-cm+24+jx,b.y+97,d,fl);
@@ -2215,7 +2217,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
   for(let n=0;n<4;n++)add('brute#4c4434'+n,80,100,s=>paintBrute(s,{...FOLK[0],skin:'#a8806c',shirt:'#4c4434'},n),[true],[false,true]);
   add('straindown',180,70,paintStrainDown);add('officer',48,64,paintOfficer,[false])}
  if(ride())for(let n=0;n<2;n++)add('bikeZ'+n,108,76,s=>paintBike(s,n,RUST),[false]);
- if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(const [arm,v] of [['grab',3],['hold',2],['up',2]])for(const beat of [0,1])add('j40'+beat+'n'+v+arm,280,240,s=>paintJailer(s,4,{ph:0,beat,sway:-1,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
+ if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<2;n++)add('lunge'+n,270,124,s=>paintLunge(s,n),[true,false],[false,true]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(const [arm,v] of [['grab',3],['hold',2],['up',2]])for(const beat of [0,1])add('j40'+beat+'n'+v+arm,280,240,s=>paintJailer(s,4,{ph:0,beat,sway:-1,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
  if(bay())for(const [n,m] of [[0,0],[1,0],[4,0],[4,1],[4,1.6],[4,2],[5,0]])for(const open of [true,false])add('abom'+n+(open?'o':'')+m+'s0',380,340,s=>paintAbom(s,n,open,m,0),[true,false]);
  if(duct()||lab()||road()||city()){if(lab())for(const n of [0,1,4,5])for(const open of [true,false])for(const v of n===5?[0]:[0,1,-1])add('abom'+n+(open?'o':'')+0+'s'+v,380,340,s=>paintAbom(s,n,open,0,v),[true,false]);const form=road()||city()?1:duct()?2:3;if(road()&&!city()){for(const [n,arm,v] of [[4,'grab',3],[4,'hold',2],[5,'up',2],[5,'grab',2],[5,'hold',1],[5,'up',1],[5,'grab',1],[5,'hold',0]])for(const beat of [0,1])add('j'+n+'0'+beat+'n'+v+arm,280,240,s=>paintJailer(s,n,{ph:0,beat,sway:n===4?-1:2,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
@@ -2715,6 +2717,33 @@ function beltArt(b,w){let nades=3,arm;
   if(!arm&&w>=140&&w<148+(fast?20:12))arm=T.some(c=>w>=c[2]&&w<c[2]+6)?'up':undefined}
  return nades===3&&!arm?BELT:{nades,arm,key:'n'+nades+(arm||'')}}
 function throwArt(n){const arm=n<NADE.grab?'grab':n<NADE.throw?'hold':'up';return{nades:n<NADE.grab?3:2,arm,key:'n'+(n<NADE.grab?3:2)+arm}}
+// a flat, four-limbed lunge, facing right. feet at y=116, centre x=130
+function paintLunge(S,f){S.soft=true;const gy=114,cx=128,P=(x,y)=>[cx+x,gy+y],
+ skin='#9a729c',pale='#b494b4',shade='#7c547c',deep='#3c1c48',hi='#cca8d0',vn='#5c3478',man='#b89ab4',bone='#e0d4bc',pants='#2c3048',pantsF='#1c2034',iron='#70747e',ironD='#3c404a',ironL='#aab0ba',far=mix(skin,'#201028',.32),
+ soft=v=>S.soft=v,vein=pts=>{for(let i=1;i<pts.length;i++)S.line(...pts[i-1],...pts[i],vn,1.5)},k=f?1:-1;
+ const leg=(hx,hy,kx,ky,ax,ay,cloth,flesh)=>{soft(false);S.cap(...P(hx,hy),15,...P(kx,ky),10,cloth);S.cap(...P(kx,ky),9,...P(ax,ay),5.5,flesh);S.poly([P(ax-7,ay-4),P(ax+9,ay-4),P(ax+17,ay+3),P(ax-7,ay+3)],flesh);soft(true);for(let i=0;i<3;i++)S.dot(...P(ax+6+i*4,ay+1),bone,2,2)};
+ // far limbs
+ leg(-50,-40,-30-k*8,-20,-66-k*14,-3,pantsF,far);
+ soft(false);S.cap(...P(20,-48),10,...P(34+k*10,-24),7,far);S.cap(...P(34+k*10,-24),7,...P(58+k*16,-4),5,far);S.ell(...P(62+k*16,-4),8,5,far);soft(true);
+ // the long low back
+ soft(false);S.ell(...P(-42,-40),24,21,shade);S.poly([P(-56,-54),P(-20,-66),P(20,-70),P(48,-58),P(44,-36),P(12,-26),P(-26,-28),P(-52,-28)],skin);S.ell(...P(20,-52),27,21,skin);S.ell(...P(28,-58),17,12,pale);S.ell(...P(-30,-50),20,12,skin);soft(true);
+ for(const [x,y] of [[-30,-63],[-12,-68],[8,-71],[26,-71]])S.poly([P(x-5,y+4),P(x-9,y-9),P(x+5,y+1)],bone);
+ vein([P(-44,-50),P(-24,-44),P(-6,-52),P(12,-46),P(30,-58)]);vein([P(-10,-64),P(-4,-52),P(-14,-40)]);
+ // heart and ribs slung underneath
+ soft(false);S.ell(...P(2,-30),14,11,deep);S.ell(...P(1,-30),9,8,'#a81c2c');S.ell(...P(6,-29),7,7,'#c42834');S.dot(...P(8,-33),'#f07880',3,3);for(const x of [-12,-3,14])S.cap(...P(x,-42),2.6,...P(x+5,-26),1,bone);soft(true);
+ // shirt scraps and badge on the shoulder
+ soft(false);S.poly([P(8,-70),P(30,-68),P(28,-54),P(18,-58),P(10,-50)],'#2c4488');soft(true);S.ell(...P(20,-63),4,5,'#f0c030');
+ // belt and grenades at the hip
+ soft(false);S.cap(...P(-40,-58),3.5,...P(-34,-24),3.5,'#4c3420');for(const [x,y] of [[-38,-36],[-27,-30],[-24,-45]]){S.ell(...P(x,y),7,8,'#10140c');S.ell(...P(x,y),5.6,6.6,'#5c7c3c');S.ell(...P(x-2,y-2),2,2.6,'#94b864');S.dot(...P(x-2,y-10),'#a8acb8',5,3)}soft(true);
+ // near hind leg
+ leg(-42,-36,-18+k*9,-18,-44+k*18,-3,pants,skin);
+ // the club arm thrown out ahead, bars and all
+ soft(false);S.cap(...P(34,-50),15,...P(56,-30),11,skin);S.ell(...P(34,-52),17,15,skin);S.cap(...P(56,-30),12,...P(86-k*6,-14),18,shade);S.ell(...P(90-k*6,-13),18,13,skin);
+ for(const [dy,l,b] of [[-10,30,-6],[-2,38,1],[6,32,-2]]){const a=P(58,-30+dy*.4),c=P(108-k*6,-13+dy),d=P(108+l*.5-k*6,-13+dy+b);S.cap(...a,3,...c,3,iron);S.cap(...c,3,...d,2.4,iron);S.line(a[0],a[1]-1,c[0],c[1]-1,ironL,1);S.ell(...d,2.4,2.4,ironD)}soft(true);
+ // head down and thrust forward, under the line of the back
+ soft(false);S.cap(...P(34,-52),10,...P(52,-42),9,shade);S.ell(...P(58,-41),14,13,skin);S.poly([P(44,-48),P(46,-60),P(58,-55),P(69,-59),P(73,-47)],'#2c4488');S.cap(...P(44,-48),2.6,...P(76,-46),2.4,'#141820');soft(true);S.dot(...P(58,-55),'#f0c030',5,4);
+ S.dot(...P(60,-43),'#ffd030',4,3);S.dot(...P(68,-43),'#ffd030',3,3);S.line(...P(55,-47),...P(73,-44),deep,2);
+ soft(false);S.poly([P(52,-36),P(72,-37),P(70,-25),P(58,-23)],'#2c0810');soft(true);for(let i=0;i<5;i++){S.poly([P(53+i*4,-36),P(57+i*4,-36),P(55+i*4,-30)],'#f0e8d0');S.poly([P(56+i*3,-26),P(59+i*3,-26),P(57+i*3,-31)],'#e0d4b8')}}
 function jailerArt(pose,walking){const ph=walking?(t/9|0)&3:0;return{ph,beat:t%36<6?1:0,sway:walking?[-2,-1,2,1][ph]:[0,0,-2,3,-1,2,-3,3][pose]}}
 function paintForm(S,form,pose,mut){if(form<2)return paintJailer(S,pose);paintWarden(S,pose,mut);if(form>1)paintGrown(S,form,pose)}
 // a hand stretched into a claw: broad knuckled palm, three jointed fingers and a thumb, hooked talons, veins standing up
@@ -3602,7 +3631,7 @@ function streetlight(x,n){const a=lean(n),sh=n&&n<30?(t&2)-1:0;
 function quake(){const b=boss;if(surfacing()&&state==='play'){const n=SURGE.all-b.rise;return n>=40&&n<SURGE.climb?2:n>=SURGE.land&&n<SURGE.land+24?5:0}if(lab()&&b&&b.on&&b.hp<=0&&(state==='play'||state==='exit')){const d=b.dying;return d>=FIN.alarm?4:d>=FIN.drop&&d<FIN.drop+45||d>=BOOM&&d<BOOM+30?5:d<FIN.fire?2:0}if(lab()&&state==='play'&&b&&b.on&&!b.intro){const w=b.w|0;if(w>=260&&w<276||w>=800&&w<818)return 4;if(w>=448&&w<457||w>=508&&w<517)return 2}if(duct()&&state==='play'&&gateDown!==null&&t-gateDown<GATE.fall+14)return t-gateDown<GATE.fall?2:4;if(duct()&&state==='play'){for(let i=0;i<SPOTS.length;i++){if(felt[i]==null)continue;const n=t-felt[i];if(n<FEEL.crack)return 1;if(n<FEEL.crack+16)return 4}}if(rescuing()&&state==='play'){const n=b.res,since=at=>n-at;
  if(n<HELP.drop)return 1;if(n>=HELP.land&&n<HELP.land+34)return 7*(1-since(HELP.land)/34)+1;if(n>HELP.turn&&n<HELP.grown)return n%24<8?1:0;
  if(n>=HELP.roar&&n<HELP.roar+60)return 3;if(n>=HELP.slam[0])for(let i=HELP.slam.length-1;i>=0;i--)if(n>=HELP.slam[i])return since(HELP.slam[i])<18?4+i*.6:1.5;return 0}
- if(city()&&blk!==null&&t-blk<75&&state==='play')return 3;if(dropping()&&sag<LAND+20&&state==='play')return 3;if(wormDying()&&state==='play'){const n=b.dying;return n<60?3:n<DEATH.out?1.5:n>=DEATH.slam&&n<DEATH.slam+16?5:0}if(grave()&&b&&b.on&&state==='play'&&!b.dying&&b.hp>0&&(b.talk?b.w<45:b.arms&&b.arms.some(a=>a.hp>0&&a.n<60)))return 2.5;if(digging()&&trip<UNDER&&state==='play')return 3;if(hood()&&b&&b.on&&state==='play'&&(b.intro>SMASH.smash-16&&b.intro<=SMASH.smash||b.intro>SMASH.land-14&&b.intro<=SMASH.land))return 3;if(b&&b.on&&state==='play'){if((station()||road())&&(b.w>=140&&b.w<158||b.w>=261&&b.w<276))return 3;if(road()&&b.rise>30&&b.rise<95)return 4;if(city()&&b.w<40)return 3}if(grave()&&tremor&&state==='play'&&!(b&&b.on))return 3*Math.min(1,tremor/40);if(caving()&&state==='play')return climb.n>CINE-50?1+3*(CINE-climb.n)/50:climb.n%60<22?5:2.5;if(!grave()||!b||!b.on||b.gone||b.w===undefined||state!=='play')return 0;const w=b.w;
+ if(city()&&blk!==null&&t-blk<75&&state==='play')return 3;if(dropping()&&sag<LAND+20&&state==='play')return 3;if(wormDying()&&state==='play'){const n=b.dying;return n<60?3:n<DEATH.out?1.5:n>=DEATH.slam&&n<DEATH.slam+16?5:0}if(grave()&&b&&b.on&&state==='play'&&!b.dying&&b.hp>0&&(b.talk?b.w<45:b.arms&&b.arms.some(a=>a.hp>0&&a.n<60)))return 2.5;if(digging()&&trip<UNDER&&state==='play')return 3;if(hood()&&b&&b.on&&state==='play'&&(b.intro>SMASH.smash-16&&b.intro<=SMASH.smash||b.intro>SMASH.land-14&&b.intro<=SMASH.land))return 3;if(b&&b.on&&state==='play'){if((station()||road())&&(b.w>=140&&b.w<158||b.w>=261&&b.w<276))return 3;if(road()&&b.rise>30&&b.rise<95)return 4;if(city()&&b.mv===2)return 1;if(city()&&!b.mv&&b.w<40)return 1.5}if(grave()&&tremor&&state==='play'&&!(b&&b.on))return 3*Math.min(1,tremor/40);if(caving()&&state==='play')return climb.n>CINE-50?1+3*(CINE-climb.n)/50:climb.n%60<22?5:2.5;if(!grave()||!b||!b.on||b.gone||b.w===undefined||state!=='play')return 0;const w=b.w;
  if(b.dying)return 2;
  if(w>=70&&w<115)return 1+6*(1-(w-70)/45);
  if(w>=45&&w<70)return 1+(w-45)/25*2;
