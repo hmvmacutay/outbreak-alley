@@ -1581,7 +1581,7 @@ function precinct(cm){const x=Math.round(END-166-cm),top=FLOOR-140;if(x>W)return
 // ---- stage 8: what the company was really doing. four stops on the way to the drop ----
 // at: where the screen holds for it. mark: where each of you stands, on screen
 // spread along the stage, each on a stretch of wall with clear floor under it
-const LORE=[{at:40,len:270},{at:1130,len:450},{at:2450,len:760},{at:3920,len:340}],BULGE=290,TEAR=330,LANDED=378;
+const LORE=[{at:40,len:420},{at:1130,len:450},{at:2450,len:760},{at:3920,len:340}],BULGE=290,TEAR=330,LANDED=378;
 // where what comes out of the map lands. you step back to the other side of it first
 const BACK=[104,80],blobSpot=()=>LORE[1].at+240;
 let loreNext=0,loreAt=null,loreDue=null;
@@ -1590,9 +1590,9 @@ const onAir=()=>lab()&&loreAt!==null&&loreNext>0&&t-loreAt<LORE[loreNext-1].len,
 // how far into stop i we are: -1 not reached, a huge number once it is behind you
 const loreN=i=>loreNext<=i?-1:loreNext===i+1&&onAir()?t-loreAt:1e9;
 const loreHold=()=>!lab()?1e9:reading()?LORE[loreNext-1].at:loreNext<LORE.length?LORE[loreNext].at:1e9;
-const lorePending=()=>lab()&&loreNext<LORE.length&&cam>=LORE[loreNext].at;
+const lorePending=()=>lab()&&!chat()&&loreNext<LORE.length&&cam>=LORE[loreNext].at;
 function loreStep(){if(!lab()||state!=='play'||boss.on||chute)return;
- if(chat()&&t-loreAt===90){beep(120,.3,60,'square');beep(900,.15,300)}
+ if(chat()&&t-loreAt===190){beep(120,.3,60,'square');beep(900,.15,300)}
  if(reading()){const i=loreNext-1,n=t-loreAt;
   if(i===1){
    if(n>=BULGE&&n<TEAR&&n%12===0){beep(70+(n-BULGE),.2,45,'square');flash=1}
@@ -1623,7 +1623,7 @@ function loreSoap(X){const soap=(x,y,c)=>{loreBox(x,y,11,6,'#101018',c);R(x+2,y+
  const crate=(x,y)=>{loreBox(x,y,42,28,'#2c1c10','#9c7444');R(x,y,42,3,'#c89c60');R(x+2,y+12,38,2,'#6c4c2c');loreText('FEDORA',x+21,y+11,'#3c2410',7);loreText('SOAP',x+21,y+22,'#3c2410',7)};
  crate(X+206,172);crate(X+218,144);
  // one of them comes apart: soap on top, what is really inside underneath
- if(loreN(0)<90){crate(X+254,172);return}
+ if(loreN(0)<190){crate(X+254,172);return}
  poly([[X+252,200],[X+256,178],[X+298,180],[X+296,200]],'#7c5830');poly([[X+254,178],[X+266,166],[X+270,170],[X+260,180]],'#c89c60');
  for(let k=0;k<3;k++)soap(X+258+k*12,178,['#f0a0b8','#90d0c0','#f0d880'][k]);
  g.globalAlpha=.2+.08*Math.sin(t/8);disc(X+276,192,16,'#58f070');g.globalAlpha=1;
@@ -1677,8 +1677,8 @@ function loreProps(cm){if(!lab()||state==='title')return;[loreSoap,loreMap,loreD
 // what is said at each stop, and what comes up over the picture
 function loreShow(cm){if(!onAir()||state!=='play')return;const i=loreNext-1,n=t-loreAt,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,
  say=(who,from,to,lines)=>{if(n>=from&&n<to)says(((who===cur?p:S[who].p)||p).x-cm+9,40,lines,who?'#d83c48':'#3c6cd8')};
- if(i===0){say(me,30,150,['"SOAP? ALL THIS SECURITY','FOR SOAP?"']);
-  if(two)say(1,165,260,['"THERE\'S SOMETHING','UNDERNEATH..."']);else say(me,165,260,['"...THAT\'S NOT SOAP."'])}
+ if(i===0){say(me,30,190,['"SOAP? ALL THIS SECURITY','FOR SOAP?"']);
+  if(two)say(1,220,390,['"THERE\'S SOMETHING','UNDERNEATH..."']);else say(me,220,390,['"...THAT\'S NOT SOAP."'])}
  else if(i===1){say(me,40,150,['"TEST SITES...','THAT\'S MY STREET."']);
   if(two)say(1,165,285,['"EVERY PLACE WE\'VE','BEEN THROUGH..."']);else say(me,165,285,['"THEY DID THIS','ON PURPOSE."']);
   if(two)say(1,TEAR+10,LORE[1].len-10,['"LOOK OUT!"']);else say(me,TEAR+10,LORE[1].len-10,['"NOT ANOTHER ONE!"'])}
@@ -4528,6 +4528,20 @@ function deepBack(cm){
   // turning beacons along the roof
   for(const x of [52,160,268]){const a=Math.sin(t/14+x)*70;g.globalAlpha=.16;g.fillStyle='#ff4030';g.beginPath();g.moveTo(x,62);g.lineTo(x+a-26,FLOOR);g.lineTo(x+a+26,FLOOR);g.fill();g.globalAlpha=1;R(x-6,54,12,9,'#1c0c10');R(x-4,55,8,7,beat>0?'#ff5040':'#c01818')}}}
 // the laboratory, painted once: half the tubes are dead, benches nobody cleared, paper and glass underfoot
+// what the company says it makes. adverts for it up and down the walls, between everything else
+const ADS=[['SOAP','PURE CARE','#f0d880','#f0a0b8'],['FACE CREAM','GLOW ANEW','#f0c0cc','#ffffff'],['ASTRINGENT','STAY FRESH','#b8e0d0','#58a8c8'],['LOTION','SOFT SKIN','#c8bce8','#f4e4b0']];
+function advert(x,y,k){const [name,line,paper,art]=ADS[k%4],ink='#1c3430';loreBox(x,y,48,60,'#0a0e14',paper);R(x,y,48,11,'#2c5c48');loreText('FEDORA',x+24,y+8,'#e8f4ec',8);
+ loreText(name,x+24,y+20,ink,7);
+ if(k%4===0){loreBox(x+13,y+29,22,12,ink,art);R(x+16,y+31,9,2,'#fff');for(const [dx,dy,r] of [[9,28,3],[39,32,2],[37,24,3]]){disc(x+dx,y+dy,r,'#ffffff')}}
+ else if(k%4===1){loreBox(x+14,y+32,20,11,ink,art);R(x+12,y+27,24,5,'#c8a838');R(x+18,y+36,12,3,'#f0a0b8')}
+ else if(k%4===2){loreBox(x+18,y+29,12,15,ink,art);R(x+21,y+23,6,6,ink);R(x+22,y+24,4,4,'#e8f4ec');R(x+20,y+33,8,6,'#fff')}
+ else{loreBox(x+17,y+30,14,14,ink,art);R(x+22,y+24,4,6,ink);R(x+22,y+23,10,3,ink);R(x+20,y+35,8,5,'#fff')}
+ loreText(line,x+24,y+55,ink,7);
+ // taped up, and not looked after since
+ for(const c of [-3,43])R(x+c,y-2,8,4,'#c8c0a0');if(k%3===1)poly([[x+48,y+44],[x+48,y+60],[x+34,y+60]],'#1a242e');if(k%5===2){disc(x+40,y+36,4,'#8c2030');R(x+39,y+38,2,9,'#8c2030')}}
+function advertSpots(n){const taken=[[88,344],[1198,1406],[2486,2680],[4074,4104],...TANKS.map(x=>[x-8,x+48])];
+ for(let x=330;x<n;x+=520)taken.push([x,x+66]);for(let x=200;x<n;x+=450)taken.push([x-18,x+18]);
+ const at=[];for(let x=30,last=-999;x<n&&x<END-500;x+=6)if(x-last>=170&&!taken.some(([a,b])=>x+56>a&&x-8<b)){at.push(x);last=x}return at}
 function labRoom(n){const hash=(i,m)=>Math.abs((i*7919+i*i*131)%m);
  R(0,0,n,240,'#222e3a');for(let x=0;x<n;x+=32)R(x,46,1,FLOOR-46,'#1a242e');for(let y=62;y<FLOOR;y+=20)R(0,y,n,1,'#1a242e');
  R(0,100,n,3,'#2c5c58');R(0,0,n,48,'#10161e');
@@ -4537,6 +4551,7 @@ function labRoom(n){const hash=(i,m)=>Math.abs((i*7919+i*i*131)%m);
  // shelving and specimen jars against the wall
  for(let x=330;x<n;x+=520){R(x,78,66,84,'#0e141c');for(let j=0;j<3;j++){R(x+2,102+j*26,62,3,'#4c5866');for(let k=0;k<5;k++){const h=8+hash(k+j*5+x,9);R(x+6+k*12,102+j*26-h,7,h,['#2c7c68','#5c6c38','#6c3848','#38587c'][hash(k+j+x,4)]);R(x+7+k*12,102+j*26-h,1,h,'#a8d8d0');R(x+5+k*12,100+j*26-h,9,2,'#788494')}}}
  for(let x=200;x<n;x+=450)labMark(x,92);
+ advertSpots(n).forEach((x,k)=>advert(x,112+(k%3)*3,k));
  chamber(END-430,n);
  R(0,FLOOR,n,40,'#343e48');R(0,FLOOR,n,3,'#94a4ac');for(let x=0;x<n;x+=28)R(x,FLOOR+3,1,37,'#20282e');R(0,FLOOR+20,n,1,'#20282e');
  // tables against the wall, set back and dim so they do not read as cover
