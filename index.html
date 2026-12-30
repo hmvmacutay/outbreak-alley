@@ -1131,7 +1131,7 @@ function spitting(f){if(!f.spit)return false;const live=[];each(()=>live.push(p)
 // HARD is the meaner Stage 5, kept for a harder setting: road barriers and the old hound
 const HARD=false,RS=3.8,RIDE_END=12560,GUNMEN=[...long([640,1120,1650,2150,2540,3150]),SPLIT+480,SPLIT+960],BARS=HARD?[900,1650,2350,3100,3800,4500,5150,5850,6500,7200,7900,8600,9300,10000,10650,11350,12000]:[];
 const behind=f=>{const m=f.x+9,d=Math.sign(f.vx)||-1;return station()&&bags().some(b=>m>=b&&m<=b+BAG_W)||standing().some(([bx,w,h])=>h>=14&&(bx+w/2-m)*d>w/2&&(bx+w/2-m)*d<w/2+22)};
-const shielded=f=>(f.gunner&&!f.charge&&!ride()&&behind(f))||(f.win&&!f.charge);
+const shielded=f=>(f.gunner&&!f.charge&&Math.abs(f.vx)<1&&!ride()&&behind(f))||(f.win&&!f.charge);
 // windows along the upper floor: [x, sniper or bomber]. shut until something leans out
 const WINDOWS=[...[4900,5130,5360].map(x=>[x,'s']),...[5540,5650,5760,5870,5980,6090,6200,6310,6420].map(x=>[x,'b'])],WIN_Y=FLOOR-122;
 let wi=0,fires=[],cover=[],wrecked=0; // wrecked: one bit for each window blown out
@@ -1613,7 +1613,7 @@ function rideMove(press){const d=K.r-K.l;if(d)p.dir=d;p.x+=RS;p.vx+=(d*2-p.vx)*.
  p.vy=Math.min(p.vy+.48,6);p.y+=p.vy;if(p.y+33>=FLOOR){p.y=FLOOR-33;p.vy=0;p.on=true}p.prone=p.on&&!!K.d}
 // ---- art ----
 const soldier=(x,y,C,pose,f,flash)=>blit('g'+C.kind+pose,64,80,s=>paintGhoul(s,C,pose),x+9,y+34,f,flash);
-function drawCop(f,x){const flip=f.vx<0,low=shielded(f),pose=f.gunner?low?4:5:(t>>3)&3;
+function drawCop(f,x){const flip=f.vx<0,low=shielded(f),pose=f.gunner&&Math.abs(f.vx)<1?low?4:5:(t>>3)&3;
  soldier(x,f.y,station()&&f.gunner?ARMED:COP,pose,flip,f.flash);
  if(f.gunner&&f.charge&&f.charge<44&&f.charge>24&&(f.charge+2)%6<3){const d=flip?-1:1,mx=x+9+d*17;R(mx-3,FLOOR-23,6,6,'#e06018');R(mx-2,FLOOR-22,4,4,'#ffe060');R(mx-1,FLOOR-21,2,2,'#fff')}}
 function drawDog(f,x){const flip=f.vx<0,pose=(t>>2)&3;
@@ -2162,7 +2162,7 @@ function step(){
    const r=Math.random(),big=under()&&!bay()&&!duct()&&!lab()&&r<.1&&!foes.some(f=>f.big),suit=city()&&r<.14&&foes.filter(f=>f.suit).length<2,spit=(suit||lab()&&r<.28)&&!big,crawl=(city()&&r>.86||duct()&&r>.78||lab()&&r>.68)&&!big,dog=(station()&&r<.22||bay()&&r>.82),swat=(station()&&r<.42||duct()&&alerted()&&r<.3)&&!dog&&!big&&cam>500&&foes.filter(f=>f.swat).length<2,behind=!big&&!spit&&!swat&&stage>1&&Math.random()<(under()?.1:.04)&&cam>(under()?60:200);
    const f={x:behind?cam-12:cam+W+4,y:0,crawl,big,spit,suit,dog,swat,wait:40,hp:big||swat?6:suit?4:crawl||dog?1:2,vx:(behind?1:-1)*(swat?.5:big?.45:dog?1.5:behind?1.6:crawl?1.2:.65+Math.random()*.3),flash:0};if(grave()&&Math.random()<.45)f.climber=true;while(under()&&!behind&&holeAt(f.x+wide(f)/2))f.x+=8;f.y=FLOOR-tall(f);if(duct()&&swat){f.shield=4;f.vx*=.9}foes.push(f)}
   // once the alarm is up, the ones still wearing badges come with their guns
-  if(duct()&&alerted()&&!armsOut()&&cam<END-W-60&&Math.random()<.45&&foes.filter(f=>f.gunner).length<2){const x=cam+W-30;if(!holeAt(x+9)&&!holeAt(x-4)&&ground(x+9)===FLOOR&&!foes.some(f=>f.gunner&&Math.abs(f.x-x)<50))foes.push({x,y:FLOOR-33,gunner:true,wait:30,charge:0,hp:3,vx:-.1,flash:4})}
+  if(duct()&&alerted()&&!armsOut()&&!SPOTS.some((q,i)=>felt[i]==null&&q.at-cam<220&&cam-q.at<60)&&cam<END-W-60&&Math.random()<.45&&foes.filter(f=>f.gunner).length<2){const x=cam+W-30;if(!holeAt(x+9)&&!holeAt(x-4)&&ground(x+9)===FLOOR&&!foes.some(f=>f.gunner&&Math.abs(f.x-x)<50))foes.push({x,y:FLOOR-33,gunner:true,wait:30,charge:0,hp:3,vx:-.1,flash:4})}
   spawn=duct()&&!alerted()?130+Math.random()*60:city()?108-40*near+Math.random()*45:under()?46+Math.random()*30:station()?80+Math.random()*50:80+Math.random()*60}
  // test subjects break out of their tanks as you come by
  if(!over&&below()&&!digging()&&ci<RISE.length&&cam+W-40>=RISE[ci][0]){RISE[ci++].forEach((x,i)=>foes.push({x,y:FLOOR,up:RISING+i*24,hp:2,wait:40,vx:-.7,flash:0}));beep(70,.6,40,'sawtooth')}
@@ -2173,6 +2173,8 @@ function step(){
   if(f.hound){if(!f.intro)hounding(f);if(f.flash)f.flash--;const k=!f.intro&&houndBox(f);if(k)each(()=>{if(touch(...k))hurt()});continue}
   if(f.win){peek(f);if(f.flash)f.flash--;continue}
   if(f.nade){lobbing(f);if(f.flash)f.flash--;each(()=>{if(touch(f.x+2,f.y,14,33,1))hurt()});continue}
+  // the arms scare the cops off: they drop their aim and run for the nearer edge of the screen
+  if(f.gunner&&duct()&&(armsOut()||Math.abs(f.vx)>1)){f.charge=0;f.vx=f.x+9<cam+W/2?-3:3;f.x+=f.vx;if(f.flash)f.flash--;continue}
   if(f.gunner){gunning(f);if(f.flash)f.flash--;if(ride())each(()=>{if(f.hp>0&&!p.dead&&hit(...box(),f.x+2,f.y,14,33))runOver(f)});continue}
   if(f.rider){riding_(f);if(f.flash)f.flash--;each(()=>{if(touch(f.x+3,f.y+7,26,26))hurt()});continue}
   if(f.leap){springing(f);if(f.flash)f.flash--;each(()=>{if(touch(f.x+3,f.y+4,12,29))hurt()});continue}
