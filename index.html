@@ -921,6 +921,8 @@ const guestLink=()=>role==='host'&&!!mate,idOf=e=>e.id||(e.id=++nid);
 // is the current player touching this? the host also notes it down, and leaves player two to judge for themselves
 function touch(x,y,w,h,f=0){
  if(guestLink()){const k=[x|0,y|0,w|0,h|0,f].join();if(!hazSeen.has(k)){hazSeen.add(k);haz.push([Math.round(x),Math.round(y),Math.round(w),Math.round(h),f])}if(cur===1)return false}
+ // f 3 is a round fired at a bike: once you have left the ground the wheels are tucked up over it
+ if(f===3&&!p.on)y+=10;
  if(f===1&&low()||f===2&&hidden())return false;
  return hit(...box(),x,y,w,h)}
 function hurt(){if(p.inv||p.safe||p.dead||state!=='play')return;lives--;p.dead=1;p.vy=-3.6;p.prone=false;beep(520,.7,40,'sawtooth')}
@@ -949,10 +951,10 @@ function ring(to){const c=to||ac;if(!c)return;const n=c.currentTime,o=c.createOs
 // for the host: heard here and passed on. a spread of pellets landing at once rings only once
 function clang(){if(t>=clangAt&&t-clangAt<4)return;clangAt=t;ring();fx.push([++fxId,7])}
 function hitFoe(f,dmg,who){if(dmg<90&&f.hp>0){if(f.full===undefined)f.full=f.hp+(f.shield||0);if(f.full>=4)clang()}if(f.lard){if(dmg<90)dmg=1;if(f.hp<1)return}if(f.shield>0){if(dmg<90){f.flash=5;f.shield--;
-  if(f.shield){splat(f.x+9+(f.vx<0?-9:9),f.y+14,4,['#c8d0e0','#8c9cbc','#ffe060'])}else{splat(f.x+9+(f.vx<0?-9:9),f.y+14,18,['#8c9cbc','#5c6884','#242a38','#c8d0e0']);beep(240,.3,60,'square')}return}f.shield=0}const had=f.hp;f.hp-=dmg;if(f.hound)f.hp=Math.max(f.hp,dogKeep());f.flash=5;if(f.rider&&f.hp<1&&had>0){bikeDown(f.x+15,f.y+20);fx.push([++fxId,3,f.x+15|0,f.y+20|0])}if(f.swat&&had>2){if(f.hp>2)beep(1100,.05,700);else if(f.hp>0){splat(f.x+9,f.y+12,14,['#48546c','#5c6884','#8c9cbc','#242a38']);beep(300,.2,80,'square')}}if(f.hp<1&&f.lard){award(who,worth(f));lardBurst(f,who)}else if(f.hp<1){splat(f.x+(wide(f)/2),f.y+(f.crawl?8:14),f.big?44:22,city()&&f.crawl?['#60d830','#2c8c20','#a0f060','#185810']:undefined);award(who,worth(f));beep(120,.15,40,'sawtooth');if(f.big&&under())for(const a of [-2.7,-2.1,-1,-.45])shots.push({x:f.x+13,y:f.y+20,vx:Math.cos(a)*1.7,vy:Math.sin(a)*1.7,bad:true})}}
+  if(f.shield){splat(f.x+9+(f.vx<0?-9:9),f.y+14,4,['#c8d0e0','#8c9cbc','#ffe060'])}else{splat(f.x+9+(f.vx<0?-9:9),f.y+14,18,['#8c9cbc','#5c6884','#242a38','#c8d0e0']);beep(240,.3,60,'square')}return}f.shield=0}const had=f.hp;f.hp-=dmg;if(f.hound)f.hp=Math.max(f.hp,dogKeep());f.flash=5;if((f.rider||onBike(f))&&f.hp<1&&had>0){bikeDown(f.x+15,f.y+20);fx.push([++fxId,3,f.x+15|0,f.y+20|0])}if(f.swat&&had>2){if(f.hp>2)beep(1100,.05,700);else if(f.hp>0){splat(f.x+9,f.y+12,14,['#48546c','#5c6884','#8c9cbc','#242a38']);beep(300,.2,80,'square')}}if(f.hp<1&&f.lard){award(who,worth(f));lardBurst(f,who)}else if(f.hp<1){splat(f.x+(wide(f)/2),f.y+(f.crawl?8:14),f.big?44:22,city()&&f.crawl?['#60d830','#2c8c20','#a0f060','#185810']:undefined);award(who,worth(f));beep(120,.15,40,'sawtooth');if(f.big&&under())for(const a of [-2.7,-2.1,-1,-.45])shots.push({x:f.x+13,y:f.y+20,vx:Math.cos(a)*1.7,vy:Math.sin(a)*1.7,bad:true})}}
 // the bike goes straight through a gunman and sends him cartwheeling
 function thrown(x,y){wrecks.push({x,y,at:t,man:1});beep(75,.3,45,'square')}
-function runOver(f){f.hp=0;splat(f.x+9,f.y+14,20);thrown(f.x+9,f.y+16);fx.push([++fxId,4,f.x+9|0,f.y+16|0]);award(cur,worth(f))}
+function runOver(f){f.hp=0;splat(f.x+9,f.y+14,20);if(onBike(f)){bikeDown(f.x+15,f.y+20);fx.push([++fxId,3,f.x+15|0,f.y+20|0])}thrown(f.x+9,f.y+16);fx.push([++fxId,4,f.x+9|0,f.y+16|0]);award(cur,worth(f))}
 function bikeDown(x,y){wrecks.push({x,y,at:t});boom(x-9,y+4);beep(60,.5,25,'sawtooth')}
 function hitBird(v,who){v.done=1;splat(v.x+10,v.y+6,12);award(who,400);beep(500,.1,100)}
 function hitDrone(q){q.done=1;boom(q.x+14,q.y+11);
@@ -1292,7 +1294,19 @@ const nearest=x=>{const live=[];each(()=>live.push(p));return live.sort((a,b)=>M
 // a gunman rises, fires flat along the floor (duck under or jump over), then drops back into cover
 // when the first armed one opened fire. nobody is at the windows until a moment after that
 let armedAt=null;
-function gunning(f){const q=nearest(f.x);
+// on the highway the cops ride ahead of you, keeping pace, and look back to shoot. the rounds are slow enough
+// to see coming. after two of them (or if you won't let him get one off) he drops back within reach
+const COPGAP=264,SLOW=2.6;
+function copRide(f){const q=nearest(f.x),x=f.x-cam;f.shot=f.shot|0;f.age=(f.age|0)+1;
+ if(breather()||f.age>480){f.shot=2;f.charge=0}
+ const gap=COPGAP-66*Math.max(0,foes.filter(e=>e.gunner&&(e.shot|0)<2).indexOf(f)); // two never share a spot
+ f.x+=f.shot<2?RS+Math.max(-3,Math.min(.6,(gap-x)*.06)):RS-1.7;
+ if(f.charge){f.charge--;if(f.charge===30&&q){shots.push({x:f.x-6,y:FLOOR-20,vx:RS-SLOW,vy:0,bad:true});beep(900,.08,120,'square')}
+  if(!f.charge){f.wait=60;f.shot++}return}
+ if(f.wait){f.wait--;return}
+ if(q&&f.shot<2&&Math.abs(x-gap)<14&&f.x-q.x>50)f.charge=52}
+const onBike=f=>ride()&&f.gunner;
+function gunning(f){if(ride())return copRide(f);const q=nearest(f.x);
  if(f.charge){f.charge--;
   // they watch what you are doing: lie down in the open and the next burst comes down at you
   if(q&&station()&&f.charge===50)f.low=q.prone;
@@ -1909,7 +1923,8 @@ function rideMove(press){const d=K.r-K.l;if(d)p.dir=d;p.x+=RS;p.vx+=(d*2-p.vx)*.
 // ---- art ----
 const soldier=(x,y,C,pose,f,flash)=>blit('g'+C.kind+pose,64,80,s=>paintGhoul(s,C,pose),x+9,y+34,f,flash);
 function drawCop(f,x){const flip=f.vx<0,low=shielded(f),pose=f.gunner&&Math.abs(f.vx)<1?low?4:5:(t>>3)&3;
- soldier(x,f.y,station()&&f.gunner?ARMED:COP,pose,flip,f.flash);
+ if(onBike(f)){const bob=(t>>2)&1;g.save();g.beginPath();g.rect(x-40,f.y-40,100,60);g.clip();soldier(x,f.y-4+bob,COP,5,true,f.flash);g.restore();blit('bikeC'+bob,108,76,s=>paintBike(s,bob,{t:'#3c4868'}),x+11,f.y+35,false,f.flash)}
+ else soldier(x,f.y,station()&&f.gunner?ARMED:COP,pose,flip,f.flash);
  if(f.gunner&&f.charge&&f.charge<44&&f.charge>24&&(f.charge+2)%6<3){const d=flip?-1:1,mx=x+9+d*17;R(mx-3,FLOOR-23,6,6,'#e06018');R(mx-2,FLOOR-22,4,4,'#ffe060');R(mx-1,FLOOR-21,2,2,'#fff')}}
 function drawDog(f,x){const flip=f.vx<0,pose=(t>>2)&3,run=6+((t>>1)%STEPS);
  if(f.hound){const c=f.charge,air=pouncing(c);
@@ -2565,7 +2580,7 @@ function step(){
   // cover takes the hit, whoever fired it. sandbag walls only give way to incoming fire
   if(!s.done&&cover.length){const c=covered(s.x,s.y);if(c&&(s.bad||c.k==='c')){s.done=1;if(s.bad||c.k==='c'){c.hp-=s.bad?1:s.dmg||1;if(c.hp<=0){boom(c.x+c.w/2,c.y+c.h/2);beep(90,.3,40,'sawtooth')}}splat(s.x,s.y,4,['#c8b880','#8c8c94','#5c5030']);continue}}
   if(s.bad&&!s.done&&s.k!=='g'&&s.k!=='b'&&(bagged(s.x,s.y)||station()&&s.y>FLOOR-3)){s.done=1;splat(s.x,s.y,5,['#c8b880','#8c7c4c','#5c5030']);continue}
-  if(s.bad){each(()=>{if(!s.done&&touch(s.x-2,s.y-2,4,4,2)){s.done=1;hurt()}});continue}
+  if(s.bad){each(()=>{if(!s.done&&touch(s.x-2,s.y-2,4,4,ride()?3:2)){s.done=1;hurt()}});continue}
   if(--s.life<=0){s.done=1;continue}
   const z=s.k==='F'?10:4,at=s.k==='L'?(x,y,w,h)=>along(s,(px,py)=>hit(px-4,py-4,8,8,x,y,w,h)):(x,y,w,h)=>hit(s.x-z/2,s.y-z/2,z,z,x,y,w,h);
   const strike=e=>{s.seen.push(e);if(!s.pierce)s.done=1};
@@ -5754,7 +5769,7 @@ function applySnap(o){const gap=o.t-lastSnap,was=prevSnap,ok=was&&gap>0&&gap<20;
 function coast(){if(state!=='play'||age++>=8)return;
  cam+=camV;S.forEach((q,i)=>{const a=i===cur?p:q.p,v=plV[i];if(v&&i!==1){a.x+=v[0];a.y+=v[1]}});
  S.forEach((q,i)=>{const a=i===cur?p:q.p;if(i!==1&&a.kick)a.kick--});
- for(const f of foes){if(f.vy!==undefined)f.y+=4;else if(f.hound||f.runner||f.rider||!f.charge&&!f.gunner)f.x+=f.vx}
+ for(const f of foes){if(f.vy!==undefined)f.y+=4;else if(onBike(f))f.x+=RS;else if(f.hound||f.runner||f.rider||!f.charge&&!f.gunner)f.x+=f.vx}
  for(const v of birds){v.x+=v.vx;v.age++}for(const q of drones){q.x+=ride()?RS+1.1:1.7;q.age++}
  for(const e of shots){fly(e);if(e.k==='F')e.life--}}
 // the guest moves and shoots on its own screen right away; the host still decides hits
