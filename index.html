@@ -4650,7 +4650,6 @@ function draw(){
   if(state!=='title')darkness(cm,up2);
   alarmLight(cm);
   // how close he is to going down, lit or dark
-  if(state!=='title'&&city()&&boss.on&&!boss.reach){R(W/2-64,vy-up2+10,128,6,'#000');R(W/2-63,vy-up2+11,Math.max(0,boss.hp)*126/boss.max,4,'#d83c48')}
   g.translate(-sx,Math.round(vy)-sy-up2);
   if(flash){g.globalAlpha=flash/30;R(0,0,W,240,'#fff');g.globalAlpha=1}
   // heard, not shown. watched here so that player two hears it on their own device as well
