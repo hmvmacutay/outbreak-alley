@@ -4085,6 +4085,17 @@ function mesh(x0,n){if(n<=x0)return;
  // the lip you stand on, and the frames holding each panel
  R(x0,FLOOR,n-x0,4,'#a8bcc8');R(x0,FLOOR+3,n-x0,1,'#34444e');R(x0,FLOOR+21,n-x0,2,'#34444e');
  for(let x=x0;x<n;x+=56){R(x,FLOOR,5,40,'#48565e');R(x,FLOOR,1,40,'#8ca0ac');for(const y of [1,22])R(x+2,FLOOR+y,1,2,'#d8e4ec')}}
+// a hole through the mesh: the weave ripped open, its ends curled down, the sump showing through
+function torn(x,w,seed){const X=Math.round(x),jag=k=>Math.abs((k*37+(seed|0))%7)-3;
+ const edge=[[X-2,FLOOR],[X+w+2,FLOOR],[X+w-1+jag(1),FLOOR+8],[X+w+3+jag(2),FLOOR+15],[X+w-5+jag(3),FLOOR+22],[X+w-4+jag(4),FLOOR+29],[X+w*.62,FLOOR+25+jag(5)],[X+w*.45,FLOOR+32],[X+w*.28,FLOOR+24+jag(6)],[X+2+jag(7),FLOOR+27],[X+4+jag(8),FLOOR+19],[X-3+jag(9),FLOOR+12],[X+1+jag(10),FLOOR+6]];
+ poly(edge,'#020807');
+ g.globalAlpha=.45;poly([[X+5,FLOOR+17],[X+w-6,FLOOR+17],[X+w-10,FLOOR+27],[X+9,FLOOR+27]],'#146050');g.globalAlpha=1;R(X+10,FLOOR+22,w-20,1,'#2c8c74');
+ const wire=(pts,col)=>{g.strokeStyle=col;g.lineWidth=1;g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.stroke()};
+ // snapped strands hanging in from the rim, lit on top
+ for(let k=2;k<edge.length;k++){const [a,b]=edge[k],d=a<X+w/2?1:-1,len=4+(k*5+(seed|0))%6;wire([[a,b],[a+d*len*.7,b+len*.35],[a+d*len*.8,b+len]],k%2?'#8ca0ac':'#566874');R(a+d*len*.8-.5,b+len-1,1,2,'#d8e4ec')}
+ wire([...edge.slice(1),edge[0]],'#8ca0ac');
+ // the lip is snapped through, both ends bent down into the gap
+ for(const [a,d] of [[X-2,1],[X+w+2,-1]]){poly([[a,FLOOR],[a+d*3,FLOOR],[a+d*9,FLOOR+7],[a+d*7,FLOOR+9],[a,FLOOR+4]],'#a8bcc8');wire([[a+d*3,FLOOR],[a+d*9,FLOOR+7]],'#d8e4ec')}}
 // where he was grown: wall to wall holding tubes, a dim row behind and a tall lit row in front of it,
 // some already empty and smashed. kept darker than the fighters so they still read against it
 function chamber(x0,n){if(n<=x0)return;const hash=(i,m)=>Math.abs((i*7919+i*i*131)%m);
@@ -4677,6 +4688,7 @@ function draw(){
    if(grave()){pit(x,w,hx,deep,hx>=CATA?FLAG:SOD);continue}
    if(station()){crater(x,w,deep);continue}
    if(bay()){pit(x,w,hx,deep,RUBBLE);continue}
+   if(lab()&&hx+w/2>=END-430&&w<60){torn(x,w,hx);continue}
    if((duct()||lab())&&w<60){pit(x,w,hx,deep,duct()?DECK:PLATE);continue}
    if(deep){R(x,FLOOR-3,w,h+3,'#000');lips(x,w,true)}
    else{R(x,FLOOR-3,w,h+3,'#5c3c24');R(x,FLOOR-3,w,6,'#241408');R(x,FLOOR+17,w,3,'#c8a070');lips(x,w,false)}}
