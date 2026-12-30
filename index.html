@@ -1826,7 +1826,7 @@ function rideStep(){
  if(breather()){const n=LULL-(--boss.intro);
   if(n===250){flash=4;beep(70,1,200,'sawtooth')}
   if(n===280)foes.push({x:cam-115,rel:-80,y:FLOOR-44,hound:1,st:0,charge:0,hp:dogHp(),vx:RS,flash:0,intro:1});
-  const h=foes.find(f=>f.hound);if(h){const was=h.rel;h.rel=Math.min(64,h.rel+3.4);h.charge=h.rel<64?0:1;h.crawl=false;h.vx=RS+h.rel-was;h.x=cam+h.rel-35;if(n===330)beep(90,.9,40,'sawtooth')}
+  const h=foes.find(f=>f.hound);if(h){const was=h.rel;h.rel=Math.min(64,h.rel+3.4);h.charge=0;h.crawl=false;h.vx=RS+h.rel-was;h.x=cam+h.rel-35;if(n===330)beep(90,.9,40,'sawtooth')}
   if(!boss.intro){boss.w=1;boss.hp=boss.max=h?h.hp:dogHp();if(h){h.st=4;h.intro=0;h.tick=0}}}
  rigs=rigs.filter(r=>r.x>cam-90);if(boss.dying)crashStep();
  // they keep coming even once the dog is loose: the cans are the best thing to hit it with
