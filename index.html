@@ -301,7 +301,7 @@ const DUCT=[[[300,32,20],[880,18,28],[1300,44,20],[1760,18,28],[2300,32,20],[276
 // the laboratory: benches, cabinets and breaches in the floor
 const LABS=[[[360,44,20],[700,18,32],[1150,44,20],[1620,18,32],[2060,44,20],[2520,18,32],[2860,44,20],[3200,18,32],[3660,44,20],[4200,18,32]],
  [[560,30,1],[980,36,0],[1420,30,1],[1484,30,1],[1900,104,1],[2360,36,0],[2700,30,1],[3340,36,0],[3800,30,1],[3864,30,1],[4330,36,0]],
- [[535,146,80],[1397,146,140],[1904,146,96],[2675,146,80],[3777,146,140],[4490,158,64],[4660,158,64]]];
+ [[535,146,80],[1397,146,140],[1904,146,96],[2675,146,80],[3777,146,140],[4490,146,64],[4660,168,64]]];
 const TANKS=[470,880,1320,1780,2240,2660,3060,3520,3960];
 const LAMPS=[470,820,1200,1640,1940,2420,2880,3160],LEN=62;
 // the cave-in: the street ahead is buried and the only way on is up
@@ -354,7 +354,7 @@ const standing=()=>road()&&!riding?[]:station()?blocks.filter(([x])=>!smashedBox
 function layout(){END=ride()?1e6:station()?SPLIT+1500:road()?520:city()?4140+STRETCH:bay()?3600:lab()?4760:duct()?3400:grave()?4800:3800;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;if(bay()&&downed())holes=[...holes,PIT6];
  // a battered roof sits lower, so whoever is on it stands down in the dent
  if(set===HWAY)plats=set[2].map(([x,y,w],i)=>[x,y+ROOF_SAG[hits(i)],w]);
- SURF=[...plats.filter((e,i)=>!broken(i)),...standing().map(([x,w,h])=>[x,FLOOR-h,w]),...climb?[...LEDGES,TOP_FLOOR]:[]]}
+ SURF=[...plats.filter((e,i)=>!broken(i)&&!(lab()&&e[0]>=END-W&&tankGone(tankOf(e[0])))),...standing().map(([x,w,h])=>[x,FLOOR-h,w]),...climb?[...LEDGES,TOP_FLOOR]:[]]}
 const wide=f=>f.rider?30:f.win?28:f.hound?70:f.dog?26:f.big?26:f.crawl?24:18,tall=f=>f.win?28:f.hound?44:f.dog?21:f.big?46:f.crawl?15:33,crown=f=>f.crawl&&!f.hound?10:0,worth=f=>f.rider?500:f.win?400:f.hound?5000:f.gunner?400:f.dog?250:f.big?500:f.swat?600:f.crawl?300:200;
 const lean=n=>Math.min(1,Math.pow(Math.max(0,n-30)/26,2))*Math.PI/2;
 const holeAt=x=>holes.find(([hx,w])=>x>hx&&x<hx+w),low=()=>p.y+33>FLOOR+6,hidden=()=>low()&&p.on&&!!K.d;
@@ -417,6 +417,67 @@ function dig(){if(!grave()||boss.on)return;
   if(trip===TOP){zone=2;cam=GARDEN;SINK.length=0;birds=[];foes=[];shots=[];S.forEach((q,i)=>{const a=i===cur?p:q.p;a.x=HATCH-9;a.y=FLOOR+1;a.vy=a.vx=0;a.on=true;a.dir=1})}
   if(trip===TOP+36){beep(130,.55,60,'sawtooth');beep(600,.08,180,'square')}
   if(trip>=OUT)trip=0}}
+// ---- stage 8: the walkway ends over a containment chamber, and the only way on is down ----
+// chute: 0 not yet, 1.. the drop playing, -1 down there. frames count up
+let chute=0,tankHits=[0,0];
+const CHUTE={walk:36,scroll:50,swap:81,land:112,end:134,shift:400},LIPC=()=>END-W-320,LIP=()=>LIPC()+180,
+ inPit=()=>lab()&&(chute<0||chute>=CHUTE.swap||chute===0&&cam>LIPC()),
+ tankOf=x=>x<END-W+160?0:1,tankGone=i=>tankHits[i]>=4;
+// how far the picture has travelled down the shaft, and so where this floor's scene sits
+function chuteOff(){if(!lab()||chute<=0)return 0;const u=Math.max(0,Math.min(1,(chute-CHUTE.scroll)/(CHUTE.land-CHUTE.scroll))),o=Math.round(CHUTE.shift*u*u*(3-2*u));
+ return chute<CHUTE.swap?-o:CHUTE.shift-o}
+function chuteStep(){const n=++chute,mix=(a,b,u)=>a+(b-a)*Math.max(0,Math.min(1,u)),stand=FLOOR-33;
+ foes=[];birds=[];shots=[];drones=[];items=[];fires=[];spawn=60;
+ if(n===CHUTE.swap){cam=END-W}
+ let i=0;each(()=>{const k=i++,m=n-CHUTE.walk-k*8,edge=LIP()-LIPC()-16-k*24;p.dead=0;p.pit=false;p.prone=false;p.dir=1;p.inv=0;p.safe=60;p.kick=0;p.vy=0;
+  if(n<=CHUTE.walk){const d=cam+edge-p.x;p.x+=Math.max(-2.6,Math.min(2.6,d));p.vx=Math.abs(d)>1?1.4:0;p.y=Math.min(stand,p.y+4);p.on=p.y>=stand;p.from=p.x-cam;return}
+  // sx and sy are where they are on the screen, which is what has to stay smooth as the floors change
+  p.vx=0;const sy0=stand-48,mid=84+k*6;let sx,sy;
+  if(m<=0){sx=p.from;sy=sy0;p.on=true}
+  else if(n<CHUTE.swap){sx=p.from+Math.min(m,26)*2;sy=m<24?sy0-30*Math.sin(Math.PI*m/24):mix(sy0,mid,(m-24)/14);p.on=false;if(m===1)beep(420,.3,120,'triangle')}
+  else if(n<CHUTE.land){const u=(n-CHUTE.swap)/(CHUTE.land-CHUTE.swap),a=p.from+52;sx=mix(a,150-k*36,u);sy=mix(mid,stand-24,u*u);p.on=false}
+  else{sx=150-k*36;sy=stand-24;p.on=true;if(n===CHUTE.land){splat(cam+sx+9,FLOOR-2,10,['#8c8490','#57505c','#c8b0a0','#38303c']);beep(70,.4,30,'square')}}
+  p.x=cam+sx;p.y=sy+(n<CHUTE.swap?48:24)},true);
+ if(n>=CHUTE.end){chute=-1;each(()=>{p.y=stand;p.on=true;p.safe=60},true)}}
+function chuteHero(cm){if(chute>CHUTE.walk&&!p.on)tipBlit(p.x-cm+9,p.y+33,1,0,1);else hero(p.x-cm,p.y)}
+// bare shaft: girders going past, struts down the walls
+function shaftFill(x,y,w,h,run){if(h<=0||w<=0)return;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();R(x,y,w,h,'#080a10');
+ for(let yy=y-56+((-run%56)+56)%56;yy<y+h;yy+=56){R(x,yy,w,6,'#1e2630');R(x,yy,w,1,'#465664')}
+ for(const sx of [12,75,240,305]){R(sx,y,6,h,'#222c38');R(sx,y,1,h,'#4a5c6c')}g.restore()}
+// the hole the walkway ends in
+function chuteMouth(cm){const x=Math.round(LIP()-cm);if(x>W)return;shaftFill(x,FLOOR-3,W-x+4,130,0);
+ R(x-3,FLOOR-3,4,60,'#90a0ac');R(x-3,FLOOR-3,4,2,'#d0dce4');for(let y=FLOOR+2;y<FLOOR+56;y+=9)R(x-3,y,4,4,'#d0a818')}
+// what the drop has not reached yet, above or below this floor
+function chuteShaft(off){const top=Math.round(vy)-8;if(off<0)shaftFill(0,Math.round(vy)+VH+off,W,-off+16,off);else if(off>0)shaftFill(0,top,W,off+8,off)}
+// the chamber's back wall: banks of machines, and cable everywhere
+function labRig(cm){const L=Math.round(END-W-cm);if(L>W+12||L<-W-12)return;
+ const sag=(x0,y0,x1,y1,drop,c,th)=>{g.strokeStyle=c;g.lineWidth=th;g.beginPath();g.moveTo(L+x0,y0);g.quadraticCurveTo(L+(x0+x1)/2,Math.max(y0,y1)+drop,L+x1,y1);g.stroke()};
+ for(const [a,b,d,c] of [[-10,70,44,'#1c2630'],[40,150,62,'#24303c'],[120,205,30,'#141c24'],[190,300,70,'#1c2630'],[255,330,36,'#24303c']])sag(a,20,b,20,d,c,2);
+ sag(142,20,150,96,4,'#24303c',2);R(L+148,95,4,5,'#3a4654');if((t>>2)%9<2){R(L+147,101,2,2,'#ffe890');R(L+152,103,1,1,'#ffe890')}
+ for(const [x,y,w] of [[4,150,26],[116,162,20],[292,140,26]]){const h=FLOOR-y;R(L+x,y,w,h,'#161e28');R(L+x,y,w,2,'#34424f');R(L+x+w-2,y,2,h,'#0b1016');
+  for(let j=y+5;j<FLOOR-6;j+=7){R(L+x+3,j,w-8,4,'#0b1016');for(let i=0;i<3;i++)if(((t>>4)+i*3+j+x)%5<3)R(L+x+5+i*4,j+1,2,2,['#2f8c6c','#8c6a24','#7c2430'][(i+j)%3])}}
+ for(const [x,w] of [[132,62],[10,40],[274,32]]){R(L+x,FLOOR-20,w,20,'#121922');R(L+x-2,FLOOR-22,w+4,3,'#3a4654');for(let k=4;k<w-4;k+=6)R(L+x+k,FLOOR-17,4,2,'#222c38')}
+ for(const [x,y,w,h,c] of [[136,152,26,22,'#3ca880'],[166,157,24,19,'#a8802c'],[18,160,22,17,'#3ca880']]){R(L+x,y,w,h,'#2c3844');R(L+x+2,y+2,w-4,h-4,'#08161a');for(let j=0;j<h-7;j+=3)R(L+x+4,y+4+j,6+((t>>3)*7+j*5+x)%(w-14),1,c)}
+ for(const [x0,y0,x1,y1,d] of [[82,196,140,190,10],[110,186,122,176,12],[252,196,190,190,8],[240,188,296,164,26]])sag(x0,y0,x1,y1,d,'#2a3440',3);
+ sag(-6,FLOOR-2,60,FLOOR-2,3,'#0e141a',3);sag(200,FLOOR-2,318,FLOOR-2,3,'#0e141a',3);
+ g.globalAlpha=.28;R(L-12,20,W+24,FLOOR-20,'#04070a');g.globalAlpha=1}
+// a specimen tank. you stand on the cap. each of his landings cracks the glass, and the fourth takes it
+function tank(x,y,w){if(x+w<-4||x>W+4)return;const i=tankOf(x+cam),n=tankHits[i],h=FLOOR-y,ix=x+7,iw=w-14;
+ const base=()=>{R(x+3,FLOOR-8,w-6,8,'#465666');R(x+3,FLOOR-8,w-6,2,'#8898a8');for(let k=9;k<w-9;k+=14)R(x+k,FLOOR-5,3,3,n<4&&(t>>4)&1?'#30e0a0':'#1c6050')};
+ if(n>=4){R(x-6,FLOOR-2,w+12,4,'#1f7a62');R(x+2,FLOOR+2,w-6,2,'#0f3a34');base();
+  for(let k=0;k<iw;k+=6){const a=4+(k*7+i*5)%11;poly([[ix+k,FLOOR-8],[ix+k+3,FLOOR-8-a],[ix+k+6,FLOOR-8]],'#3a9c84');R(ix+k+3,FLOOR-8-a,1,3,'#c8fff0')}
+  R(x+10,FLOOR-1,9,3,'#0a241f');R(x+w-24,FLOOR,6,2,'#c0d0d8');return}
+ R(ix,y+9,iw,h-17,'#0f3a34');g.globalAlpha=.5;R(ix+2,y+9,iw-4,h-17,'#1f7a62');g.globalAlpha=1;
+ const cx=x+w/2,bob=Math.sin(t/19+i*3)*1.5,sc=Math.min(1,(h-16)/30);g.save();g.translate(cx,y+9);g.scale(sc,sc);disc(0,8+bob,4,'#0a241f');R(-6,11+bob,12,9,'#0a241f');R(-9,13+bob,3,8,'#0a241f');R(6,13+bob,3,8,'#0a241f');g.restore();
+ for(let k=0;k<5;k++){const by=(t/2+k*13)%Math.max(1,h-19);R(ix+4+(k*11)%(iw-8),FLOOR-10-by,1,1,'#9cf0d0')}
+ R(ix+3,y+10,2,h-19,'rgba(210,255,245,.45)');R(ix+iw-6,y+10,1,h-19,'rgba(210,255,245,.25)');R(ix-1,y+8,1,h-15,'#8898a8');R(ix+iw,y+8,1,h-15,'#465666');
+ // the damage so far
+ for(let k=0;k<n;k++){const cx2=ix+9+(k*19+i*7)%(iw-18),cy=y+11+(k*7)%6;crack(cx2,cy,Math.min(h-22,10+k*7),'#d0fff0');crack(cx2+3,cy+4,6+k*3,'#d0fff0');
+  if(k>1){const d=(t*2+k*9)%16;R(cx2,FLOOR-12+(d>>2),2,3,'#30e0a0');R(cx2-4,FLOOR-1,10,2,'#1f7a62')}}
+ R(x,y,w,9,'#687888');R(x,y,w,2,'#c0d0d8');for(let k=4;k<w-4;k+=10)R(x+k,y+4,4,3,'#202830');base()}
+function batterTank(i){if(tankGone(i))return;tankHits[i]++;const x=plats.filter(q=>q[0]>=END-W).sort((a,b)=>a[0]-b[0])[i];if(!x)return;
+ const mx=x[0]+x[2]/2,my=(x[1]+FLOOR)/2,green=['#30e0a0','#1f7a62','#c8fff0','#3a9c84'];beep(1400,.1,500,'square');splat(mx,my,tankHits[i]*4,green);
+ if(tankGone(i)){flash=4;splat(mx,my,40,green);boom(mx-16,my);boom(mx+16,my);beep(900,.5,90,'sawtooth');SURF=[];layout()}}
 // ---- stage 4 opens on the ladder down from the parking level. frames count up; 0 when there is no scene ----
 let sw=0,waded=false;const DOWN=70,WADE={end:380};
 // the first tremor shakes the sewer; the lights hold until the cave-in. blk is the frame the tremor hit
@@ -566,7 +627,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;roofX=null;lodged=[];crashN=-1;panelN=0;vigilN=-1;SURF=[];felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;burst7=[];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;chute=0;tankHits=[0,0];lodged=[];crashN=-1;panelN=0;vigilN=-1;SURF=[];felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;burst7=[];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -905,7 +966,7 @@ const atHeart=s=>(city()||road()||(duct()||lab())&&eyesOpen())&&!!boss&&s.vx*(bo
 // the one thing made to end it. healAt is the frame he started healing
 let healAt=null;
 // walk over to the left ledge, leap up onto it, then turn round to face what is left of him
-function finaleMove(){const n=boss.dying,tx=END-W+[86,56][cur],from=END-W+[140,160][cur],low_=FLOOR-33,top=158-33,leap=n-FIN.jump-cur*10;
+function finaleMove(){const n=boss.dying,tx=END-W+[86,56][cur],from=END-W+[140,160][cur],low_=FLOOR-33,top=(tankGone(0)?FLOOR-8:146)-33,leap=n-FIN.jump-cur*10;
  p.gen=++gen;S[cur].pos=null;p.prone=false;p.vx=0;p.vy=0; // the host moves both, so the guest must take it
  if(n<FIN.jump){const d=from-p.x;p.dir=1;if(n>=FIN.walk&&Math.abs(d)>.5){p.dir=Math.sign(d);p.x+=p.dir*Math.min(Math.abs(d),Math.max(1.5,Math.abs(d)/(FIN.jump-n)));p.vx=p.dir*1.4}else if(n>=FIN.walk)p.dir=-1;p.y=Math.min(low_,p.y+4);p.on=p.y>=low_;return}
  const u=Math.max(0,Math.min(1,leap/30));p.dir=leap<46?-1:1;p.x=from+(tx-from)*u;
@@ -1039,7 +1100,7 @@ function fire(){
 function move(press){
  if(ride())return rideMove(press);
  const d=K.r-K.l;if(d)p.dir=d;p.prone=p.on&&!!K.d&&!d&&!low();p.vx+=(d*1.6-p.vx)*(p.on?.4:.3);if(Math.abs(p.vx)<.1)p.vx=0;
- let nx=Math.max(cam,Math.min(END-21,S.length>1||armsOut()?cam+W-18:END,climb?CAVE+W-46:END,station()&&!sunk?SPLIT-18:END,gateShut()?DX()-10:END,p.x+p.vx));
+ let nx=Math.max(cam,Math.min(END-21,S.length>1||armsOut()?cam+W-18:END,climb?CAVE+W-46:END,station()&&!sunk?SPLIT-18:END,gateShut()?DX()-10:END,lab()&&chute===0&&cam<=LIPC()?LIP()-30:END,p.x+p.vx));
  for(const [x,w,h] of standing())if(p.y+33>FLOOR-h+.5&&nx+15>x&&nx+3<x+w)nx=p.x+9<x+w/2?x-15:x+w-3;
  const pit=p.y+33>FLOOR+.5&&holeAt(p.x+9);if(pit)nx=Math.max(pit[0]-8,Math.min(pit[0]+pit[1]-10,nx));
  p.x=nx;
@@ -1361,12 +1422,14 @@ function lord(b){let q=nearest(b.x+24);if(!q){if(!b.w)return;q={x:b.x+15,y:FLOOR
   b.x=mid;b.y=floor;body();return}
  if(!b.w){b.y=floor;b.vx=q.x+9<b.x+24?-1:1;if(b.cool>0){b.cool--;body();return}}
  b.w++;const w=b.w,on=plats.filter(([x,y,wd])=>x+wd/2>cam&&x+wd/2<cam+W).sort((m,n)=>m[0]-n[0]);
- const spot=i=>{const l=i<2&&on.length?on[i?on.length-1:0]:null;return l?[l[0]+l[2]/2-24,l[1]-96]:[mid,floor]};
+ const spot=i=>{const l=i<2&&on.length?on[i?on.length-1:0]:null;if(l&&tankGone(tankOf(l[0])))return [l[0]+l[2]/2-24,floor];return l?[l[0]+l[2]/2-24,l[1]-96]:[mid,floor]};
  for(let i=0;i<3;i++){const k=w-CYC.up[i];
   if(k===-22)beep(70,.5,35,'sawtooth');
   if(k===0){b.sx=b.x;b.sy=b.y;[b.tx,b.ty]=spot(i);b.vx=b.tx<b.x?-1:1;beep(200,.4,500,'sawtooth')}
   if(k>0&&k<=CYC.hop){const u=k/CYC.hop;b.x=b.sx+(b.tx-b.sx)*u;b.y=b.sy+(b.ty-b.sy)*u-Math.sin(u*Math.PI)*44}
-  if(k===CYC.hop){flash=i<2?2:4;beep(50,.7,25,'sawtooth');for(let n=0;n<4;n++)boom(b.x+n*16,b.y+92)}}
+  if(k===CYC.hop){flash=i<2?2:4;beep(50,.7,25,'sawtooth');for(let n=0;n<4;n++)boom(b.x+n*16,b.y+92);if(i<2&&b.ty<floor)batterTank(tankOf(b.tx+24))}}
+ // the tank he is standing on has just burst
+ if(b.y<floor&&tankGone(tankOf(b.x+24))&&!CYC.up.some(u=>w>u&&w<=u+CYC.hop))b.y=Math.min(floor,b.y+5);
  if(w>=CYC.L){b.vx=1;b.x=mid;b.y=floor}
  if(w===CYC.L){b.ax=aimArm(0);beep(110,.4,60,'sawtooth')}
  if(w===CYC.R){b.mt=aimArm(1);beep(110,.4,60,'sawtooth')}
@@ -1529,29 +1592,7 @@ const AGAIN={len:270,hold:120},LAST={len:330,hold:180},BOOM=475;
 // the last of him, counted in boss.dying: bleeding out, pistols, the blast, the drop, the alarm, the run
 const FIN={walk:40,jump:160,say:230,say2:300,fire:380,drop:525,alarm:615,run:755,go:845,heart:132},finale=()=>lab()&&!!boss&&boss.on&&boss.hp<=0&&state==='play';
 // the hole he leaves in the lab's ceiling. it cracks, gives way, and stays broken with the rubble under it
-let roofX=null;
-function roofBreak(cm){const b=boss;if(!lab()||state==='title'||state==='intro')return;
- // a plated ceiling over the whole chamber, low enough to show under the letterbox
- const left=Math.round(END-W-12-cm),CEIL=82;if(left>W)return;
- R(left,48,W+24,CEIL-48,'#2a3440');R(left,CEIL-5,W+24,5,'#586878');R(left,CEIL-5,W+24,1,'#8898a8');R(left,CEIL,W+24,2,'#06080c');
- for(let i=0;i<9;i++){const px=left+i*40;R(px,48,2,CEIL-53,'#141a22');R(px+2,48,1,CEIL-53,'#465666');R(px+8,CEIL-11,2,2,'#8898a8');R(px+32,CEIL-11,2,2,'#8898a8')}
- if(!b||!b.on)return;if(b.intro)roofX=b.x+24;if(roofX===null)return;
- const x=Math.round(roofX-cm),n=b.intro?b.intro-LAST.hold:-999,GREY=['#57505c','#8c8490','#38303c'];
- if(n>150)return;
- if(n>90){const k=Math.min(1,(150-n)/60);
-  // the plates buckle down and split, with red light showing through the seams
-  poly([[x-46,CEIL-5],[x,CEIL-5+14*k],[x+46,CEIL-5]],'#586878');
-  for(let i=0;i<7;i++){const cx=x-42+i*14;if(Math.abs(i-3)<=k*4){crack(cx-6,66+(i*5)%8,8+16*k,'#000');if(k>.5&&(t+i*3)%8<4)R(cx-2,74+(i*3)%7,3,2,'#ff5030')}}
-  for(let i=0;i<10;i++)R(x-30+(i*23)%60,CEIL+(t*2+i*29)%(24+70*k),1+(i&1),2,GREY[i%3]);return}
- const rim=[[x-50,48],[x+50,48],[x+42,74],[x+30,70],[x+24,CEIL+10],[x+8,CEIL-4],[x-6,CEIL+14],[x-18,CEIL-6],[x-32,CEIL+6],[x-38,68],[x-52,76]];
- poly(rim.map(([u,v])=>[x+(u-x)*1.08,v+3]),'#98a8b8');poly(rim,'#030508');
- g.globalAlpha=.22+.12*Math.sin(t/11);poly([[x-30,48],[x+30,48],[x+18,70],[x-18,70]],'#ff3020');g.globalAlpha=1;
- // torn plate hanging from the edges, and a cable still spitting
- poly([[x-50,72],[x-38,70],[x-42,108],[x-54,102]],'#4a5866');R(x-50,73,2,28,'#98a8b8');poly([[x+32,70],[x+50,72],[x+56,98],[x+44,104]],'#384654');R(x+49,74,2,22,'#8898a8');
- R(x+14,74,2,34,'#181c24');if(t%23<5)for(let i=0;i<4;i++)R(x+11+(t*3+i*5)%9,108+(i*3)%7,2,2,i&1?'#ffe060':'#c8f4ff');
- // what came down with him
- for(let i=0;i<14;i++){const a=n===-999?999:90-n-i*2;if(a<0)continue;const y=Math.min(FLOOR-3-i%3,78+a*a*.11),w=4+(i*7)%7,dx=x-58+(i*53)%116;
-  R(dx,y,w,3+i%3,GREY[i%3]);R(dx,y,w,1,'#b8b0c0')}}
+
 function dropIn(b){const hold=lab()?LAST.hold:AGAIN.hold,n=--b.intro-hold,x=b.x+24;
  if(n<=0){b.y=FLOOR-96;if(!b.intro)b.cool=40;return}
  if(n>90){b.y=-300;if(n%14===0){splat(x+(n%28?16:-16),lab()?72:40,6,['#8c8490','#57505c','#c8b0a0','#38303c']);beep(70,.2,40,'square');flash=1}return}
@@ -1751,7 +1792,11 @@ function drawWarden(b,cm){if(station())return drawStrain(b,cm);
 // the two arms off his back. each hand rises over its mark, hangs there, and comes down on it
 function lordArms(b,cm,x,feet,fl){const w=b.w|0,mid=CYC.L-32;
  if(healAt!==null&&t<healAt){const u=1-(healAt-t)/HEAL.jump;g.globalAlpha=.2+.45*u;g.fillStyle='#000';g.beginPath();g.ellipse(Math.round(cam+160-cm),FLOOR+1,14+28*u,3+3*u,0,0,6.3);g.fill();g.globalAlpha=1}
- if(w>=CYC.up[2]&&w<=CYC.up[2]+CYC.hop){const u=(w-CYC.up[2])/CYC.hop;g.globalAlpha=.2+.45*u;g.fillStyle='#000';g.beginPath();g.ellipse(Math.round(cam+160-cm),FLOOR+1,14+28*u,3+3*u,0,0,6.3);g.fill();g.globalAlpha=1}
+ // where he is about to come down on the floor: the middle, or a spot whose tank is gone
+ for(let i=0;i<3;i++){const k=w-CYC.up[i];if(k<-22||k>CYC.hop||i<2&&!tankGone(i))continue;
+  const q=i<2?plats.filter(q=>q[0]>=END-W).sort((a,b)=>a[0]-b[0])[i]:null,tx=Math.round(q?q[0]+q[2]/2-cm:cam+160-cm),u=(k+22)/(CYC.hop+22);
+  g.globalAlpha=.2+.45*u;g.fillStyle='#000';g.beginPath();g.ellipse(tx,FLOOR+1,14+28*u,3+3*u,0,0,6.3);g.fill();
+  g.globalAlpha=(t&8)?.9:.45;R(tx-34,FLOOR+3,68,3,'#ff3020');R(tx-34,FLOOR-5,3,8,'#ff3020');R(tx+31,FLOOR-5,3,8,'#ff3020');g.globalAlpha=1}
  if(w<mid||w>CYC.rest+20)return;
  const out=Math.min(1,(w-mid)/28,(CYC.rest+20-w)/20),lerp=(a,c,u)=>a+(c-a)*u;
  for(const j of [0,1]){const at=[j?CYC.R:CYC.L,CYC.B].find(a=>w>=a&&w<a+SLAM.back),k=at===undefined?-1:w-at,
@@ -2165,6 +2210,9 @@ function step(){
  if(state==='title'){menuStep(press);return}
  if(state!=='play'){if(press&&t>50)reset();return}
  if(flash)flash--;
+ if(chute>0){chuteStep();prevA=K.a;return}
+ // nothing walks out over the hole
+ if(lab()&&chute===0&&cam<=LIPC()){if(cam>LIP()-W-40)spawn=Math.max(spawn,30);foes=foes.filter(f=>f.x<LIP()-8)}
  steal();
  if(ride())cam+=pace();
  if(bay()&&boss)hangarStep();
@@ -2200,7 +2248,8 @@ function step(){
  if(state!=='play')return;
  let lead=-1e9,tail=1e9;each(()=>{lead=Math.max(lead,p.x);tail=Math.min(tail,p.x)});
  penStep();
- if(lead>-1e9&&!ride()&&!opening()&&!penned()&&!(road()&&!riding&&boss&&boss.hp<=0))cam=Math.max(cam,Math.min(armsOut()?cam:duct()?cam+3:1e9,road()&&topside?cam+2:1e9,lead-125,S.length>1?tail-8:END,city()&&!climbed?CAVE:END,END-W,station()&&!sunk?SPLIT-W:1e9,grave()?[DIG,CATA_END,1e9][zone]:1e9));
+ if(lead>-1e9&&!ride()&&!opening()&&!penned()&&!(road()&&!riding&&boss&&boss.hp<=0))cam=Math.max(cam,Math.min(armsOut()?cam:duct()?cam+3:1e9,road()&&topside?cam+2:1e9,lead-125,S.length>1?tail-8:END,lab()&&chute===0&&cam<=LIPC()?LIPC():1e9,city()&&!climbed?CAVE:END,END-W,station()&&!sunk?SPLIT-W:1e9,grave()?[DIG,CATA_END,1e9][zone]:1e9));
+ if(lab()&&chute===0&&cam<=LIPC()&&lead>=LIP()-50){let up=true;each(()=>{if(p.dead)up=false},true);if(up){chute=1;return}}
  if(city()&&!climbed&&!climb&&cam>=CAVE)lastThrow();
  if(climb)climbStep();
  if(ride())rideStep();
@@ -3989,7 +4038,7 @@ function streetlight(x,n){const a=lean(n),sh=n&&n<30?(t&2)-1:0;
  const on=!n||(t>>2)&1&&n<56;R(-15,-LEN+1,9,5,on?'#fff0a0':'#585848');if(!n){g.globalAlpha=.1;R(-20,-LEN+6,19,LEN-6,'#ffe880');g.globalAlpha=1}
  g.restore();R(x-6,FLOOR-3,12,4,'#40404c');
  if(n&&n<30&&(t>>2)&1){R(x-22,FLOOR-LEN-22,10,12,'#ffe040');R(x-18,FLOOR-LEN-20,2,5,'#101018');R(x-18,FLOOR-LEN-13,2,2,'#101018')}}
-function quake(){const b=boss;if(lab()&&b&&b.on&&b.intro&&state==='play'){const n=b.intro-LAST.hold;if(n>90&&n<=150)return n>120?1.5:3;if(n>26&&n<=50)return 5}if(surfacing()&&state==='play'){const n=SURGE.all-b.rise;return n>=40&&n<SURGE.climb?2:n>=SURGE.land&&n<SURGE.land+24?5:0}if(lab()&&b&&b.on&&b.hp<=0&&(state==='play'||state==='exit')){const d=b.dying;return d>=FIN.alarm?4:d>=FIN.drop&&d<FIN.drop+45||d>=BOOM&&d<BOOM+30?5:d<FIN.fire?2:0}if(lab()&&state==='play'&&b&&b.on&&!b.intro){const w=b.w|0;if(healAt!==null&&t>=healAt&&t<healAt+16)return 5;if(w>=CYC.up[2]+CYC.hop&&w<CYC.up[2]+CYC.hop+14)return 4;if([CYC.L,CYC.R,CYC.B].some(a=>w>=a+SLAM.drop&&w<a+SLAM.drop+9))return 3}if(duct()&&state==='play'&&gateDown!==null&&t-gateDown<GATE.fall+14)return t-gateDown<GATE.fall?2:4;if(duct()&&state==='play'){for(let i=0;i<SPOTS.length;i++){if(felt[i]==null)continue;const n=t-felt[i];if(n<FEEL.crack)return 1;if(n<FEEL.crack+16)return 4}}if(rescuing()&&state==='play'){const n=b.res,since=at=>n-at;
+function quake(){const b=boss;if(lab()&&state==='play'&&chute>=CHUTE.land&&chute<CHUTE.land+10)return 4;if(lab()&&b&&b.on&&b.intro&&state==='play'){const n=b.intro-LAST.hold;if(n>90&&n<=150)return n>120?1.5:3;if(n>26&&n<=50)return 5}if(surfacing()&&state==='play'){const n=SURGE.all-b.rise;return n>=40&&n<SURGE.climb?2:n>=SURGE.land&&n<SURGE.land+24?5:0}if(lab()&&b&&b.on&&b.hp<=0&&(state==='play'||state==='exit')){const d=b.dying;return d>=FIN.alarm?4:d>=FIN.drop&&d<FIN.drop+45||d>=BOOM&&d<BOOM+30?5:d<FIN.fire?2:0}if(lab()&&state==='play'&&b&&b.on&&!b.intro){const w=b.w|0;if(healAt!==null&&t>=healAt&&t<healAt+16)return 5;if(w>=CYC.up[2]+CYC.hop&&w<CYC.up[2]+CYC.hop+14)return 4;if([CYC.L,CYC.R,CYC.B].some(a=>w>=a+SLAM.drop&&w<a+SLAM.drop+9))return 3}if(duct()&&state==='play'&&gateDown!==null&&t-gateDown<GATE.fall+14)return t-gateDown<GATE.fall?2:4;if(duct()&&state==='play'){for(let i=0;i<SPOTS.length;i++){if(felt[i]==null)continue;const n=t-felt[i];if(n<FEEL.crack)return 1;if(n<FEEL.crack+16)return 4}}if(rescuing()&&state==='play'){const n=b.res,since=at=>n-at;
  if(n<HELP.drop)return 1;if(n>=HELP.land&&n<HELP.land+34)return 7*(1-since(HELP.land)/34)+1;if(n>HELP.turn&&n<HELP.grown)return n%24<8?1:0;
  if(n>=HELP.roar&&n<HELP.roar+60)return 3;if(n>=HELP.slam[0])for(let i=HELP.slam.length-1;i>=0;i--)if(n>=HELP.slam[i])return since(HELP.slam[i])<18?4+i*.6:1.5;return 0}
  if(city()&&blk!==null&&t-blk<75&&state==='play')return 3;if(dropping()&&sag<LAND+20&&state==='play')return 3;if(wormDying()&&state==='play'){const n=b.dying;return n<60?3:n<DEATH.out?1.5:n>=DEATH.slam&&n<DEATH.slam+16?5:0}if(grave()&&b&&b.on&&state==='play'&&!b.dying&&b.hp>0&&(b.talk?b.w<45:b.arms&&b.arms.some(a=>a.hp>0&&a.n<60)))return 2.5;if(digging()&&trip<UNDER&&state==='play')return 3;if(hood()&&b&&b.on&&state==='play'&&(b.intro>SMASH.smash-16&&b.intro<=SMASH.smash||b.intro>SMASH.land-14&&b.intro<=SMASH.land))return 3;if(b&&b.on&&state==='play'){if((station()||road())&&(b.w>=140&&b.w<158||b.w>=261&&b.w<276))return 3;if(road()&&b.rise>30&&b.rise<95)return 4;if(city()&&b.mv===2)return 1;if(city()&&!b.mv&&b.w<40)return 1.5}if(grave()&&tremor&&state==='play'&&!(b&&b.on))return 3*Math.min(1,tremor/40);if(caving()&&state==='play')return climb.n>CINE-50?1+3*(CINE-climb.n)/50:climb.n%60<22?5:2.5;if(!grave()||!b||!b.on||b.gone||b.w===undefined||state!=='play')return 0;const w=b.w;
@@ -4318,7 +4367,7 @@ function deepBack(cm){
   R(0,FLOOR,n,40,'#343a34');R(0,FLOOR,n,3,'#7c8478');for(let x=0;x<n;x+=16){R(x,FLOOR+4,2,36,'#1c201c');R(x+4,FLOOR+10+(x%3)*8,8,1,'#586058')}});
  if(lab()){layer('l1',1,cm,labRoom);
   TANKS.forEach((tx,i)=>tankDraw(Math.round(tx-cm),i,tx<=cam+W-TANK_AT))}
- ruin(cm);roofBreak(cm);
+ ruin(cm);
  if(bay()&&boss&&boss.on&&boss.hp>0&&state!=='title'&&!(phase(boss).rest&&phase(boss).u>WAVE)){const beat=Math.sin(t/9);g.globalAlpha=.34+.14*beat;R(0,0,W,240,'#e00818');g.globalAlpha=1;
   // turning beacons along the roof
   for(const x of [52,160,268]){const a=Math.sin(t/14+x)*70;g.globalAlpha=.16;g.fillStyle='#ff4030';g.beginPath();g.moveTo(x,62);g.lineTo(x+a-26,FLOOR);g.lineTo(x+a+26,FLOOR);g.fill();g.globalAlpha=1;R(x-6,54,12,9,'#1c0c10');R(x-4,55,8,7,beat>0?'#ff5040':'#c01818')}}}
@@ -4914,7 +4963,7 @@ function pointAt(c,cm){const x=Math.round(c.x-cm+11);if(x<6||x>W-6)return;
  captions.push({x:tx,y:tip-33,w:g.measureText('SHOOT THE CRATE').width,h:14})}
 // cinema bars for the story moments: they slide in, and slide away when control comes back
 let letter=0;const LETTER=18;
-const cine=()=>state==='exit'||state==='clear'||state==='play'&&!!(cutscene()||caving()||(duct()||lab())&&boss&&boss.on&&boss.dying>0);
+const cine=()=>state==='exit'||state==='clear'||state==='play'&&!!(chute>0||cutscene()||caving()||(duct()||lab())&&boss&&boss.on&&boss.dying>0);
 // the power cut upstairs. cutAt is the frame it happened; every gun has a light under the barrel
 let cutAt=null;const ON_AT=44;
 // it stays out all the way down. only once the Warden is beaten does it lift a little, for the goodbye
@@ -4978,7 +5027,9 @@ function draw(){
  const cm=Math.round(cam||0);
  // follow the player up when they climb
  const me=role==='guest'&&S[1]?S[1].p:p;
- if(state!=='pause')vy+=(Math.max(0,Math.min(48,(state==='title'||!me?200:me.y+lift())-60))-vy)*.15;
+ // the chamber is seen from lower down, which leaves him room overhead
+ if(lab()&&state!=='title'&&(chute>0||inPit()))vy=chute>0&&chute<CHUTE.swap?48:24;
+ else if(state!=='pause')vy+=(Math.max(0,Math.min(48,(state==='title'||!me?200:me.y+lift())-60))-vy)*.15;
   g.setTransform(2,0,0,2,0,0);g.translate(0,-Math.round(vy));
  layout();
  const amp=quake();let sx=Math.round(Math.sin(t*2.7)*amp),sy=Math.round(Math.cos(t*3.9)*amp);
@@ -4988,7 +5039,7 @@ function draw(){
   g.imageSmoothingEnabled=false;
  const near=closeUp(cm);if(near){g.translate(0,FLOOR+(near.z-1)*24);g.scale(near.z,near.z);g.translate(-near.left,-FLOOR)}
  const scene=theme()+(ride()?10:0);if(scene!==painted){for(const k in LAY){LAY[k].width=0;delete LAY[k]}painted=scene}
- const dip=plunge();g.translate(0,-dip);
+ const dip=plunge();g.translate(0,-dip);const off=chuteOff();g.translate(0,off);
  if(under())deepBack(cm);else if(ride())rideBack(cm);else if(station())stationBack(cm);else if(city()||road())cityBack(cm);else if(grave())yardBack(cm);else hoodBack(cm);
  if(ride()&&boss&&boss.dying&&state!=='title')hangar(170-(travel(WR.hit)-travel(boss.dying))/1.15);
  const up2=lift();g.translate(0,up2);
@@ -5026,7 +5077,9 @@ function draw(){
   for(const [hx,w,,left] of cracks){const x=Math.round(hx-cm),k=Math.max(0,Math.min(1,1-left/WARN));if(x+w<0||x>W)continue;
    for(let i=0;i<w;i+=3){if(Math.abs(i-w/2)>w/2*(.3+.7*k))continue;R(x+i,FLOOR-2+(i*7%5),3,2,'#14080c');if(!(i%9))R(x+i,FLOOR+(i*7%5),2,3+k*(4+i%7),'#14080c')}
    if((t>>2)&1)for(let i=4;i<w;i+=11)R(x+i,FLOOR-6-(t+i)%6,2,2,'#a89084')}
-  if(under())for(const [px,y,w] of plats)catwalk(px-cm,y,w);
+  if(inPit())labRig(cm);
+  if(lab()&&!inPit())chuteMouth(cm);
+  if(under())for(const [px,y,w] of plats){if(lab()&&px>=END-W){if(inPit())tank(px-cm,y,w)}else catwalk(px-cm,y,w)}
   if(hood()){if(boss.on&&boss.intro>SMASH.smash){const k=t&3;art('mutantw'+k,152,168,s=>paintMutant(s,0,k),false,false)} // one walk frame per tick, ahead of need
     if(boss.on&&boss.intro>SMASH.smash)blit('mutant'+((t>>3)&1),152,168,s=>paintMutant(s,(t>>3)&1),boss.x-cm+30+(boss.intro%30>22?(t&2)-1:0),boss.y+97,false,false);gate(cm)}if(grave()){precinct(cm);if(zone===2)bunker(cm)}if(station())cell(cm);if(bay())hatch(cm);
   if(ride()){for(const r of rigs)if(r.x-cm>-70&&r.x-cm<W+4)leapWreck(r.x-cm,r.gone);if(crashing()){drawDying(cm);drawLoose(cm)}drawWrecks(cm)}
@@ -5090,7 +5143,8 @@ function draw(){
    g.globalAlpha=.75;for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1]])blit(key,48,36,draw,x+ox,y+oy,v.vx<0,true);g.globalAlpha=1;
    blit(key,48,36,draw,x,y,v.vx<0,false);g.restore()}
   each(()=>{
-  if(p.dead&&p.pit)pitFall(p.x-cm,p.dead,cm);
+  if(chute>0){}
+  else if(p.dead&&p.pit)pitFall(p.x-cm,p.dead,cm);
   else if(p.dead){const x=p.x-cm,n=p.dead;
    if(n<60||(n>>2)&1){const h=!climb&&p.y>FLOOR-33&&holeAt(p.x+9);g.save();if(h&&h[2])pitClip(h,cm);fallen(x,n);g.restore()}
    if(n<30)for(let k=0;k<8;k++)R(x+9+Math.cos(k*.785)*n*1.6,p.y+17+Math.sin(k*.785)*n*1.6,3,3,k&1?'#fff':'#f03030')}
@@ -5135,6 +5189,7 @@ function draw(){
   for(const k of gore)R(k.x-cm,k.y-(k.y<FLOOR?0:1),k.y<FLOOR?k.s:k.s+2,k.y<FLOOR?k.s:2,k.c);
   for(const b of blasts){const r=4+b.n*1.6;g.globalAlpha=1-b.n/18;for(const [rr,col] of (b.goo?[[r*2.2,'#2c8c20'],[r*1.5,'#60d830'],[r*.6,'#e0ffa0']]:[[r,'#e06018'],[r*.65,'#ffe060'],[r*.3,'#fff']]))for(let y=-rr|0;y<=rr;y+=2){const w=Math.sqrt(Math.max(0,rr*rr-y*y));R(b.x-cm-w,b.y+y,w*2,2,col)}g.globalAlpha=1}
   ductWorld(cm);armsReach(cm);
+  g.translate(0,-off);if(chute>0&&state!=='title'){chuteShaft(off);each(()=>chuteHero(cm),true)}
   g.translate(0,dip);
   if(state!=='title')darkness(cm,up2);
   alarmLight(cm);
@@ -5153,7 +5208,7 @@ function draw(){
  if(digging()){const at=trip<UP?UNDER:TOP,a=1-Math.abs(trip-at)/30;if(a>0){g.globalAlpha=Math.min(1,a*1.2);R(0,0,W,300,'#000');g.globalAlpha=1}}
  whiteOut();
  // under the dialogue and captions, over everything else
- if(letter){R(0,30,W,letter,'#000');R(0,30+VH-letter,W,letter,'#000')}
+ if(letter){const lb=Math.max(0,letter-(lab()?Math.max(0,48-Math.round(vy)):0));R(0,30,W,letter,'#000');R(0,30+VH-lb,W,lb,'#000')}
  if(state==='title'){splashScreen();const note=netText();if(note){g.font='bold 11px monospace';const w=g.measureText(note).width+12;R((W-w)/2,119,w,16,'rgba(8,4,12,.85)');txt(note,130,11,'#f0c030')}
   if(role!=='guest'){if(t-codeAt<150&&t>=codeAt)txt(thirty?'SECRET CODE: 30 LIVES!':'30 LIVES OFF',Math.min(219,TY(choices().length-1)+27),12,(t>>3)&1?'#fff':'#f0c030');else if(thirty)txt('30 LIVES ON',Math.min(219,TY(choices().length-1)+27),10,'#f0c030')}
   choices().forEach((s,i)=>{const y=TY(i),on=tsel===i;R(80,y-15,160,22,on?'#d83c48':'#2b2840');txt((on?'▶ ':'')+s,y,12,'#fff')})}
@@ -5378,7 +5433,7 @@ const n0=v=>Math.round(v);
 function pack(){if(state==='title')return{g:mate,st:'title'};
  const all=S.map((q,i)=>{const live=[];use(i);live.push(n0(p.x),n0(p.y),+p.vx.toFixed(1),p.dir,+p.on,+p.prone,p.dead,+!!p.pit,p.inv,K.l|K.r<<1|K.u<<2|K.d<<3|K.b<<4,lives,+!!q.out,p.gen,p.gun,p.lvl,+p.rapid,p.kick|0);return live});use(0);
  const b=boss;fx=fx.slice(-18);
- const o={g:mate,st:state,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,cs:crushed,sc2:scars,rg:rigs.map(r=>[r.id,r.x,r.gone]),mt:mounted,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),br:burst7,fl:flash,sc:S.map(q=>q.score||0),p:all,
+ const o={g:mate,st:state,ch:chute,tk:tankHits,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,cs:crushed,sc2:scars,rg:rigs.map(r=>[r.id,r.x,r.gone]),mt:mounted,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),br:burst7,fl:flash,sc:S.map(q=>q.score||0),p:all,
   f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.win==='s'?10:f.win==='b'?11:f.nade?9:f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.rider?13:f.leap?14:f.shield>0?16:f.swat?(f.hp>2?5:6):f.lard?17:f.tough?7:f.suit?12:f.op!==undefined?15:f.cop?18:0,idOf(f),f.shield?f.shield:f.op|0]),hz:haz,
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
@@ -5390,10 +5445,11 @@ function unpack(o){if(o.st==='title'){state='title';return}
  while(S.length<o.p.length)S.push({keys:{l:0,r:0,u:0,d:0,a:0,b:0},prevA:0,p:{...newP(0),gen:-1},lives:3});S.length=o.p.length;
  if(S[0].keys===keys)S[0].keys={l:0,r:0,u:0,d:0,a:0,b:0};
  if(S[1])S[1].keys=keys;
- o.p.forEach((a,i)=>{use(i);if(!p)p=newP(0);const mine=i===1,keep=mine&&o.st==='play'&&p.gen===a[12]&&!a[6]&&!caving()&&!cutscene();
+ o.p.forEach((a,i)=>{use(i);if(!p)p=newP(0);const mine=i===1,keep=mine&&o.st==='play'&&p.gen===a[12]&&!a[6]&&!(o.ch>0)&&!caving()&&!cutscene();
   if(!keep)Object.assign(p,{x:a[0],y:a[1],vx:a[2],vy:0,dir:a[3],on:!!a[4],prone:!!a[5]});
   Object.assign(p,{dead:a[6],pit:!!a[7],inv:a[8],gen:a[12],gun:a[13],lvl:a[14],rapid:!!a[15]});if(!mine||o.b?.[18])p.kick=a[16];
   if(!mine){const m=a[9];Object.assign(K,{l:m&1,r:m>>1&1,u:m>>2&1,d:m>>3&1,b:m>>4&1})}lives=a[10];S[i].out=!!a[11]});use(0);
+ if(o.ch>=CHUTE.land&&chute>0&&chute<CHUTE.land)beep(70,.4,30,'square');chute=o.ch|0;if(String(o.tk)!==String(tankHits)){tankHits=[...o.tk||[0,0]];SURF=[]}
  state=o.st;[zone,trip]=o.zn||[0,0];[tremor,tremors]=o.tm||[0,0];SINK.length=0;SINK.push(...o.tm&&o.tm[2]||[]);cracks=o.tm&&o.tm[3]||[];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;topside=!!o.ts;if(crushed!==(o.cs|0)){crushed=o.cs|0;SURF=[]}scars=o.sc2||[];rigs=(o.rg||[]).map(([id,x,gone])=>({id,x,gone}));mounted=o.mt|0;riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
  foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,rider:a[8]===13,leap:a[8]===14,nade:a[8]===9,win:a[8]===10?'s':a[8]===11?'b':undefined,swat:a[8]===5||a[8]===6||a[8]===9||a[8]===16,shield:a[8]===16?a[10]:0,lard:a[8]===17,tough:a[8]===7,cop:a[8]===18,suit:a[8]===12,id:a[9],op:a[8]===15?a[10]:undefined,hp:a[8]===5||a[8]===16?6:2,spit:(city()||lab())&&a[7]>0}));
  birds=o.v.map(a=>({x:a[0],y:a[1],vx:a[2],age:a[3],id:a[4]}));drones=o.q.map(a=>({x:a[0],y:a[1],age:a[2],id:a[3]}));
