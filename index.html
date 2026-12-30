@@ -1754,7 +1754,7 @@ const PIVOT=16,pouncing=c=>c===2||c>=8&&c<=11;
 function turning(f,left){if(!f.turn)return false;f.turn--;const n=PIVOT-f.turn;if(n===9)f.crawl=left;f.charge=n>4&&n<=12?6:7;return true}
 // somewhere to catch its breath that is clear of everyone, so it never sits on top of a bike
 function clearSpot(rel){const xs=[];each(()=>{if(!p.dead)xs.push(p.x-cam+9)});if(!xs.length)return rel;
- const room=100,a=Math.min(...xs)-room,b=Math.max(...xs)+room,ok=[a,b].filter(v=>v>=24&&v<=W-24);
+ const room=90,a=Math.min(...xs)-room,b=Math.max(...xs)+room,ok=[a,b].filter(v=>v>=24&&v<=W-24);
  return ok.length?ok.sort((u,v)=>Math.abs(u-rel)-Math.abs(v-rel))[0]:a>W-b?Math.max(8,a):Math.min(W-8,b)}
 function hounding(f){const fast=HARD&&boss.hp<boss.max/2,was=f.rel;f.tick=(f.tick||0)+1;f.st=f.st|0;
  const [dir,leaps]=HARD?HOUND[(f.go|0)%4]:[f.side||1,(f.go|0)%3===2?1:0],next=d=>{f.st=0;f.tick=0;f.go=(f.go|0)+1;f.side=-d};let y=FLOOR-44;
@@ -1780,7 +1780,7 @@ function marker(f){if(f.charge!==4&&f.charge!==5||(t>>(HARD?2:3))&1)return;const
  g.font='bold 14px monospace';g.textAlign='center';g.fillStyle='#ffe060';g.fillText(f.charge===5?'LEAP!':'!',x+d*(f.charge===5?36:24),y+5)}
 // infected bikers run you down from behind: they close up, hang back a moment, raise the pipe and lunge.
 // every so often one springs off a burnt-out car at the roadside instead
-const dogHp=()=>HARD?110:S.filter(q=>!q.out).length>1?75:55;let rigs=[],rigAt=700,rigN=0,wrecks=[],bombGiven=false,homeGiven=false;
+const dogHp=()=>HARD?110:S.filter(q=>!q.out).length>1?48:28;let rigs=[],rigAt=700,rigN=0,wrecks=[],bombGiven=false,homeGiven=false;
 // one shot takes the can, the car goes with it, and so does anyone close by
 function blowRig(r){if(r.gone)return;r.gone=1;flash=4;for(const [dx,dy] of [[55,-12],[30,-18],[8,-10],[40,-44],[66,-30]])boom(r.x+dx,FLOOR+dy);beep(45,.9,22,'sawtooth');
  for(const f of foes)if(f.hp>0&&Math.abs(f.x+wide(f)/2-r.x-40)<85){if(f.hound){f.hp-=15;f.flash=12;splat(f.x+30,f.y+16,30);if(f.hp<=0)award(cur,worth(f))}else hitFoe(f,99,cur)}}
