@@ -3063,9 +3063,10 @@ function trailer(x,y,w,i,floor=FLOOR){const d=hits(i),H=floor-y,X=Math.round(x*2
  g.drawImage(trailerArt(i?1:0,d,w,H),X-4,y-8,w+40,H+12);
  if(d===2)blaze(X+w*.45,y+10,w*.4,2+i);else if(d===3)blaze(X+3,floor-14,w-6,2+i)}
 // he comes down on a roof. the third time, it gives way under him
-function batter(b){const i=b.to;crushed+=1<<i*2;bangs.push({x:b.x+24,n:8});beep(70,.6,30,'sawtooth');splat(b.x+24,b.y+96,14,['#d8d4c8','#8c8878','#c84838','#181418']);
+function batter(b){const i=b.to;crushed+=1<<i*2;beep(70,.6,30,'sawtooth');splat(b.x+24,b.y+96,14,['#d8d4c8','#8c8878','#c84838','#181418']);
  if(hits(i)<3){const [x,y,w]=plats[i];each(()=>{if(p.on&&Math.abs(p.y+33-y)<2&&p.x+15>x&&p.x+3<x+w){p.on=false;p.drop=y;p.vy=-2.5;p.safe=Math.max(p.safe,45)}});return}
- SURF=[];layout();flash=8;beep(55,1.1,25,'sawtooth');beep(110,.8,40,'square');const [x,y,w]=plats[i];for(let k=0;k<4;k++)boom(x+6+k*15,FLOOR-12);scars.push([x+w/2,0]);
+ // only the landing that brings the trailer down sends a blast through it to the road below
+ bangs.push({x:b.x+24,n:8});SURF=[];layout();flash=8;beep(55,1.1,25,'sawtooth');beep(110,.8,40,'square');const [x,y,w]=plats[i];for(let k=0;k<4;k++)boom(x+6+k*15,FLOOR-12);scars.push([x+w/2,0]);
  b.perch=-1;b.sx=b.x;b.sy=b.y;b.tx=b.x;b.ty=FLOOR-96;b.to=-1;b.w=201}
 function highway(cm,d){
  
