@@ -159,12 +159,139 @@ const AFTER={start:50,talk:190,beat:125,get end(){return this.talk+this.beat*(S.
 const epilogue=()=>station()&&!!boss&&boss.on&&boss.dying>AFTER.start;
 const ROAD=[[],[],[]];
 // hangar 6: supply crates, torn floor and catwalks
-const BAY=[[[340,44,20],[720,18,18],[1020,32,20],[1480,44,20],[1900,18,18],[2420,44,20],[2860,32,20]],
- [[560,36,0],[1200,30,1],[1700,36,0],[2140,30,1],[2204,30,1],[2640,36,0]],
+const BAY=[[[340,44,20],[720,18,18],[1020,32,20],[1480,44,20],[2420,44,20],[2860,32,20]],
+ [[560,36,0],[1200,30,1],[2140,30,1],[2204,30,1],[2640,36,0]],
  [[260,160,64],[470,150,80],[820,160,64],[1100,155,96],[1220,118,56],[2100,150,120],[2560,160,64],[3000,150,64]]];
 // the hangar swarm: 20 seconds of rush, ten to breathe, then 30 seconds of the tough ones
 const WAVE=20*60,WAVE2=30*60,REST=10*60,HOLD=WAVE+REST+WAVE2;
 const phase=b=>{const e=b.max-b.hp,n=e>=WAVE+REST?1:0,u=e-n*(WAVE+REST);return{n,u,rest:!n&&u>=WAVE}};
+// ---- hangar 6, the middle: a plane gives way, and its wreck is the only way over the hole it makes ----
+let crashN=-1,panelN=0,panelBy=0,vigilN=-1,bayPics={};
+// the camera stops here for it. `free` is when they get the controls back, `vigil` the pause among the bodies
+const CRASH_AT=1760,CRASH={creak:60,fall:90,hit:108,free:270},VIGIL=200,GIVE=60;
+const PIT6=[1826,200,1],PANEL=[1928,1964],DECK6=[[1806,200],[1872,160],[PANEL[0],148],[PANEL[1],148],[2000,165],[2058,200]];
+const downed=()=>crashN>=CRASH.hit,hangarScene=()=>bay()&&(crashN>=0&&crashN<CRASH.free||vigilN>=0&&vigilN<VIGIL&&!(boss&&boss.on));
+function wreckY(x){if(!bay()||!downed())return null;if(panelN>=GIVE&&x>PANEL[0]&&x<PANEL[1])return null;
+ for(let i=1;i<DECK6.length;i++){const [a,ya]=DECK6[i-1],[b,yb]=DECK6[i];if(x>=a&&x<=b)return ya+(yb-ya)*(x-a)/(b-a)}return null}
+// two stacks of crates left by the camp. whatever loses its support drops
+const STACKS=[930,2300];
+const stacks=()=>STACKS.flatMap((x,n)=>[[0,0],[18,0],[36,0],[9,1],[27,1],[18,2]].map(([dx,row],i)=>({x:x+dx,y:FLOOR-row*16,k:'0',open:false,loot:i===3?(n?'M':'S'):null})));
+// the dead at the far end: [x, back row, on their front, faces left]. the ones in `WAKERS` do not stay dead
+const STILL=[[3052,1,0,1],[3118,0,1,0],[3186,1,1,1],[3236,0,0,0],[3288,1,0,1],[3322,0,1,1],[3352,1,1,0]];
+const WAKERS=[[3452,0,1,1],[3470,1,0,0],[3490,0,0,1],[3504,1,1,1],[3520,0,1,0],[3536,1,0,1],[3550,0,0,0],[3562,1,1,0],[3576,0,1,1],[3584,1,0,0]];
+const WAKE=60,APART=12,UPRIGHT=30;
+function hangarStep(){
+ let lead=-1e9,who=0;each(()=>{if(!p.dead&&p.x>lead){lead=p.x;who=cur}},true);
+ if(crashN<0&&!boss.on&&lead>=CRASH_AT+30&&cam<CRASH_AT){crashN=0;foes=[];shots=shots.filter(s=>!s.bad)}
+ else if(crashN>=0&&crashN<999){const n=++crashN;
+  if(n<CRASH.free)cam=Math.max(cam,Math.min(CRASH_AT,cam+2));
+  if(n>=CRASH.creak-12&&n<CRASH.fall&&n%12===0){beep(60+n%24,.25,35,'square');jolt=3}
+  if(n===CRASH.fall){beep(300,.7,40,'sawtooth');jolt=5}
+  if(n===CRASH.hit){flash=8;jolt=14;beep(40,1.2,25,'sawtooth');beep(90,.8,30,'square');for(let i=0;i<8;i++)boom(CRASH_AT+80+(i%4)*55,FLOOR-10-(i>>2)*26);SURF=[];layout();
+   each(()=>{if(p.x+9>PIT6[0]-4){p.x=PIT6[0]-30-cur*22}},true)}}
+ if(downed()&&!panelN){each(()=>{if(!panelN&&!p.dead&&p.on&&p.x+9>PANEL[0]&&p.x+9<PANEL[1]){panelN=1;panelBy=cur;beep(1400,.2,400,'square')}},true)}
+ else if(panelN&&panelN<999){const n=++panelN;if(n<GIVE&&n%12===0)beep(200+n*4,.08,90,'square');if(n===GIVE){beep(120,.6,30,'sawtooth');jolt=4}}
+ // crates fall onto whatever is left under them
+ for(const c of crates)if(!c.open&&c.y<FLOOR&&!crates.some(o=>!o.open&&o!==c&&Math.abs(o.x-c.x)<18&&o.y>c.y&&o.y-c.y<=16))c.y=Math.min(FLOOR,c.y+3);
+ if(vigilN<0&&!boss.on&&cam>=END-W){vigilN=0;foes=[];shots=[]}else if(vigilN>=0&&vigilN<VIGIL)vigilN++;
+ // the alarm wakes them, one after another
+ if(boss.on&&!boss.res){const e=boss.max-boss.hp;WAKERS.forEach(([x],i)=>{if(e===WAKE+i*APART+UPRIGHT){const v=(20+i%4)/29+.001;foes.push({x:x-9,y:FLOOR-33,big:false,crawl:false,tough:false,wait:40,hp:2,vx:-v,flash:4});beep(90,.2,50,'sawtooth')}})}}
+// ---- its pictures. the big ones are painted once and then only placed ----
+function still(key,x,y,w,h,paint){let c=bayPics[key];if(!c){c=bayPics[key]=document.createElement('canvas');c.width=w*2;c.height=h*2;const keep=g;g=c.getContext('2d');g.setTransform(2,0,0,2,-x*2,-y*2);paint();g=keep}return c}
+const place=(c,x,y)=>g.drawImage(c,x,y,c.width/2,c.height/2);
+function paneWin(x,y,n,gap){for(let i=0;i<n;i++){R(x+i*gap,y,6,5,'#0c0e14');R(x+i*gap,y,6,1,'#8c94a4')}}
+function hullPiece(x,y,w){R(x,y,w,24,'#4c525e');R(x,y,w,4,'#707888');R(x,y,w,1,'#c8ccd8');R(x,y+16,w,3,'#8c2830');paneWin(x+6,y+7,Math.floor(w/14),14);
+ for(const [e,d] of [[x,-1],[x+w,1]])poly([[e,y],[e+d*5,y+6],[e,y+10],[e+d*7,y+17],[e,y+24]],'#4c525e')}
+function paintPlane(){const F=FLOOR;g.save();g.translate(160,112);
+ R(-110,-13,220,26,'#4c525e');R(-110,-13,220,5,'#707888');disc(110,0,13,'#4c525e');R(94,-9,18,7,'#10141c');R(-110,3,220,3,'#8c2830');
+ poly([[-110,-13],[-96,-13],[-112,-44],[-124,-44]],'#4c525e');R(-124,-44,12,3,'#707888');
+ poly([[-20,6],[30,6],[-6,40],[-32,38]],'#3c424c');disc(-6,28,9,'#24201f');disc(-6,28,4,'#0c0a10');paneWin(-80,-6,9,18);
+ R(-60,13,3,F-125,'#585c68');R(70,13,3,F-125,'#585c68');g.restore()}
+function engineAt(x,y,a){g.save();g.translate(x,y);g.rotate(a);R(-20,-11,40,22,'#4c525e');R(-20,-11,40,4,'#707888');disc(20,0,11,'#24201f');disc(20,0,5,'#0c0a10');for(let i=0;i<6;i++)R(20+Math.cos(i)*7,Math.sin(i)*7,2,2,'#707888');poly([[-20,-11],[-28,-4],[-21,0],[-30,7],[-20,11]],'#4c525e');g.restore()}
+function paintWreck(){const F=FLOOR,x0=66,w=200,pts=[[x0,F-2]];
+ for(let i=0;i<=10;i++)pts.push([x0+w*i/10,F+28+((i*7)%5)*4+(i===0||i===10?-22:0)]);pts.push([x0+w,F-2]);poly(pts,'#030306');
+ for(const [e,d] of [[x0,1],[x0+w,-1]]){for(let j=0;j<34;j+=6)R(e-(d<0?6:0)+(j%5),F-2+j,6,5,j%12?'#8c9098':'#54585e');R(e-(d<0?5:0),F-3,5,3,'#a8acb4');for(let j=0;j<14;j++)R(e-d*j,F-1+Math.round(Math.sin(j*.6)*3),2,1,'#08080a')}
+ for(let i=0;i<5;i++)R(x0+20+i*36,F+6+(i*9)%18,1,10+i%3*5,'#8c5424');
+ engineAt(96,208,.5);engineAt(244,214,-.35);
+ poly([[128,182],[150,190],[140,214],[132,200]],'#3c424c');poly([[212,182],[226,182],[232,206],[216,196]],'#3c424c');
+ for(const [x,y,l] of [[124,182,22],[152,182,14],[214,182,26],[232,182,12]]){R(x,y,1,l,'#0c0a10');R(x+2,y,1,l*.6,'#8c2830')}
+ // the nose, stood on end in the hole behind them
+ g.save();g.translate(188,214);g.rotate(-1.15);R(0,-12,52,24,'#3c424c');R(0,-12,52,3,'#585e6c');disc(52,0,12,'#3c424c');R(40,-7,14,6,'#10141c');R(0,4,52,2,'#6c2430');g.restore();
+ const ramp=(a,ya,b,yb,th)=>{poly([[a,ya],[b,yb],[b,yb+th],[a,ya+th]],'#3c424c');poly([[a,ya],[b,yb],[b,yb+3],[a,ya+3]],'#a0a8b8');for(let k=.12;k<.95;k+=.16){const x=a+(b-a)*k,y=ya+(yb-ya)*k;R(x,y+5,2,2,'#c8c8d8');R(x-3,y+9,8,1,'#2c3038')}};
+ const slab=(a,ya,b,yb)=>{g.save();g.translate(a,ya);g.rotate(Math.atan2(yb-ya,b-a));const L=Math.hypot(b-a,yb-ya);hullPiece(0,0,L);R(L*.3,4,1,9,'#14141c');R(L*.3+1,12,5,1,'#14141c');R(L*.68,13,1,11,'#14141c');g.restore()};
+ const D=DECK6.map(([x,y])=>[x-CRASH_AT,y]);
+ ramp(...D[0],...D[1],9);slab(...D[1],...D[2]);slab(...D[3],...D[4]);ramp(...D[4],...D[5],12);
+ g.save();g.translate(270,184);g.rotate(.55);poly([[-6,0],[14,-42],[28,-42],[20,0]],'#4c525e');R(14,-42,14,3,'#707888');R(8,-24,14,3,'#8c2830');g.restore()}
+// what the plane took with it on the way down: the sheeting is torn open and the night shows through
+const TEARS=[[[50,108],[64,105],[70,98],[86,100],[104,94],[109,101],[132,97],[150,102],[171,93],[180,99],[204,96],[221,89],[229,97],[252,93],[270,99],[281,95],[292,108],[280,112],[288,124],[268,123],[262,138],[249,129],[231,134],[226,128],[198,137],[191,146],[180,134],[160,139],[141,131],[126,142],[118,132],[96,135],[92,124],[72,127],[74,117],[58,118]],
+ [[62,52],[76,56],[82,50],[86,62],[99,66],[91,72],[96,90],[84,82],[80,94],[73,78],[61,74],[68,66]],[[262,48],[272,55],[292,52],[284,62],[296,68],[280,70],[278,82],[271,72],[258,76],[264,64]]];
+function paintTears(){const F=FLOOR;
+ TEARS.forEach((pts,n)=>{const path=dy=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y+dy):g.moveTo(x,y+dy));g.closePath()};
+  g.save();path(0);g.clip();R(0,0,W,82,'#141c44');R(0,82,W,26,'#1c2858');R(0,108,W,F-108,'#263668');
+  for(let i=0;i<150;i++){const x=(i*47+n*13)%W,y=44+(i*31)%100;R(x,y,1,1,i%5?'#8c9cd0':'#fff');if(i%23===0){R(x-1,y,3,1,'#d8e0f8');R(x,y-1,1,3,'#d8e0f8')}}
+  g.globalAlpha=.18;disc(244,111,15,'#c8d8f8');g.globalAlpha=1;disc(244,111,8,'#e8ecf8');disc(241,109,2,'#b8c0d8');disc(247,114,1.5,'#b8c0d8');g.restore();
+  g.lineWidth=2;g.strokeStyle='#0c0e14';path(0);g.stroke();g.lineWidth=.8;g.strokeStyle='#8c98b8';path(1);g.stroke();
+  for(const i of n?[4]:[4,13,24,31]){const [x,y]=pts[i%pts.length];poly([[x-3,y],[x+4,y+1],[x+1,y+10]],'#3c424c');R(x+1,y+9,1,8+i%20,'#0c0a10')}});
+ g.globalAlpha=.06;for(const [x,y,w] of [[66,126,44],[204,130,52],[132,136,36]])poly([[x,y],[x+w,y],[x+w+36,F],[x-4,F]],'#c8d8f8');g.globalAlpha=1}
+// the loose slab: one more piece of fuselage, only a bit more cracked. it goes in three
+function paintPanel(cm){const n=Math.max(0,panelN-GIVE),X=PANEL[0]-cm,Y=148,w=PANEL[1]-PANEL[0];if(n>60||panelN>=999)return;
+ const skin=()=>{R(0,0,w,16,'#4c525e');R(0,0,w,3,'#707888');R(0,0,w,1,'#c8ccd8');R(0,10,w,3,'#8c2830');paneWin(4,4,3,12);poly([[0,0],[-5,4],[0,8],[-4,12],[0,16]],'#4c525e');poly([[w,0],[w+4,5],[w,9],[w+5,13],[w,16]],'#4c525e');
+  g.strokeStyle='#14141c';g.lineWidth=1;for(const pts of [[[11,0],[14,5],[10,9],[13,16]],[[w-12,0],[w-14,6],[w-10,10],[w-13,16]]]){g.beginPath();pts.forEach(([a,b],k)=>k?g.lineTo(a,b):g.moveTo(a,b));g.stroke()}};
+ if(!n){const shake=panelN?(panelN%4<2?.025:-.012)*Math.min(1,panelN/20):0;g.save();g.translate(X+w/2,Y);g.rotate(shake);g.translate(-w/2,0);skin();g.restore();return}
+ const a=Math.round(w/3);[[0,a,-1.1,-.09,0],[a,w-a,.15,.05,3],[w-a,w,1,.12,1]].forEach(([l,r,vx,spin,lag])=>{const m=Math.max(0,n-lag),mid=(l+r)/2;g.save();g.translate(X+mid+vx*m,Y+8+m*m*.16);g.rotate(spin*m);g.translate(-mid,-8);g.beginPath();g.rect(l-(l?0:6),-4,r-l+(l?0:6)+(r===w?8:0),24);g.clip();skin();g.restore()});
+ for(let k=0;k<14;k++){const b=k*1.9;R(X+w/2+Math.cos(b)*n*1.1,Y+6-Math.abs(Math.sin(b))*n*1.3+n*n*.13,2+k%3,2,k%4?'#8c94a4':'#8c2830')}}
+// a person on the floor, painted like everyone else: on their back, on their front, or pushing themselves up
+function paintCorpse(S,C,kind){S.oy=29;const sk=mix(C.skin,'#c0b8b0',.45),pants=C.pants,shirt=C.shirt,far=mix(pants,'#181028',.35);
+ if(kind===2){S.cap(30,48,5,20,62,4,far);S.cap(20,62,4,10,62,3,far);S.cap(32,48,6,28,63,4.5,pants);S.cap(28,63,4.5,14,64,3.5,pants);S.ell(12,64,4,3,'#241c20');
+  S.cap(56,44,3,60,62,2.4,mix(shirt,'#181028',.3));S.cap(32,46,8,54,40,10,shirt);S.cap(52,44,3.5,54,62,2.6,shirt);S.ell(55,65,3,2.5,sk);S.ell(66,40,7,7,sk);S.cap(62,34,3,70,35,2,C.hair);S.dot(69,40,'#ff3020',2,2);return}
+ const back=kind===0,y=back?32:33;
+ S.cap(34,y,5,21,back?y-8:y+1,4,far);S.cap(21,back?y-8:y+1,4,9,y+1,3,far);S.cap(35,y+1,5.5,20,y+2,4.5,pants);S.cap(20,y+2,4.5,6,y+2,3.5,pants);S.ell(4,back?y:y+2,3,back?4:2.6,'#241c20');S.cap(34,y,7,55,y-1,9,shirt);
+ if(back){S.cap(52,y-5,3,62,y-13,2.4,shirt);S.cap(62,y-13,2.4,70,y-9,2,sk);S.ell(68,y-1,7,7,sk);S.cap(70,y-7,2.6,75,y,2.2,C.hair);S.line(66,y-3,69,y-3,'#2c1c20',1);S.line(70,y+2,72,y+1,'#4c1418',1);S.cap(48,y+1,3,40,y+4,2.2,sk)}
+ else{S.cap(52,y,3.2,66,y+3,2.6,shirt);S.cap(66,y+3,2.4,78,y+3,2,sk);S.ell(79,y+3,3,2.2,sk);S.ell(64,y,7,6.5,C.hair);S.ell(67,y+3,4,3,sk)}
+ S.dot(42,y-4,'#781420',9,6);S.dot(46,y+1,'#4c0c14',5,4)}
+const CADAVER=[0,1,3,2],corpseKey=(C,kind)=>'corpse'+C.kind+kind;
+function corpse(x,feet,i,kind,flip,dim){const C=FOLK[CADAVER[i%4]];if(dim)g.globalAlpha=.82;blit(corpseKey(C,kind),88,72,s=>paintCorpse(s,C,kind),x,feet+1,flip,false);g.globalAlpha=1}
+function pool(x,y,i){g.globalAlpha=.7;g.save();g.translate(x,y);g.scale(1,.2);disc(0,0,12+i%4*2,'#4c1018');g.restore();g.globalAlpha=1}
+function theDead(cm){const b=boss;if(b&&b.res>HELP.reset||state==='exit'||state==='clear')return;
+ STILL.forEach(([wx,row,kind,flip],i)=>{const x=wx-cm,y=FLOOR+(row?-6:2);if(x<-30||x>W+30)return;pool(x+(flip?-7:7),y,i);corpse(x,y,i+1,kind,!!flip,row)});
+ const e=b&&b.on?b.max-b.hp:-1;
+ WAKERS.forEach(([wx,row,kind,flip],i)=>{const x=wx-cm,y=FLOOR+(row?-6:2),k=e<0?0:(e-WAKE-i*APART)/UPRIGHT;if(x<-30||x>W+30||k>=1||b&&b.res)return;
+  if(k<.3){pool(x+(flip?-7:7),y,i);corpse(x+(k>0&&(t>>1&1)?1:0),y,i,kind,!!flip,row)}
+  else if(k<.65)corpse(x,y,i,2,true,row);
+  else{const C=FOLK[CADAVER[i%4]];g.save();g.translate(x,FLOOR);g.scale(1,.8+.2*(k-.65)/.35);blit('z'+C.kind+'0',64,80,s=>paintGhoul(s,C,0),0,0,true,false);g.restore()}})}
+// behind everything that moves: the tears, then the plane, standing or down
+function hangarWorld(cm){const x=CRASH_AT-cm,n=crashN,F=FLOOR;
+ if(x>-330&&x<W+40){
+  if(n>CRASH.fall+3){g.globalAlpha=Math.min(1,(n-CRASH.fall-3)/14);place(still('tears',0,40,320,160,paintTears),x,40);g.globalAlpha=1}
+  if(!downed()){const k=Math.max(0,(n-CRASH.fall)/(CRASH.hit-CRASH.fall)),c=Math.max(0,Math.min(1,(n-CRASH.creak+12)/(CRASH.fall-CRASH.creak+12)));
+   g.save();g.translate(x+160,112+(n>CRASH.creak-12&&n<CRASH.fall&&n%4<2?1:0)+k*k*80);g.rotate(c*.05+k*k*.3);place(still('plane',30,60,260,140,paintPlane),-130,-52);g.restore()}
+  else{place(still('wreck',40,100,260,150,paintWreck),x+40,100);
+   for(const [fx,fy] of [[84,220],[252,226]])for(let i=0;i<4;i++){const h=5+((t>>1)+i*3)%8;R(x+fx+i*3,fy-h,3,h,'#e06018');R(x+fx+i*3+1,fy-h*.6,1,h*.6,'#ffe060')}
+   for(const [sx,sy] of [[96,196],[244,200]])for(let i=0;i<5;i++){const k=((t*.6+i*13)%64)/64;g.globalAlpha=.3*(1-k);disc(x+sx+Math.sin(k*5+i)*4,sy-k*46,3+k*9,'#8c8c94')}g.globalAlpha=1;
+   for(const [sx,sy,l] of [[124,182,22],[214,182,26]])if((t>>2)%3===0)R(x+sx-1,sy+l,3,3,'#ffe060');
+   paintPanel(cm)}
+  const d=n-CRASH.hit;
+  if(n>CRASH.creak-12&&n<CRASH.fall)for(let i=0;i<14;i++)R(x+70+i*14+(i*37)%11,120+((n*3+i*29)%76),2,3,i%3?'#8c9098':'#c8a020');
+  if(d>=0&&d<43){for(let i=0;i<22;i++){const a=i*2.4+1,v=1.2+(i%5)*.5,px=x+166+Math.cos(a)*v*d*1.6+(i%7-3)*9,py=F-4-Math.abs(Math.sin(a))*v*d*1.8+d*d*.11;if(py<F+30)R(px,py,3+i%4,3+i%3,i%3?'#8c9098':'#c8a020')}
+   const k=d/43;g.globalAlpha=.5*(1-k);for(let i=0;i<9;i++)disc(x+166+(i-4)*26*(.5+k),F-4-(i%3)*6-k*18,8+k*16+i%3*3,'#8c8c94');g.globalAlpha=1}}
+ theDead(cm)}
+// the camp the survivors pitched, painted into the back wall
+function tent(x,w,h,c,cross){const F=FLOOR;poly([[x-2,F],[x+w*.5,F-h-2],[x+w+2,F]],'#14140c');poly([[x,F-1],[x+w*.5,F-h],[x+w,F-1]],c[0]);poly([[x+w*.5,F-h],[x+w,F-1],[x+w*.68,F-1]],c[1]);
+ poly([[x+w*.3,F-1],[x+w*.46,F-h*.62],[x+w*.62,F-1]],'#0c0c0a');poly([[x+w*.46,F-h*.62],[x+w*.62,F-1],[x+w*.72,F-6]],c[1]);R(x+w*.5-1,F-h-6,2,6,'#585c68');
+ for(const [a,b] of [[x-12,x+w*.2],[x+w+12,x+w*.8]]){g.strokeStyle='#6c6c64';g.lineWidth=.6;g.beginPath();g.moveTo(a,F);g.lineTo(b,F-h*.45);g.stroke();R(a-1,F-3,2,3,'#585c68')}
+ if(cross){R(x+w*.72,F-h*.45,9,9,'#98988c');R(x+w*.72+3,F-h*.45+1,3,7,'#841c24');R(x+w*.72+1,F-h*.45+3,7,3,'#841c24')}else{R(x+w*.14,F-14,7,2,c[1]);disc(x+w*.76,F-9,3,'#3c1014')}}
+function camp(n){const C=[['#40462e','#2c3022'],['#584c36','#3c3424'],['#2c3a4c','#202836']];
+ [[250,66,38,1],[870,70,42,0,1],[1000,56,32,2],[1738,62,34,1],[2056,56,30,0],[2240,74,42,1],[2360,66,36,0,1],[2980,70,40,0,1],[3100,56,32,1],[3190,76,44,0],[3300,60,34,2],[3420,70,40,1],[3520,66,36,0]].forEach(([x,w,h,c,cr])=>{if(x<n)tent(x,w,h,C[c],cr)})}
+// ---- what gets said ----
+function bayTalk(cm){if(!bay()||state!=='play')return;const two=S.length>1&&!S[0].out&&!S[1].out,a=S[0].out?1:0,z=two?1:a,
+  say=(i,l)=>says((cur===i?p:S[i].p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8'),n=crashN;
+ if(n>30&&n<85)say(a,['"DID YOU HEAR THAT?"']);
+ else if(n>CRASH.hit+8&&n<CRASH.hit+62)say(z,['"LOOK OUT!"']);
+ else if(n>CRASH.hit+75&&n<CRASH.free-5)say(a,['"NO WAY AROUND IT.',"LOOKS LIKE WE'RE",'CLIMBING."']);
+ else if(panelN>0&&panelN<GIVE+30&&!S[panelBy].out)say(panelBy,['"IT\'S GIVING WAY!"']);
+ if(vigilN>15&&vigilN<100&&!(boss&&boss.on))say(a,two?['"ARE THESE...','THE SURVIVORS?"']:['"ARE THESE...','THE SURVIVORS?"']);
+ else if(vigilN>110&&vigilN<VIGIL-5&&!(boss&&boss.on))say(z,['"WHAT DID THIS','TO THEM?"']);
+ else if(boss&&boss.on&&!boss.res){const e=boss.max-boss.hp;if(e>WAKE+20&&e<WAKE+130)say(a,['"THEY\'RE GETTING UP!"'])}}
 // the access route: acid channels and cargo
 const DUCT=[[[300,32,20],[880,18,28],[1300,44,20],[1760,18,28],[2300,32,20],[2760,18,18]],
  [[520,30,1],[1060,104,1],[1560,30,1],[2040,36,0],[2500,100,1]],
@@ -222,7 +349,7 @@ const farewell=()=>road()&&!riding&&boss&&boss.on&&boss.hp<=0,bikeAt=i=>PEN.cam+
 // how far each trailer roof has given: whole, dented, caved in, flattened
 const ROOF_SAG=[0,3,8,8];
 const standing=()=>road()&&!riding?[]:station()?blocks.filter(([x])=>!smashedBox(x)&&!crates.some(c=>c.k==='c'&&c.open&&c.x===x)):blocks.filter(([x])=>!smashedBox(x));
-function layout(){END=ride()?1e6:station()?SPLIT+1500:road()?520:city()?4140+STRETCH:bay()?3600:lab()?4760:duct()?3400:grave()?4800:3800;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;
+function layout(){END=ride()?1e6:station()?SPLIT+1500:road()?520:city()?4140+STRETCH:bay()?3600:lab()?4760:duct()?3400:grave()?4800:3800;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;if(bay()&&downed())holes=[...holes,PIT6];
  // a battered roof sits lower, so whoever is on it stands down in the dent
  if(set===HWAY)plats=set[2].map(([x,y,w],i)=>[x,y+ROOF_SAG[hits(i)],w]);
  SURF=[...plats.filter((e,i)=>!broken(i)),...standing().map(([x,w,h])=>[x,FLOOR-h,w]),...climb?[...LEDGES,TOP_FLOOR]:[]]}
@@ -437,7 +564,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;crashN=-1;panelN=0;vigilN=-1;SURF=[];felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -490,13 +617,13 @@ const briefing=()=>scan>0&&station();
 // the gun wakes up as the story goes: spread and rapid first, then flame, the super bomb, homing and laser
 const GUN_POOL=()=>stage>=8?'SMFH':stage>=7||stage>=6&&boss&&boss.on?'SMFH':stage>4||stage===4&&modAt!==null?'SMF':'SM';
 const pickGun=()=>stage>5&&Math.random()<NUKE?'X':GUN_POOL()[Math.random()*GUN_POOL().length|0];
-function stock(){crates=station()?[...CRATE_AT.map(([x,y,k])=>({x,y,k,open:false})),...EMPTY.map(x=>({x,y:FLOOR,k:'0',open:false})),{x:SPLIT+690,y:FLOOR,k:'',open:false},...CARS.map(x=>({x,y:FLOOR,k:'c',hp:3,open:false}))]:city()?TRASH.map(([x,k])=>({x,y:FLOOR,k,open:false})):[];scan=station()&&!briefed?1:0}
+function stock(){crates=bay()?stacks():station()?[...CRATE_AT.map(([x,y,k])=>({x,y,k,open:false})),...EMPTY.map(x=>({x,y:FLOOR,k:'0',open:false})),{x:SPLIT+690,y:FLOOR,k:'',open:false},...CARS.map(x=>({x,y:FLOOR,k:'c',hp:3,open:false}))]:city()?TRASH.map(([x,k])=>({x,y:FLOOR,k,open:false})):[];scan=station()&&!briefed?1:0}
 function crack_(c){if(c.open)return;
  if(c.k==='c'){if(--c.hp>0){beep(300,.08,120,'square');return}c.open=true;
   for(let i=0;i<4;i++)boom(c.x+4+i*12,c.y-14-(i&1)*14);beep(50,.8,25,'sawtooth');flash=4;
   for(const f of foes)if(f.hp>0&&Math.abs(f.x+9-c.x-22)<74)hitFoe(f,99,cur);return}
  c.open=true;
- if(c.k==='0'){splat(c.x+9,c.y-8,16,['#c09060','#8c6440','#54381c','#e0b880']);beep(110,.14,50,'square');stash(c.x+1,c.y-PICK-10);return}
+ if(c.k==='0'){splat(c.x+9,c.y-8,16,['#c09060','#8c6440','#54381c','#e0b880']);beep(110,.14,50,'square');if(c.loot){items.push({x:c.x+1,y:c.y-PICK-10,vy:-3.4,k:c.loot});beep(900,.2,1800,'triangle')}else stash(c.x+1,c.y-PICK-10);return}
  const k=c.k||pickGun();boom(c.x+12,c.y-12);
  items.push({x:c.x+4,y:c.y-PICK-6,vy:-3.4,k,x2:k!=='M'&&k!=='X'&&Math.random()<.25});beep(160,.18,50,'square');beep(900,.2,1800,'triangle')}
 function brief(){if(!scan)return;const n=++scan;
@@ -711,6 +838,7 @@ function respawn(){if(lives<1){S[cur].out=true;S[cur].was=true;if(S.every(q=>q.o
   const [x,y]=spots.sort((a,b)=>Math.abs(a[1]+l-190)-Math.abs(b[1]+l-190))[0]||[CAVE+30,FLOOR-l];p=newP(x+20);p.y=y-33;p.on=true;
   foes=foes.filter(f=>Math.abs(f.y+tall(f)-y)>2);return}
  if(ride()){p=newP(cam+60);p.y=FLOOR-33;p.on=true;return}
+ if(bay()&&downed()){let x=cam+30;if(x+9>PANEL[0]-6&&x+9<PANEL[1]+6&&panelN>=GIVE)x=PANEL[1]-3;const deck=wreckY(x+9);if(deck!==null){p=newP(x);p.y=deck-33;p.on=true;return}}
  let x=cam+30;while(holes.some(([hx,w])=>x+9>hx-6&&x+9<hx+w+6))x+=6;p=newP(x)}
 // a player who is out can take one of their partner's spare lives and come back. the partner's last one is safe
 const spare=n=>S.findIndex((o,i)=>i!==n&&!o.out&&(i===cur?lives:o.lives)>1);
@@ -865,10 +993,11 @@ function move(press){
  if(p.on)p.coy=6;else if(p.coy)p.coy--;
  if(p.buf&&p.coy){p.vy=-6.7;p.on=false;p.prone=false;p.buf=p.coy=0;p.jumping=true;beep(200,.12,500)}
  if(p.vy>=0)p.jumping=false;else if(p.jumping&&!K.a&&p.vy<-2.5){p.vy=-2.5;p.jumping=false}
- const feet=p.y+33;p.vy=Math.min(p.vy+(p.vy<0?.37:.42),6);p.y+=p.vy;p.on=false;
+ const feet=p.y+33,was=p.coy>=5;p.vy=Math.min(p.vy+(p.vy<0?.37:.42),6);p.y+=p.vy;p.on=false;
  if(p.vy>=0){const h=holeAt(p.x+9),base=h?(h[2]?999:FLOOR+20):FLOOR;if(p.y+33>=base){p.y=base-33;p.vy=0;p.on=true}
   for(const [x,y,w] of SURF)if(y!==p.drop&&p.x+15>x&&p.x+3<x+w&&feet<=y+.5&&p.y+33>=y){p.y=y-33;p.vy=0;p.on=true}
-  if(p.drop&&p.y+33>p.drop+1)p.drop=0}
+  if(p.drop&&p.y+33>p.drop+1)p.drop=0;
+  const deck=wreckY(p.x+9);if(deck!==null&&feet<=deck+5&&p.y+33>=deck-(was?3:0)){p.y=deck-33;p.vy=0;p.on=true}}
 }
 // every gas main down here is boiling. it takes two hits to set one off, then there is half a second to get clear
 const FUSE=70,PIPE_DONE=110;
@@ -1307,7 +1436,7 @@ function precinct(cm){const x=Math.round(END-166-cm),top=FLOOR-140;if(x>W)return
  const on=(t>>4)&1;for(const [i,c] of [[20,on?'#4880ff':'#203058'],[136,on?'#582030':'#ff4050']]){R(x+i,top-9,9,9,'#0c0a10');R(x+i+1,top-8,7,7,c)}
  R(x+46,FLOOR-3,72,3,'#8890a0')}
 // the wounded officer gets his last words out, then the strain takes him. CUT frames, counting down
-const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>surfacing()||(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||dropping()||waking()||breaking()||epilogue()||mourning()||digging()||wormDying()||briefing()||opening()||landing()||farewell()||breather()||crashing()||arriving()||rescuing()||gateTalking()||gateBlown();
+const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>surfacing()||hangarScene()||(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||dropping()||waking()||breaking()||epilogue()||mourning()||digging()||wormDying()||briefing()||opening()||landing()||farewell()||breather()||crashing()||arriving()||rescuing()||gateTalking()||gateBlown();
 // the road goes quiet on the ride, just long enough to think it is over. LULL frames, counting down
 const LULL=470,breather=()=>ride()&&!!boss&&boss.intro>0;
 // the gravekeeper does not blow apart. he was somebody. frames count up from the last shot
@@ -1935,6 +2064,7 @@ function step(){
  if(flash)flash--;
  steal();
  if(ride())cam+=pace();
+ if(bay()&&boss)hangarStep();
  each(()=>{
  if(p.dead){p.vy+=.3;p.y=p.pit?Math.min(FLOOR+4,p.y+.5):Math.min(FLOOR-33,p.y+p.vy);if(!p.pit&&p.dead<30)p.x=Math.max(cam,p.x-p.dir);if(++p.dead>(p.pit?110:90))respawn()}
  else if(digging()){prevA=K.a;haul()}
@@ -1945,7 +2075,8 @@ function step(){
  if(crashing()){crashMove();p.inv=0;p.safe=40}
  else if(finale()){finaleMove();p.inv=0;p.safe=40}
  else if(caving()||cutscene()){const k=K;K=NOKEYS;
-  if(mourning()){const n=boss.dying,d=boss.x-86-cur*26-p.x+(!pair()?0:cur?(n>MOURN.pick+390?-58:0):n>MOURN.pick-60?23:0); // each walks to their own carbine
+  if(hangarScene()){const d=(crashN>=0&&crashN<CRASH.free?CRASH_AT+30:cam+125)-cur*26-p.x;if(Math.abs(d)>2&&!(crashN>=CRASH.hit))K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1}
+  else if(mourning()){const n=boss.dying,d=boss.x-86-cur*26-p.x+(!pair()?0:cur?(n>MOURN.pick+390?-58:0):n>MOURN.pick-60?23:0); // each walks to their own carbine
   if(boss.dying>MOURN.walk&&boss.dying<MOURN.done&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1}
   else if(opening())K=curtainKeys();
   else if(breather()){const d=cam+200-cur*60-p.x;if(Math.abs(d)>3)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1;if(Math.abs(d)<=3)p.vx=0}
@@ -1971,7 +2102,7 @@ function step(){
  if(ride())rideStep();
  else if(city())ambush();
  else if(duct()&&!DUCT_WARDEN){let at=false;each(()=>{if(!gateShut()&&!p.dead&&p.on&&Math.abs(p.x+9-INSIDE())<14)at=true},true);if(at){state='exit';ph=0;shots=[];foes=[];beep(300,.5,60,'triangle');each(()=>p.inv=0,true);return}}
- else if(cam>=END-W&&!boss.on&&!digging())arrive();
+ else if(cam>=END-W&&!boss.on&&!digging()&&!(bay()&&vigilN<VIGIL))arrive();
  dig();
  if(grave()){if(boss.on)tremor=0;else rumble()}
  if(boss.on&&bay()&&!boss.dying)swarm(boss);
@@ -1990,9 +2121,9 @@ function step(){
  if(upstairs)while(wi<WINDOWS.length&&WINDOWS[wi][0]<cam)wi++;
  if(!over&&station()&&!sunk&&upstairs&&wi<WINDOWS.length&&cam+W+6>=WINDOWS[wi][0]){const [x,k]=WINDOWS[wi++];foes.push({x:x+4,y:WIN_Y+3,win:k,hp:3,wait:20,charge:0,vx:0,flash:0})}
  if(!over&&station()&&!sunk&&ni<NADE_AT.length&&cam+W+6>=NADE_AT[ni])foes.push({x:NADE_AT[ni++],y:FLOOR-33,nade:true,swat:true,wait:30,hp:4,vx:-.1,flash:0});
- if(!ride()&&!road()&&!dropping()&&!briefing()&&!opening()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&!arriving()&&!waking()&&!breaking()&&!(duct()&&!DUCT_WARDEN&&cam>=END-W-40)&&--spawn<=0){
+ if(!ride()&&!road()&&!dropping()&&!briefing()&&!opening()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&!arriving()&&!waking()&&!breaking()&&!(bay()&&(cam>1450&&cam<2070||cam>2700))&&!(duct()&&!DUCT_WARDEN&&cam>=END-W-40)&&--spawn<=0){
   // 1 and 2: walkers. 3: cops and dogs. 4 (sewers): spitters and spiders, busier the closer you get
-  const near=Math.min(1,cam/(END-W)),cap=bay()?3:duct()||lab()?6:city()?3:station()&&!sunk&&cam>3000?1:3;
+  const near=Math.min(1,cam/(END-W)),cap=bay()?2:duct()||lab()?6:city()?3:station()&&!sunk&&cam>3000?1:3;
   if(foes.filter(f=>f.ledge===undefined&&!f.gunner&&!f.win&&f.op===undefined).length<(duct()?alerted()?5:2:cap)){
    const r=Math.random(),big=under()&&!bay()&&!duct()&&!lab()&&r<.1&&!foes.some(f=>f.big),suit=city()&&r<.14&&foes.filter(f=>f.suit).length<2,spit=(suit||lab()&&r<.28)&&!big,crawl=(city()&&r>.86||duct()&&r>.78||lab()&&r>.68)&&!big,dog=(station()&&r<.22||bay()&&r>.82),swat=(station()&&r<.42||duct()&&alerted()&&r<.3)&&!dog&&!big&&cam>500&&foes.filter(f=>f.swat).length<2,behind=!big&&!spit&&!swat&&stage>1&&Math.random()<(under()?.1:.04)&&cam>(under()?60:200);
    const f={x:behind?cam-12:cam+W+4,y:0,crawl,big,spit,suit,dog,swat,wait:40,hp:big||swat?6:suit?4:crawl||dog?1:2,vx:(behind?1:-1)*(swat?.5:big?.45:dog?1.5:behind?1.6:crawl?1.2:.65+Math.random()*.3),flash:0};if(grave()&&Math.random()<.45)f.climber=true;while(under()&&!behind&&holeAt(f.x+wide(f)/2))f.x+=8;f.y=FLOOR-tall(f);if(duct()&&swat){f.shield=4;f.vx*=.9}foes.push(f)}
@@ -2242,6 +2373,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
  if(ride())for(let n=0;n<2;n++)add('bikeZ'+n,108,76,s=>paintBike(s,n,RUST),[false]);
  if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<2;n++)add('lunge'+n,270,124,s=>paintLunge(s,n),[true,false],[false,true]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(const [arm,v] of [['grab',3],['hold',2],['up',2]])for(const beat of [0,1])add('j40'+beat+'n'+v+arm,280,240,s=>paintJailer(s,4,{ph:0,beat,sway:-1,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
+ if(bay()){for(const i of [0,1,2,3])for(const k of [0,1,2])add(corpseKey(FOLK[i],k),88,72,s=>paintCorpse(s,FOLK[i],k),[true,false])}
  if(bay())for(const [n,m] of [[0,0],[1,0],[4,0],[4,1],[4,1.6],[4,2],[5,0]])for(const open of [true,false])add('abom'+n+(open?'o':'')+m+'s0',380,340,s=>paintAbom(s,n,open,m,0),[true,false]);
  if(duct()||lab()||road()||city()){if(lab())for(const n of [0,1,4,5,8])for(const open of [true,false])for(const v of n===5||n===8?[0]:[0,1,-1])add('abom'+n+(open?'o':'')+0+'s'+v,380,340,s=>paintAbom(s,n,open,0,v),[true,false]);const form=road()||city()?1:duct()?2:3;if(road()&&!city()){for(const [n,arm,v] of [[4,'grab',3],[4,'hold',2],[5,'up',2],[5,'grab',2],[5,'hold',1],[5,'up',1],[5,'grab',1],[5,'hold',0]])for(const beat of [0,1])add('j'+n+'0'+beat+'n'+v+arm,280,240,s=>paintJailer(s,n,{ph:0,beat,sway:n===4?-1:2,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
   for(let n=0;n<6&&!lab()&&form>1;n++)add('w'+form+n,280,240,s=>paintForm(s,form,n,true),[true]);
@@ -4014,6 +4146,7 @@ function derelict(n){const F=FLOOR,q=(i,k)=>rnd(i*7+3,k);
  for(let i=0,x=330;x<n;i++,x+=520){R(x-20,58,2,14,'#0c0a10');g.save();g.translate(x-20,72);g.rotate(i%2?.04:.19);R(0,0,108,20,'#8c7020');R(2,2,104,16,'#14181c');words(52,14,i%2?'HANGAR 6':'HANG R 6','#c89c28',12);g.restore()}
  // scrawled by people who gave up waiting
  for(let i=0,x=610;x<n;i++,x+=780)tag(x,104,["NOBODY CAME","WHERE IS THE BOAT","DON'T TRUST THEM","HELP US"][i%4],'#a81c24',10,i%2?.05:-.04);
+ camp(n);
  // suitcases, cots and blankets: they were here
  for(let i=0,x=70;x<n;i++,x+=92){const k=i%4,x0=x+q(i,34),c=['#5c3c30','#34506c','#6c5c38','#4c3454'][i%4];
   if(k===0){R(x0,F-13,18,13,'#0c0a10');R(x0+1,F-12,16,11,c);R(x0+6,F-16,6,3,'#0c0a10');R(x0+22,F-6,15,6,'#0c0a10');R(x0+23,F-5,13,4,'#6c5c38');R(x0+30,F-8,9,2,'#c8c0b0')}
@@ -4684,7 +4817,7 @@ function draw(){
   // the others show their damage the same way
   if(!city()&&!climbed)for(const [bx,w,h] of blocks){const n=dents[bx]|0,x=Math.round(bx-cm),y=FLOOR-h;if(!n||smashedBox(bx)||x+w<0||x>W)continue;fissures(x,y,w,h,n,t-dentAt[bx]<4)}
   if(road()&&!riding)spareBikes(cm,0,false);
-  for(const [hx,w,deep] of climbed?[]:holes){const x=hx-cm;if(x+w<-30||x>W+8)continue;const h=deep?40:20;if(city()){if(hx<CAVE)sludge(x,w);else manhole(x,w);continue}
+  for(const [hx,w,deep] of climbed?[]:holes){const x=hx-cm;if(x+w<-30||x>W+8||w>150&&bay())continue;const h=deep?40:20;if(city()){if(hx<CAVE)sludge(x,w);else manhole(x,w);continue}
    if(grave()){pit(x,w,hx,deep,hx>=CATA?FLAG:SOD);continue}
    if(station()){crater(x,w,deep);continue}
    if(bay()){pit(x,w,hx,deep,RUBBLE);continue}
@@ -4692,6 +4825,7 @@ function draw(){
    if((duct()||lab())&&w<60){pit(x,w,hx,deep,duct()?DECK:PLATE);continue}
    if(deep){R(x,FLOOR-3,w,h+3,'#000');lips(x,w,true)}
    else{R(x,FLOOR-3,w,h+3,'#5c3c24');R(x,FLOOR-3,w,6,'#241408');R(x,FLOOR+17,w,3,'#c8a070');lips(x,w,false)}}
+  if(bay())hangarWorld(cm);
   if(digging()&&trip>=FALL-30&&trip<UNDER){const k=Math.min(1,(trip-FALL+30)/40),w=(W+60)*k,x=W/2-w/2;R(x,FLOOR-3,w,170,'#000');g.save();g.beginPath();g.rect(x,FLOOR-3,w,170);g.clip();underGraves();g.restore();
    for(let i=0;i<w;i+=13){const y=FLOOR+((trip-FALL+30)*(2+i%3)+i*7)%70;R(x+i+2,y,5+i%4,5,'#5c4430')}turf(x,w)}
   if(grave()&&boss&&boss.marks)for(const m of boss.marks)if(m-cm>-40&&m-cm<W+40)mound(m-cm,30);
@@ -4707,7 +4841,7 @@ function draw(){
   if(city())LAMPS.forEach((x,i)=>{if(x-cm>-20&&x-cm<W+80)(x<CAVE?pipeTrap:streetlight)(x-cm,lamps[i]||0)});
   curtainDraw(cm);
   if(station()&&!sunk)WINDOWS.forEach(([x,k],i)=>{if(x-cm>-60&&x-cm<W+20){if(wrecked>>i&1)ruined(x-cm,k);else casement(x-cm,foes.find(f=>f.win&&f.x===x+4),k)}});
-  if(station()||city()&&!climbed||road()&&!riding)for(const c of crates)if(!c.open&&c.k!=='c'&&c.x-cm>-30&&c.x-cm<W+6)(c.road?armoury:city()?rubbish:c.k==='0'?woodbox:armoury)(c.x-cm,c.y);
+  if(bay()||station()||city()&&!climbed||road()&&!riding)for(const c of crates)if(!c.open&&c.k!=='c'&&c.x-cm>-30&&c.x-cm<W+6)(c.road?armoury:city()?rubbish:c.k==='0'?woodbox:armoury)(c.x-cm,c.y);
   for(const r of falls)drawFall(r,cm);
 
   for(const i of items){if(i.age>ITEM_WARN&&(i.age>>(i.age>ITEM_LIFE-60?2:3))&1)continue;g.save();g.beginPath();g.rect(0,-HIGH,W,FLOOR+37+HIGH);g.clip();if(i.x2)R(i.x-cm-2,i.y-2,PICK+4,PICK+4,(t>>3)&1?'#ffe060':'#fff');if(i.k==='C'){g.save();g.translate(i.x-cm+8.5,i.y+8.5);g.scale(1.2,1.2);carbine(-7,-7);g.restore()}else crate(i.x-cm,i.y,i.k,PICK);g.restore()}
@@ -4859,7 +4993,7 @@ function draw(){
  if(state==='play'&&station()&&cutscene()&&!briefing()){const n=boss.intro,x=OFFICER()-cam;if(n>TURN+10)says(x,78,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
  if(state==='play'&&station()&&!briefing()&&crates[0]&&!crates[0].open&&cm<160&&!line)pointAt(crates[0],cm);
- briefScene(cm);helpTalk(cm);stalkTalk(cm);breakerTalk(cm);gateTalk(cm);hangarTalk(cm);moduleTalk(cm);healTalk(cm);curtainTalk(cm);upgrades(cm);
+ briefScene(cm);helpTalk(cm);stalkTalk(cm);breakerTalk(cm);gateTalk(cm);hangarTalk(cm);bayTalk(cm);moduleTalk(cm);healTalk(cm);curtainTalk(cm);upgrades(cm);
  finaleShow(cm);selfDestruct();
   if(state==='play'&&bay()&&boss&&boss.on&&boss.hp>0&&!boss.res){const {n,u,rest}=phase(boss);
   if(rest)txt('CATCH YOUR BREATH',96,12,'#70e0a0');
@@ -5058,7 +5192,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0,b.mv|0,b.mt|0,b.pin|0]:0,gd:[fin,toss,dents,blown],l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n,b.goo|0]),dk:[power,opOut,felt,stung,fled,grabs,lockHits,gateAt,gateSeen,gateDown,gateClank,healAt],fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0,b.mv|0,b.mt|0,b.pin|0]:0,gd:[fin,toss,dents,blown],l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],h6:bay()?[crashN,panelN,panelBy,vigilN,crates.map(c=>c.y)]:0,ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n,b.goo|0]),dk:[power,opOut,felt,stung,fled,grabs,lockHits,gateAt,gateSeen,gateDown,gateClank,healAt],fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -5078,7 +5212,8 @@ function unpack(o){if(o.st==='title'){state='title';return}
  boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16],vx:o.b[17],res:o.b[18],ax:o.b[19],mv:o.b[20],mt:o.b[21],pin:o.b[22]}:boss;[fin,toss]=o.gd||[0,null];blown=o.gd?.[3]??null;if(JSON.stringify(dents)!==JSON.stringify(o.gd?.[2]||{})){dents={...o.gd?.[2]};SURF=[]}
  lamps=o.l||lamps;layout();op=o.op|0;
  [chips,chipBy]=o.ck||[0,0];first2=o.ck?.[2]??null;tomb=o.tb?{x:o.tb[0],n:o.tb[1],dir:o.tb[2],down:o.tb[3]}:null;falls=(o.fl2||[]).map(([id,x,y,r,hp,flash])=>({id,x,y,r,hp,flash,vy:0}));[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;sw=o.ld|0;power=o.dk?o.dk[0]:null;opOut=o.dk?o.dk[1]:[null,null,null];felt=o.dk&&o.dk[2]||[];stung=o.dk&&o.dk[3]||[];fled=o.dk&&o.dk[4]||[];grabs=o.dk&&o.dk[5]||[];if(o.dk){lockHits=o.dk[6]||0;gateAt=o.dk[7]??null;gateSeen=o.dk[8]??null;gateDown=o.dk[9]??null;gateClank=o.dk[10]||0;healAt=o.dk[11]??null}sniffAt=o.sn??null;modAt=o.md??null;blk=o.bk??null;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n,goo])=>({x,n,goo}));
- {const [n,m]=o.cr||[0,0];scan=n;if(road()&&!riding){if(!crates[0]?.road)crates=roadCrates();crates.forEach((c,i)=>c.open=!!(m>>i&1))}else if(!station()&&!city())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
+ {const [n,m]=o.cr||[0,0];scan=n;if(road()&&!riding){if(!crates[0]?.road)crates=roadCrates();crates.forEach((c,i)=>c.open=!!(m>>i&1))}else if(!station()&&!city()&&!bay())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
+ if(o.h6){const was=downed();[crashN,panelN,panelBy,vigilN]=o.h6;o.h6[4].forEach((y,i)=>{if(crates[i])crates[i].y=y});if(was!==downed()){SURF=[];layout()}}
  for(const e of o.fx)if(e[0]>lastFx){lastFx=e[0];if(e[1]===2)chime();else if(e[1]===7)ring();else if(e[1]===3)wrecks.push({x:e[2],y:e[3],at:t});else if(e[1]===4)thrown(e[2],e[3]);else if(e[1]===5)gooBurst(e[2],e[3]);else if(e[1]===6){if(e[4]!==1)spark(e[2],e[3],e[5],e[6])}else if(e[1])splat(e[2],e[3],e[4],e[5]===2?['#8c6c54','#57505c','#c8b0a0','#38303c']:e[5]?['#60d830','#2c8c20','#a0f060','#185810']:undefined);else boom(e[2],e[3])}}
 // between host updates, keep things moving the way they were going
 function applySnap(o){const gap=o.t-lastSnap,was=prevSnap,ok=was&&gap>0&&gap<20;unpack(o);use(0);
