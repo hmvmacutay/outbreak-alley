@@ -1470,8 +1470,8 @@ function swarm(b){if(b.res){rescue(b);return}
  if(u===0&&n){b.lull=0;flash=8;beep(880,.5,440,'square');beep(660,1.4,330,'sawtooth');beep(70,.9,200,'sawtooth')}
  // the first swarm is all numbers, each down in one shot. the second brings police among the civilians
  if(--b.w<=0&&foes.length<(n?17:18)){b.w=Math.round((n?20:10)+Math.random()*8);b.n=(b.n|0)+1;const back=b.n%8===0,big=false,crawl=b.n%7===0,
-   swat=!!n&&!crawl&&b.n%9===4&&foes.filter(f=>f.swat).length<3,cop=!!n&&!crawl&&!swat&&b.n%3===0;
-  const f={x:back?cam-12-Math.random()*24:cam+W+4+Math.random()*36,y:0,big,crawl,swat,cop,wait:40,hp:swat?6:cop?3:n?2:1,vx:(back?1:-1)*(swat?.55:crawl?1.3:back?1.05:.65+Math.random()*.45),flash:0};f.y=FLOOR-tall(f);foes.push(f)}}
+   guard=!!n&&!crawl&&b.n%11===5&&!foes.some(f=>f.shield>0),swat=guard||!!n&&!crawl&&b.n%9===4&&foes.filter(f=>f.swat).length<3,cop=!!n&&!crawl&&!swat&&b.n%3===0;
+  const f={x:back?cam-12-Math.random()*24:cam+W+4+Math.random()*36,y:0,big,crawl,swat,cop,wait:40,hp:swat?6:cop?3:n?2:1,vx:(back?1:-1)*(swat?.55:crawl?1.3:back?1.05:.65+Math.random()*.45),flash:0};f.y=FLOOR-tall(f);if(guard){f.shield=4;f.vx*=.9}foes.push(f)}}
 // the Warden comes back through the ceiling, or out of the biggest tank in the lab
 // frames of each entrance, and how many of them he stands there while you talk
 const AGAIN={len:270,hold:120},LAST={len:330,hold:180},BOOM=475;
@@ -2378,7 +2378,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
  if(ride())for(let n=0;n<2;n++)add('bikeZ'+n,108,76,s=>paintBike(s,n,RUST),[false]);
  if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<2;n++)add('lunge'+n,270,124,s=>paintLunge(s,n),[true,false],[false,true]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(const [arm,v] of [['grab',3],['hold',2],['up',2]])for(const beat of [0,1])add('j40'+beat+'n'+v+arm,280,240,s=>paintJailer(s,4,{ph:0,beat,sway:-1,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
- if(bay()){for(const n of [0,1,2,3]){add('swat'+n+'a',64,80,s=>paintSwat(s,n,true),[true,false]);add('swat'+n+'b',64,80,s=>paintSwat(s,n,false),[true,false])}}
+ if(bay()){for(const n of [0,1,2,3]){add('swat'+n+'a',64,80,s=>paintSwat(s,n,true),[true,false]);add('swat'+n+'b',64,80,s=>paintSwat(s,n,false),[true,false]);add('swat'+n+'af',64,80,s=>paintSwat(s,n,true,true),[true,false])}}
  if(bay()){for(const i of [0,1,2,3])for(const k of [0,1,2])add(corpseKey(FOLK[i],k),88,72,s=>paintCorpse(s,FOLK[i],k),[true,false])}
  if(bay())for(const [n,m] of [[0,0],[1,0],[4,0],[4,1],[4,1.6],[4,2],[5,0]])for(const open of [true,false])add('abom'+n+(open?'o':'')+m+'s0',380,340,s=>paintAbom(s,n,open,m,0),[true,false]);
  if(duct()||lab()||road()||city()){if(lab())for(const n of [0,1,4,5,8])for(const open of [true,false])for(const v of n===5||n===8?[0]:[0,1,-1])add('abom'+n+(open?'o':'')+0+'s'+v,380,340,s=>paintAbom(s,n,open,0,v),[true,false]);const form=road()||city()?1:duct()?2:3;if(road()&&!city()){for(const [n,arm,v] of [[4,'grab',3],[4,'hold',2],[5,'up',2],[5,'grab',2],[5,'hold',1],[5,'up',1],[5,'grab',1],[5,'hold',0]])for(const beat of [0,1])add('j'+n+'0'+beat+'n'+v+arm,280,240,s=>paintJailer(s,n,{ph:0,beat,sway:n===4?-1:2,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
@@ -5013,7 +5013,7 @@ function draw(){
  briefScene(cm);helpTalk(cm);stalkTalk(cm);breakerTalk(cm);gateTalk(cm);hangarTalk(cm);bayTalk(cm);moduleTalk(cm);healTalk(cm);curtainTalk(cm);upgrades(cm);
  finaleShow(cm);selfDestruct();
   if(state==='play'&&bay()&&boss&&boss.on&&boss.hp>0&&!boss.res){const {n,u,rest}=phase(boss);
-  if(!rest&&u<200){if(!n){txt('! ALERT !',84,24,(t>>3)&1?'#fff':'#f03838');txt('THE SURVIVORS HAVE TURNED',104,12,'#fff')}else txt('THE STRONGER ONES ARE COMING',96,13,'#fff')}}
+  if(!rest&&!n&&u<200){txt('! ALERT !',84,24,(t>>3)&1?'#fff':'#f03838');txt('THE SURVIVORS HAVE TURNED',104,12,'#fff')}}
  speak();screams(cm);
  if(state==='clear'){g.globalAlpha=Math.min(1,ph/45);R(0,0,W,300,'#000');g.globalAlpha=1}
  // the escape is one long cutscene: the scene rides up a little so the bars do not crop the boat
