@@ -182,6 +182,9 @@ LAMPS.forEach((x,i)=>LAMPS[i]=past(x));
 TOWN[0].push(...[2140,2620,3080,3520].map(x=>[x,44,20]));
 TOWN[1].push(...[2440,2850,2912,3300,3660].map(x=>[x,30,1]));
 for(const h of TOWN[1])h[1]=Math.min(h[1],40);TOWN[2].length=0;
+// sewer walkways: a low one over every hole (jump up from the floor), and higher ones reached from those
+TOWN[2].push(...[[520,112],[850,150],[1180,112],[1310,104],[1660,150],[2080,96],[2400,112],[2815,160],[3000,70],[3260,112],[3390,56],[3620,112]].map(([x,w])=>[x,150,w]),
+ ...[[610,80],[960,80],[1780,90],[2180,80],[3060,80],[3450,90]].map(([x,w])=>[x,106,w]));
 LAMPS.splice(4,0,2500,2990,3430);
 for(const x of [470,1200,1940,2990])LAMPS.splice(LAMPS.indexOf(x),1); // four gas mains down there is plenty
 // and one more for the Warden to run into. it holds until he is caught under it
