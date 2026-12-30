@@ -932,8 +932,12 @@ const SUPPLY=10*60;let supplyN=0;
 const laserDue=()=>lab()&&healAt!==null&&t-healAt>=HEAL.drop&&boss.on&&boss.hp>0&&!boss.dying&&!boss.gone;
 function supply(){if(!laserDue()||cutscene())return;
  if(++supplyN>=SUPPLY){supplyN=0;sendDrones(false)}}
-const HEAL={up:150,drop:240,max:900},healing=()=>lab()&&healAt!==null&&t-healAt<HEAL.drop;
-function healStep(){if(!lab()||state!=='play'||healAt===null||!boss.on||boss.hp<=0)return;const n=t-healAt,b=boss;
+// jump: frames he takes to break off and get to the middle before the alarm trips. healAt is when he lands
+const HEAL={jump:52,crouch:20,up:150,drop:240,max:900},healing=()=>lab()&&healAt!==null&&t-healAt<HEAL.drop;
+function healStep(){if(!lab()||state!=='play'||healAt===null||!boss.on||boss.hp<=0)return;const n=t-healAt,b=boss;if(n<0)return;
+ if(n===0){b.max=HEAL.max;flash=8;beep(50,.8,25,'sawtooth')}
+ // the alarm, from the moment he lands until the voice comes on
+ if(n<HEAL.up&&n%40===0){beep(880,.35,440,'square');beep(440,.35,880,'sawtooth')}
  if(n<=HEAL.up){b.hp=Math.min(b.max,BOSS_HP[7]/2+n*(b.max-BOSS_HP[7]/2)/HEAL.up);if(n%8===0){splat(b.x+4+Math.random()*44,b.y+10+Math.random()*70,9,['#60d830','#2c8c20','#a0f060','#185810']);beep(120+n*3,.14,300+n*4,'sawtooth')}}
  if(n===HEAL.up){flash=8;beep(880,.6,440,'square')}
  if(n>HEAL.up&&n<HEAL.drop&&n%24===0)beep(520,.35,880,'square');
@@ -941,6 +945,7 @@ function healStep(){if(!lab()||state!=='play'||healAt===null||!boss.on||boss.hp<
  if(n===HEAL.drop+50)sendDrones(true)}
 function sendDrones(back){const many=S.filter(o=>!o.out).length;for(let i=0;i<many;i++)drones.push({x:cam-24-i*60,y:80+i*16,base:80+i*16,age:0,back});beep(700,.12,1000,'square')}
 function healTalk(cm){if(!lab()||state!=='play'||healAt===null||!boss.on||boss.hp<=0)return;const n=t-healAt,x=(cur?S[0].p:p).x-cm+9,two=S.length>1;
+ if(n>=0&&n<HEAL.up){g.globalAlpha=.1+.14*Math.abs(Math.sin(t/13));R(0,0,W,330,'#e00808');g.globalAlpha=1}
  if(n>30&&n<HEAL.up-10)says(x,96,['"HE\'S HEALING?!','NOTHING STICKS!"'],'#3c6cd8');
  // the facility's voice, boxed and washed in red like its last announcement
  if(n>=HEAL.up&&n<HEAL.drop+50){g.globalAlpha=.38+.14*Math.sin(t/7);R(0,0,W,330,'#e00808');g.globalAlpha=1;
@@ -968,7 +973,7 @@ function gush(){const [x,y]=heartAt(boss),red=['#f03848','#d81828','#a00c1c','#6
  splat(x,y,46,red);splat(x-9,y+6,24,red);splat(x+10,y-4,24,red);splat(x,y+18,18,red)}
 function hitBoss(dmg,weak,fire,laser){if(city()&&boss.reach)return;if(weak){dmg*=3;splat(boss.x+24+(boss.vx<0?-2:2),boss.y+(duct()||lab()?14:45),9,['#e8283c','#8c0c18','#ff8c70']);beep(320,.09,90,'sawtooth')}
  if(lab()){
-  if(healAt===null){dmg*=2;if(boss.hp-dmg<=boss.max/2){boss.hp=boss.max/2;boss.max=HEAL.max;healAt=t;flash=6;beep(60,1.2,30,'sawtooth');return}}
+  if(healAt===null){dmg*=2;if(boss.hp-dmg<=boss.max/2){boss.hp=boss.max/2;healAt=t+HEAL.jump;flash=6;beep(60,1.2,30,'sawtooth');return}}
   // healing, nothing lands. after it, only the countermeasure does, and it hits hard
   else{if(t-healAt<HEAL.drop||!laser){boss.flash=2;return}
    // a clean one in the heart is what kills him. anywhere else barely counts
@@ -1348,7 +1353,11 @@ function aimArm(j){const [lo,hi,mid]=SIDE[j];let x=cam+mid;each(()=>{const c=p.x
 function lord(b){let q=nearest(b.x+24);if(!q){if(!b.w)return;q={x:b.x+15,y:FLOOR-33}}
  const floor=FLOOR-96,mid=cam+160-24,body=()=>each(()=>{if(touch(b.x+10,b.y+18,28,78))hurt()});
  // he stands and roars while it knits back together
- if(healing()){b.w=0;b.cool=30;b.x+=(mid-b.x)*.12;b.y+=(floor-b.y)*.2;body();return}
+ if(healing()){b.w=0;b.cool=30;
+  if(t<healAt){const k=t-(healAt-HEAL.jump);if(b.leapAt!==healAt){b.leapAt=healAt;b.down=0;b.sx=b.x;b.sy=b.y;beep(70,.5,35,'sawtooth')}
+   const u=Math.max(0,Math.min(1,(k-HEAL.crouch)/(HEAL.jump-HEAL.crouch-1)));if(k===HEAL.crouch)beep(200,.4,500,'sawtooth');
+   b.x=b.sx+(mid-b.sx)*u;b.y=b.sy+(floor-b.sy)*u-Math.sin(u*Math.PI)*44;if(u===1&&!b.down){b.down=1;for(let n=0;n<4;n++)boom(b.x+n*16,b.y+92);body()}return}
+  b.x=mid;b.y=floor;body();return}
  if(!b.w){b.y=floor;b.vx=q.x+9<b.x+24?-1:1;if(b.cool>0){b.cool--;body();return}}
  b.w++;const w=b.w,on=plats.filter(([x,y,wd])=>x+wd/2>cam&&x+wd/2<cam+W).sort((m,n)=>m[0]-n[0]);
  const spot=i=>{const l=i<2&&on.length?on[i?on.length-1:0]:null;return l?[l[0]+l[2]/2-24,l[1]-96]:[mid,floor]};
@@ -1740,6 +1749,7 @@ function drawWarden(b,cm){if(station())return drawStrain(b,cm);
  g.restore()}
 // the two arms off his back. each hand rises over its mark, hangs there, and comes down on it
 function lordArms(b,cm,x,feet,fl){const w=b.w|0,mid=CYC.L-32;
+ if(healAt!==null&&t<healAt){const u=1-(healAt-t)/HEAL.jump;g.globalAlpha=.2+.45*u;g.fillStyle='#000';g.beginPath();g.ellipse(Math.round(cam+160-cm),FLOOR+1,14+28*u,3+3*u,0,0,6.3);g.fill();g.globalAlpha=1}
  if(w>=CYC.up[2]&&w<=CYC.up[2]+CYC.hop){const u=(w-CYC.up[2])/CYC.hop;g.globalAlpha=.2+.45*u;g.fillStyle='#000';g.beginPath();g.ellipse(Math.round(cam+160-cm),FLOOR+1,14+28*u,3+3*u,0,0,6.3);g.fill();g.globalAlpha=1}
  if(w<mid||w>CYC.rest+20)return;
  const out=Math.min(1,(w-mid)/28,(CYC.rest+20-w)/20),lerp=(a,c,u)=>a+(c-a)*u;
@@ -1761,7 +1771,7 @@ function drawThirdFight(b,cm){const d=b.vx<0,w=b.w|0,feet=b.y+97,last=lab(),x=b.
   return}
  const fl=!!b.flash&&!b.dying&&(!last||(t&31)<3);g.save();if(b.dying&&!last){const k=Math.min(1,b.dying/26);g.translate(x,FLOOR-k*10);g.rotate((d?1:-1)*k*k*1.25);g.translate(-x,-FLOOR)}
  const hop=last?CYC.up.map(u=>w-u).find(k=>k>-22&&k<=CYC.hop):undefined,arm=last?[CYC.L,CYC.R,CYC.B].findIndex(a=>w>=a&&w<a+SLAM.back):-1,
-  pose=b.dying?0:last?(hop!==undefined?hop<=0?2:4:arm>=0?arm===1?7:6:(t>>3)&1):w>300&&w<400?1:w>400?(w>=440&&w<470?6:w>=500&&w<530?7:4):!w?(t>>3)&1:w>200&&w<300?(w<=260?4:5):w<40&&w>0?2:w<60?3:w<100?0:w<140?4:5;
+  pose=b.dying?0:last&&healAt!==null&&t<healAt?(healAt-t>HEAL.jump-HEAL.crouch?2:4):last?(hop!==undefined?hop<=0?2:4:arm>=0?arm===1?7:6:(t>>3)&1):w>300&&w<400?1:w>400?(w>=440&&w<470?6:w>=500&&w<530?7:4):!w?(t>>3)&1:w>200&&w<300?(w<=260?4:5):w<40&&w>0?2:w<60?3:w<100?0:w<140?4:5;
  // a limb shoots out over him and comes down where you stood. it is drawn first: it comes off his back
  if(!last&&w>400&&!b.dying)for(const [from,to] of [[440,470],[500,530]])if(w>=from&&w<to){const k=Math.min(1,(w-from)/8),sx=x+(d?16:-16),sy=feet-120,tx=b.ax-cm;reach(sx,sy,sx+(tx-sx)*k,sy+(FLOOR-4-sy)*k,36*(1-k)+22)}
  // up on a ledge he hunches right down, so he stays in the picture
@@ -3976,7 +3986,7 @@ function streetlight(x,n){const a=lean(n),sh=n&&n<30?(t&2)-1:0;
  const on=!n||(t>>2)&1&&n<56;R(-15,-LEN+1,9,5,on?'#fff0a0':'#585848');if(!n){g.globalAlpha=.1;R(-20,-LEN+6,19,LEN-6,'#ffe880');g.globalAlpha=1}
  g.restore();R(x-6,FLOOR-3,12,4,'#40404c');
  if(n&&n<30&&(t>>2)&1){R(x-22,FLOOR-LEN-22,10,12,'#ffe040');R(x-18,FLOOR-LEN-20,2,5,'#101018');R(x-18,FLOOR-LEN-13,2,2,'#101018')}}
-function quake(){const b=boss;if(lab()&&b&&b.on&&b.intro&&state==='play'){const n=b.intro-LAST.hold;if(n>90&&n<=150)return n>120?1.5:3;if(n>26&&n<=50)return 5}if(surfacing()&&state==='play'){const n=SURGE.all-b.rise;return n>=40&&n<SURGE.climb?2:n>=SURGE.land&&n<SURGE.land+24?5:0}if(lab()&&b&&b.on&&b.hp<=0&&(state==='play'||state==='exit')){const d=b.dying;return d>=FIN.alarm?4:d>=FIN.drop&&d<FIN.drop+45||d>=BOOM&&d<BOOM+30?5:d<FIN.fire?2:0}if(lab()&&state==='play'&&b&&b.on&&!b.intro){const w=b.w|0;if(w>=CYC.up[2]+CYC.hop&&w<CYC.up[2]+CYC.hop+14)return 4;if([CYC.L,CYC.R,CYC.B].some(a=>w>=a+SLAM.drop&&w<a+SLAM.drop+9))return 3}if(duct()&&state==='play'&&gateDown!==null&&t-gateDown<GATE.fall+14)return t-gateDown<GATE.fall?2:4;if(duct()&&state==='play'){for(let i=0;i<SPOTS.length;i++){if(felt[i]==null)continue;const n=t-felt[i];if(n<FEEL.crack)return 1;if(n<FEEL.crack+16)return 4}}if(rescuing()&&state==='play'){const n=b.res,since=at=>n-at;
+function quake(){const b=boss;if(lab()&&b&&b.on&&b.intro&&state==='play'){const n=b.intro-LAST.hold;if(n>90&&n<=150)return n>120?1.5:3;if(n>26&&n<=50)return 5}if(surfacing()&&state==='play'){const n=SURGE.all-b.rise;return n>=40&&n<SURGE.climb?2:n>=SURGE.land&&n<SURGE.land+24?5:0}if(lab()&&b&&b.on&&b.hp<=0&&(state==='play'||state==='exit')){const d=b.dying;return d>=FIN.alarm?4:d>=FIN.drop&&d<FIN.drop+45||d>=BOOM&&d<BOOM+30?5:d<FIN.fire?2:0}if(lab()&&state==='play'&&b&&b.on&&!b.intro){const w=b.w|0;if(healAt!==null&&t>=healAt&&t<healAt+16)return 5;if(w>=CYC.up[2]+CYC.hop&&w<CYC.up[2]+CYC.hop+14)return 4;if([CYC.L,CYC.R,CYC.B].some(a=>w>=a+SLAM.drop&&w<a+SLAM.drop+9))return 3}if(duct()&&state==='play'&&gateDown!==null&&t-gateDown<GATE.fall+14)return t-gateDown<GATE.fall?2:4;if(duct()&&state==='play'){for(let i=0;i<SPOTS.length;i++){if(felt[i]==null)continue;const n=t-felt[i];if(n<FEEL.crack)return 1;if(n<FEEL.crack+16)return 4}}if(rescuing()&&state==='play'){const n=b.res,since=at=>n-at;
  if(n<HELP.drop)return 1;if(n>=HELP.land&&n<HELP.land+34)return 7*(1-since(HELP.land)/34)+1;if(n>HELP.turn&&n<HELP.grown)return n%24<8?1:0;
  if(n>=HELP.roar&&n<HELP.roar+60)return 3;if(n>=HELP.slam[0])for(let i=HELP.slam.length-1;i>=0;i--)if(n>=HELP.slam[i])return since(HELP.slam[i])<18?4+i*.6:1.5;return 0}
  if(city()&&blk!==null&&t-blk<75&&state==='play')return 3;if(dropping()&&sag<LAND+20&&state==='play')return 3;if(wormDying()&&state==='play'){const n=b.dying;return n<60?3:n<DEATH.out?1.5:n>=DEATH.slam&&n<DEATH.slam+16?5:0}if(grave()&&b&&b.on&&state==='play'&&!b.dying&&b.hp>0&&(b.talk?b.w<45:b.arms&&b.arms.some(a=>a.hp>0&&a.n<60)))return 2.5;if(digging()&&trip<UNDER&&state==='play')return 3;if(hood()&&b&&b.on&&state==='play'&&(b.intro>SMASH.smash-16&&b.intro<=SMASH.smash||b.intro>SMASH.land-14&&b.intro<=SMASH.land))return 3;if(b&&b.on&&state==='play'){if((station()||road())&&(b.w>=140&&b.w<158||b.w>=261&&b.w<276))return 3;if(road()&&b.rise>30&&b.rise<95)return 4;if(city()&&b.mv===2)return 1;if(city()&&!b.mv&&b.w<40)return 1.5}if(grave()&&tremor&&state==='play'&&!(b&&b.on))return 3*Math.min(1,tremor/40);if(caving()&&state==='play')return climb.n>CINE-50?1+3*(CINE-climb.n)/50:climb.n%60<22?5:2.5;if(!grave()||!b||!b.on||b.gone||b.w===undefined||state!=='play')return 0;const w=b.w;
