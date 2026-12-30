@@ -1108,7 +1108,7 @@ function warden(b){if(b.flash)b.flash--;
  else if(b.w>300){b.w++;if(b.w===322||b.w===348&&(fast||lab())){const q2=nearest(b.x+24)||q,a=Math.atan2(q2.y+16-(b.y+20),q2.x+9-(b.x+24));const v=lab()?2.6:2;for(const o of lab()?[-.6,-.3,0,.3,.6]:[-.32,0,.32])shots.push({x:b.x+24,y:b.y+20,vx:Math.cos(a+o)*v,vy:Math.sin(a+o)*v,bad:true});beep(150,.25,300,'sawtooth')}
   if(b.w>=370){b.w=0;b.cool=fast?30:55}}
  else if(b.w>200){b.w++;const drop=road()&&b.ty-b.sy>10;if(drop&&b.w<258)b.w++;const k=Math.min(1,(b.w-202)/58);
-  if(b.w<=260){b.x=b.sx+(b.tx-b.sx)*k;b.y=(road()?b.sy+(b.ty-b.sy)*(drop?k*k:k):FLOOR-96)-Math.sin(k*Math.PI)*(drop?14:road()?86:lab()?44:84)}
+  if(b.w<=260){b.x=b.sx+(b.tx-b.sx)*k;b.y=(road()?b.sy+(b.ty-b.sy)*(drop?k*k:k):FLOOR-96)-Math.sin(k*Math.PI)*(drop?14:road()?60:lab()?44:84)}
   if(road()){if(b.w===260){b.perch=b.to;if(b.car>=0)smashCar(b.car);else{beep(50,.6,25,'sawtooth');flash=Math.max(flash,3);for(const d of [-22,22])splat(b.x+24+d,b.y+95,7,['#8c8490','#57505c','#c8b0a0'])}}}
   else if(b.w===261||lab()&&fast&&b.w===290)waves(b);
   if(b.w>=296){b.w=0;b.cool=road()?(b.perch>=0?40:fast?50:70):fast?36:60}}
