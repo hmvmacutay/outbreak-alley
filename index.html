@@ -1599,7 +1599,7 @@ function loreStep(){if(!lab()||state!=='play'||boss.on||chute)return;
    if(n===LANDED){flash=3;const x=blobSpot();splat(x,FLOOR-6,30,['#70e0a0','#a0f0c8','#308868']);beep(45,.8,35,'sawtooth')}
    // the scene ends and it is yours to deal with
    if(n===LORE[1].len-1){const x=blobSpot()-13;let q=null;each(()=>{if(!p.dead&&(q===null||Math.abs(p.x-x)<Math.abs(q-x)))q=p.x},true);
-    foes.push({x,y:FLOOR-46,big:true,lard:true,blob:true,hp:10,vx:q!==null&&q>x?.45:-.45,wait:40,flash:0})}}
+    foes.push({x,y:FLOOR-46,big:true,lard:true,hp:10,vx:q!==null&&q>x?.45:-.45,wait:40,flash:0})}}
   if(i===2){if(n===20)beep(700,.08,900,'square');if(n>30&&n<110&&n%10===0)beep(1400,.03,1400,'square');if(n>=575&&n<640&&n%8===0)beep(500+(n-575)*12,.04,500,'square');if(n===645)chime()}
   if(i===3){if(n===70)beep(400,.2,800,'square');if(n>=100&&n<200&&n%34===0){beep(880,.25,440,'square');beep(220,.3,110,'sawtooth')}}
   return}
@@ -1647,18 +1647,10 @@ function loreTear(X){const n=loreN(1),cx=X+155,cy=150;if(n<BULGE)return;
  poly([[cx-22,cy-12],[cx-44,cy-4],[cx-30,cy+6]],'#c8b888');poly([[cx+24,cy+9],[cx+42,cy+22],[cx+22,cy+30]],'#a89870');
  for(const [x,y,h] of [[-14,20,18],[9,24,26],[22,8,12]])R(cx+x,cy+y,2,h,'#48b870');
  // in the air, then heaving on the floor until the picture lets go
- const end=blobSpot()-LORE[1].at+X;if(n<LANDED){const u=(n-TEAR)/(LANDED-TEAR);blobBody(cx+(end-cx)*u,cy+20+(FLOOR-cy-20)*u-Math.sin(Math.PI*u)*34,.5+.5*u,0)}
- else if(n<LORE[1].len)blobBody(end,FLOOR,1+(n<LANDED+14?(LANDED+14-n)/40:0),0)}
-// a failed specimen with no shape left to it: a heap of flesh with too many eyes
-function blobBody(x,feet,k,flash){const w=Math.sin(t/7),white=flash&&(t>>1)&1;g.save();g.translate(x,feet);g.scale(k*(1+w*.07),k*(1-w*.07));
- const c=(a)=>white?'#e8fff0':a,lump=(lx,ly,r,a)=>disc(lx,ly,r,c(a));
- for(const [lx,ly,r] of [[0,-19,21],[-14,-12,13],[15,-11,13],[-4,-33,13],[9,-29,11]])lump(lx,ly,r,'#0c1c14');
- R(-26,-6,52,7,c('#0c1c14'));R(-24,-5,48,5,c('#3c7c50'));
- for(const [lx,ly,r] of [[0,-19,19],[-14,-12,11],[15,-11,11],[-4,-33,11],[9,-29,9]])lump(lx,ly,r,'#4c9460');
- lump(-6,-26,10,'#78bc78');lump(10,-16,7,'#b87884');lump(-13,-9,5,'#a86874');lump(-7,-35,4,'#a8dc98');
- for(const [ex,ey,r] of [[-7,-30,4],[8,-24,3],[-15,-15,2]]){lump(ex,ey,r,'#f4f0c8');disc(ex+Math.sin(t/13+ex)*1.4,ey,Math.max(1,r-2),'#801018')}
- poly([[-10,-14],[12,-13],[8,-5],[-5,-6]],c('#28080c'));for(let i=0;i<5;i++)R(-8+i*4,-14,2,3+(i&1),'#e8e0c8');
- R(-19+((t>>3)%3),-4,3,5,c('#90d890'));R(17,-6,2,6,c('#90d890'));g.restore();g.lineWidth=1}
+ const end=blobSpot()-LORE[1].at+X;if(n<LANDED){const u=(n-TEAR)/(LANDED-TEAR);mapSubject(cx+(end-cx)*u,cy+20+(FLOOR-cy-20)*u-Math.sin(Math.PI*u)*34,.5+.5*u)}
+ else if(n<LORE[1].len)mapSubject(end,FLOOR,1)}
+// one of the tank subjects, out of the map. flying at the players, so he faces left
+function mapSubject(x,feet,k){const pose=(t>>3)&3;g.save();g.translate(x,feet);g.scale(k,k);g.translate(-x,-feet);blit('subject'+pose,96,110,s=>paintSubject(s,pose),x,feet+1,true,0);g.restore()}
 function loreDrive(x,y,k){g.save();g.translate(x,y);g.scale(k,k);loreBox(-11,-6,18,12,'#08080c','#30343c');R(-9,-4,14,2,'#585c68');loreBox(7,-4,7,8,'#08080c','#c8ccd8');R(9,-2,3,1,'#30343c');R(9,1,3,1,'#30343c');R(-9,0,10,4,'#e8e0d0');loreText('FDR',-4,3.6,'#601018',4);R(3,1,2,2,'#58f070');g.restore()}
 function loreDesk(X){const n=loreN(2),out=n>=640;
  R(X+96,182,128,5,'#8494a0');R(X+96,187,128,2,'#56636f');R(X+104,189,5,11,'#46525e');R(X+211,189,5,11,'#46525e');
@@ -1683,7 +1675,7 @@ function loreShow(cm){if(!reading()||state!=='play')return;const i=loreNext-1,n=
   if(two)say(1,165,260,['"THERE\'S SOMETHING','UNDERNEATH..."']);else say(me,165,260,['"...THAT\'S NOT SOAP."'])}
  else if(i===1){say(me,40,150,['"TEST SITES...','THAT\'S MY STREET."']);
   if(two)say(1,165,285,['"EVERY PLACE WE\'VE','BEEN THROUGH..."']);else say(me,165,285,['"THEY DID THIS','ON PURPOSE."']);
-  if(two)say(1,TEAR+10,LORE[1].len-10,['"LOOK OUT!"']);else say(me,TEAR+10,LORE[1].len-10,['"WHAT IS THAT THING?!"'])}
+  if(two)say(1,TEAR+10,LORE[1].len-10,['"LOOK OUT!"']);else say(me,TEAR+10,LORE[1].len-10,['"NOT ANOTHER ONE!"'])}
  else if(i===2){
   if(two){say(0,150,275,['"THEY\'RE SELLING \'ALPHA\'.','TO TERRORISTS."']);say(1,285,420,['"THE WORLD NEEDS TO','KNOW ABOUT THIS."']);say(0,432,570,['"THEN WE GET OUT ALIVE.','BUT FIRST, WE BURN','THIS PLACE."'])}
   else{say(me,150,275,['"THE GOVERNMENT\'S','IN ON \'ALPHA\'..."']);say(me,285,420,['"THE WORLD NEEDS','TO KNOW."']);say(me,432,570,['"BUT FIRST, THIS','PLACE BURNS."'])}}
@@ -5262,8 +5254,7 @@ function draw(){
    if(f.win)continue;
    g.save();if(f.vy!==undefined){g.beginPath();g.rect(0,0,W,FLOOR+37);g.clip()}
    else if(below()&&f.y+tall(f)>FLOOR+1){R(x-4,FLOOR-3,wide(f)+8,5,'#3c2c28');R(x,FLOOR-5,wide(f),3,'#6c5444');g.beginPath();g.rect(0,-40,W,FLOOR+38);g.clip()}
-   if(f.blob)blobBody(x+13,f.y+46,1,f.flash);
-   else if(f.rider)drawRider(f,x);
+   if(f.rider)drawRider(f,x);
    else if(f.leap){const pose=f.charge===1?1:(t>>4)&1?0:2;soldier(x,f.y,GANG,pose,true,f.flash)}
    else if(f.dog||f.hound)drawDog(f,x);
    else if(f.swat){const pose=f.nade?0:(t>>3)&3,on=f.hp>2;blit('swat'+pose+(on?'a':'b')+(f.shield>0?'f':''),64,80,s=>paintSwat(s,pose,on,f.shield>0),x+9,f.y+34,flip,f.flash);if(f.shield>0)riotShield(x+9+(flip?-8:8),f.y,f.shield,flip,f.flash);
@@ -5601,7 +5592,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
  const all=S.map((q,i)=>{const live=[];use(i);live.push(n0(p.x),n0(p.y),+p.vx.toFixed(1),p.dir,+p.on,+p.prone,p.dead,+!!p.pit,p.inv,K.l|K.r<<1|K.u<<2|K.d<<3|K.b<<4,lives,+!!q.out,p.gen,p.gun,p.lvl,+p.rapid,p.kick|0);return live});use(0);
  const b=boss;fx=fx.slice(-18);
  const o={g:mate,st:state,lr:[loreNext,loreAt===null?null:t-loreAt],ch:chute,tk:tankHits,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,cs:crushed,sc2:scars,rg:rigs.map(r=>[r.id,r.x,r.gone]),mt:mounted,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),br:burst7,fl:flash,sc:S.map(q=>q.score||0),p:all,
-  f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.win==='s'?10:f.win==='b'?11:f.nade?9:f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.rider?13:f.leap?14:f.shield>0?16:f.swat?(f.hp>2?5:6):f.blob?19:f.lard?17:f.tough?7:f.suit?12:f.op!==undefined?15:f.cop?18:0,idOf(f),f.shield?f.shield:f.op|0]),hz:haz,
+  f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.win==='s'?10:f.win==='b'?11:f.nade?9:f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.rider?13:f.leap?14:f.shield>0?16:f.swat?(f.hp>2?5:6):f.lard?17:f.tough?7:f.suit?12:f.op!==undefined?15:f.cop?18:0,idOf(f),f.shield?f.shield:f.op|0]),hz:haz,
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
@@ -5619,7 +5610,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
   if(!mine){const m=a[9];Object.assign(K,{l:m&1,r:m>>1&1,u:m>>2&1,d:m>>3&1,b:m>>4&1})}lives=a[10];S[i].out=!!a[11]});use(0);
  if(o.ch>=CHUTE.land&&chute>0&&chute<CHUTE.land)beep(70,.4,30,'square');chute=o.ch|0;if(String(o.tk)!==String(tankHits)){tankHits=[...o.tk||[0,0]];SURF=[]}
  state=o.st;[zone,trip]=o.zn||[0,0];[tremor,tremors]=o.tm||[0,0];SINK.length=0;SINK.push(...o.tm&&o.tm[2]||[]);cracks=o.tm&&o.tm[3]||[];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;topside=!!o.ts;if(crushed!==(o.cs|0)){crushed=o.cs|0;SURF=[]}scars=o.sc2||[];rigs=(o.rg||[]).map(([id,x,gone])=>({id,x,gone}));mounted=o.mt|0;riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
- foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,rider:a[8]===13,leap:a[8]===14,nade:a[8]===9,win:a[8]===10?'s':a[8]===11?'b':undefined,swat:a[8]===5||a[8]===6||a[8]===9||a[8]===16,shield:a[8]===16?a[10]:0,lard:a[8]===17||a[8]===19,blob:a[8]===19,tough:a[8]===7,cop:a[8]===18,suit:a[8]===12,id:a[9],op:a[8]===15?a[10]:undefined,hp:a[8]===5||a[8]===16?6:2,spit:(city()||lab())&&a[7]>0}));
+ foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,rider:a[8]===13,leap:a[8]===14,nade:a[8]===9,win:a[8]===10?'s':a[8]===11?'b':undefined,swat:a[8]===5||a[8]===6||a[8]===9||a[8]===16,shield:a[8]===16?a[10]:0,lard:a[8]===17,tough:a[8]===7,cop:a[8]===18,suit:a[8]===12,id:a[9],op:a[8]===15?a[10]:undefined,hp:a[8]===5||a[8]===16?6:2,spit:(city()||lab())&&a[7]>0}));
  birds=o.v.map(a=>({x:a[0],y:a[1],vx:a[2],age:a[3],id:a[4]}));drones=o.q.map(a=>({x:a[0],y:a[1],age:a[2],id:a[3]}));
  haz=o.hz||[];hazCam=o.c;
  items=o.it.map(a=>({x:a[0],y:a[1],k:a[2],x2:!!a[3],age:a[4]|0}));
