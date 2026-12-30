@@ -4640,7 +4640,7 @@ function search(){if(!duct())return;
    const id=i*2+j;if(fled[id]!=null)continue;
    each(()=>{if(touch(h.x-10,h.y-(h.grab?10:8),20,h.grab?28:22))hurt()});
    const ex=(h.ox+h.x)/2+(h.x-h.ox)*.12,ey=Math.min(h.oy,h.y)-bowOf(i,j),on=q=>[0,.25,.5,.75,1].some(u=>Math.abs(q.x-(ex+(h.x-ex)*u))<13&&Math.abs(q.y-(ey+(h.y-ey)*u))<14);
-   for(const q of shots)if(!q.bad&&!q.done&&fled[id]==null&&on(q)){q.done=true;stung[id]=(stung[id]||0)+1;splat(q.x,q.y,4,['#d81828','#9a729c','#7c547c']);beep(360,.04,220,'square');
+   for(const q of shots)if(!q.bad&&!q.done&&fled[id]==null&&on(q)){q.done=true;stung[id]=(stung[id]||0)+1;splat(q.x,q.y,4,['#d81828','#9a729c','#7c547c']);clang();
     if(stung[id]>=REPEL){fled[id]=t;beep(700,.7,90,'sawtooth');beep(520,.5,60,'square');splat(h.x,h.y,30);award(q.own|0,500)}}
    for(const f of foes)if(f.op===undefined&&f.hp>0&&hit(h.x-12,h.y-12,24,24,f.x,f.y,wide(f),tall(f))){f.hp=0;splat(f.x+9,f.y+12)}}})}
 // sheet steel torn open from behind: a split, its lips peeled back, claw scores running off it
