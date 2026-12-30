@@ -3800,7 +3800,9 @@ function chopper(y,n=t%1500){if(n>620)return;const x=Math.round(W+40-n*.68);
   R(x-12,y,24,9,'#08080c');R(x+10,y+2,20,3,'#08080c');R(x+28,y-4,3,9,'#08080c');R(x-9,y+2,7,4,'#50607c');R(x-10,y+11,22,1,'#08080c');R(x-(t&2?24:12),y-3,t&2?48:24,1,'#8c8c98');if(t&16)R(x+29,y-5,2,2,'#ff3020')}
 // the only sign of how close the source is: the air turns redder. the chopper belongs to the story on your street
 const rot=x=>ride()?.92:bay()?Math.max(0,x/END-.3):under()?(duct()?.42:.55)+.2*Math.min(1,x/END):Math.min(1,(theme()+Math.min(1,x/(road()?520:END)))/5);
-function ruin(cm){if(climb)return;if(theme()===0&&!opening())chopper(vy+26);const k=road()||climbed?0:rot(cm+W/2);if(k>=.3){g.globalAlpha=(k-.3)*.09;R(0,0,W,FLOOR,'#8c0028');g.globalAlpha=1}}
+// every backdrop ends here, and here it is pushed back into the dark so that whatever matters stands in front of it.
+// hangar 6 is already painted that way
+function ruin(cm){if(climb)return;const dim=bay()?0:grave()||station()||city()?.24:ride()||road()?.3:lab()?.36:.42;if(dim){g.globalAlpha=dim;R(0,-80,W,FLOOR+80,'#04050a');g.globalAlpha=1}if(theme()===0&&!opening())chopper(vy+26);const k=road()||climbed?0:rot(cm+W/2);if(k>=.3){g.globalAlpha=(k-.3)*.09;R(0,0,W,FLOOR,'#8c0028');g.globalAlpha=1}}
 function car(x,y,w,h,i){const c=['#a83838','#386890','#b08828','#607048','#785080'][i%5],o='#101018';
  R(x+8,y,w-18,9,o);R(x,y+7,w,h-11,o);R(x+9,y+1,w-20,8,c);R(x+1,y+8,w-2,h-13,c);
  R(x+11,y+2,10,6,'#90c0d8');R(x+23,y+2,w-35,6,'#90c0d8');R(x+14,y+3,2,4,o);R(x+1,y+10,4,3,'#ffe060');R(x+w-5,y+10,4,3,'#f03030');
