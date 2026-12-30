@@ -195,7 +195,7 @@ function hangarStep(){
  for(const c of crates)if(!c.open&&c.y<FLOOR&&!crates.some(o=>!o.open&&o!==c&&Math.abs(o.x-c.x)<18&&o.y>c.y&&o.y-c.y<=16))c.y=Math.min(FLOOR,c.y+3);
  if(vigilN<0&&!boss.on&&cam>=END-W){vigilN=0;foes=[];shots=[]}else if(vigilN>=0&&vigilN<VIGIL)vigilN++;
  // the alarm wakes them, one after another
- if(boss.on&&!boss.res){const e=boss.max-boss.hp;WAKERS.forEach(([x],i)=>{if(e===WAKE+i*APART+UPRIGHT){const v=(20+i%4)/29+.001;foes.push({x:x-9,y:FLOOR-33,big:false,crawl:false,tough:false,wait:40,hp:2,vx:-v,flash:4});beep(90,.2,50,'sawtooth')}})}}
+ if(boss.on&&!boss.res){const e=boss.max-boss.hp;WAKERS.forEach(([x],i)=>{if(e===WAKE+i*APART+UPRIGHT){const v=(20+i%4)/29+.001;foes.push({x:x-9,y:FLOOR-33,big:false,crawl:false,tough:false,wait:40,hp:1,vx:-v,flash:4});beep(90,.2,50,'sawtooth')}})}}
 // ---- its pictures. the big ones are painted once and then only placed ----
 function still(key,x,y,w,h,paint){let c=bayPics[key];if(!c){c=bayPics[key]=document.createElement('canvas');c.width=w*2;c.height=h*2;const keep=g;g=c.getContext('2d');g.setTransform(2,0,0,2,-x*2,-y*2);paint();g=keep}return c}
 const place=(c,x,y)=>g.drawImage(c,x,y,c.width/2,c.height/2);
@@ -291,7 +291,9 @@ function bayTalk(cm){if(!bay()||state!=='play')return;const two=S.length>1&&!S[0
  else if(panelN>0&&panelN<GIVE+30&&!S[panelBy].out)say(panelBy,['"IT\'S GIVING WAY!"']);
  if(vigilN>15&&vigilN<100&&!(boss&&boss.on))say(a,two?['"ARE THESE...','THE SURVIVORS?"']:['"ARE THESE...','THE SURVIVORS?"']);
  else if(vigilN>110&&vigilN<VIGIL-5&&!(boss&&boss.on))say(z,['"WHAT DID THIS','TO THEM?"']);
- else if(boss&&boss.on&&!boss.res){const e=boss.max-boss.hp;if(e>WAKE+20&&e<WAKE+130)say(a,['"THEY\'RE GETTING UP!"'])}}
+ else if(boss&&boss.on&&!boss.res){const e=boss.max-boss.hp,{n:second,u,rest}=phase(boss);if(e>WAKE+20&&e<WAKE+130)say(a,['"THEY\'RE GETTING UP!"']);
+  if(rest&&u>WAVE+15&&u<WAVE+260)say(a,['"THAT MUST BE IT. I NEED TO','CATCH MY BREATH FOR A WHILE."']);
+  if(second&&u<330)say(z,['"HERE WE GO AGAIN."'])}}
 // the access route: acid channels and cargo
 const DUCT=[[[300,32,20],[880,18,28],[1300,44,20],[1760,18,28],[2300,32,20],[2760,18,18]],
  [[520,30,1],[1060,104,1],[1560,30,1],[2040,36,0],[2500,100,1]],
@@ -1456,17 +1458,20 @@ function drawOfficer(cm){const b=boss,x=OFFICER()-cm,n=b.on?b.intro:CUT,k=Math.m
 // the survivors: a heavy swarm from both sides, thicker each wave. hp is the clock
 function swarm(b){if(b.res){rescue(b);return}
  if(--b.hp<=0){b.hp=1}
+ // the first swarm stops coming, but what is already here has to be seen off before the breather starts
+ if(b.max-b.hp===WAVE&&foes.some(f=>f.hp>0&&f.x>cam-24&&f.x<cam+W+44)&&(b.lull=(b.lull|0)+1)<12*60)b.hp++;
  const {n,u,rest}=phase(b);
  // swamped, and nothing left to try: something comes through the roof
  if(n&&u>=14*60){let down=0;each(()=>{if(p.dead)down++},true);if(!down){let mid=0;each(()=>{mid+=(p.x+9-cam)/S.length},true);b.res=1;b.x=cam+(mid<W/2?W-96:52);b.y=-300;return}}
  // supply drones: one in the middle of each wave and one during each break
  if(u===(n?900:600)||!n&&!rest&&u===150||rest&&u===WAVE+30)drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0});
  // the break: whatever is still standing drops
- if(rest){if(u===WAVE){for(const f of foes)splat(f.x+wide(f)/2,f.y+14,12);foes=[];shots=[];beep(500,.4,900,'triangle')}b.w=0;return}
- if(u===0&&n)beep(70,.9,200,'sawtooth');
- // the first swarm is all numbers. the second is fewer, hardened ones that take four to six bullets
- if(--b.w<=0&&foes.length<(n?17:18)){b.w=Math.round((n?20:10)+Math.random()*8);b.n=(b.n|0)+1;const back=b.n%8===0,big=false,crawl=b.n%7===0,tough=!!n&&!big&&!crawl;
-  const f={x:back?cam-12-Math.random()*24:cam+W+4+Math.random()*36,y:0,big,crawl,tough,wait:40,hp:big?(n?12:7):crawl?(n?4:1):tough?4+(Math.random()*3|0):2,vx:(back?1:-1)*(big?.5:crawl?1.3:back?1.05:.65+Math.random()*.45),flash:0};f.y=FLOOR-tall(f);foes.push(f)}}
+ if(rest){b.w=0;return}
+ if(u===0&&n){b.lull=0;flash=8;beep(880,.5,440,'square');beep(660,1.4,330,'sawtooth');beep(70,.9,200,'sawtooth')}
+ // the first swarm is all numbers, each down in one shot. the second brings police among the civilians
+ if(--b.w<=0&&foes.length<(n?17:18)){b.w=Math.round((n?20:10)+Math.random()*8);b.n=(b.n|0)+1;const back=b.n%8===0,big=false,crawl=b.n%7===0,
+   swat=!!n&&!crawl&&b.n%9===4&&foes.filter(f=>f.swat).length<3,cop=!!n&&!crawl&&!swat&&b.n%3===0;
+  const f={x:back?cam-12-Math.random()*24:cam+W+4+Math.random()*36,y:0,big,crawl,swat,cop,wait:40,hp:swat?6:cop?3:n?2:1,vx:(back?1:-1)*(swat?.55:crawl?1.3:back?1.05:.65+Math.random()*.45),flash:0};f.y=FLOOR-tall(f);foes.push(f)}}
 // the Warden comes back through the ceiling, or out of the biggest tank in the lab
 // frames of each entrance, and how many of them he stands there while you talk
 const AGAIN={len:270,hold:120},LAST={len:330,hold:180},BOOM=475;
@@ -2373,6 +2378,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
  if(ride())for(let n=0;n<2;n++)add('bikeZ'+n,108,76,s=>paintBike(s,n,RUST),[false]);
  if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<2;n++)add('lunge'+n,270,124,s=>paintLunge(s,n),[true,false],[false,true]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(const [arm,v] of [['grab',3],['hold',2],['up',2]])for(const beat of [0,1])add('j40'+beat+'n'+v+arm,280,240,s=>paintJailer(s,4,{ph:0,beat,sway:-1,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
+ if(bay()){for(const n of [0,1,2,3]){add('swat'+n+'a',64,80,s=>paintSwat(s,n,true),[true,false]);add('swat'+n+'b',64,80,s=>paintSwat(s,n,false),[true,false])}}
  if(bay()){for(const i of [0,1,2,3])for(const k of [0,1,2])add(corpseKey(FOLK[i],k),88,72,s=>paintCorpse(s,FOLK[i],k),[true,false])}
  if(bay())for(const [n,m] of [[0,0],[1,0],[4,0],[4,1],[4,1.6],[4,2],[5,0]])for(const open of [true,false])add('abom'+n+(open?'o':'')+m+'s0',380,340,s=>paintAbom(s,n,open,m,0),[true,false]);
  if(duct()||lab()||road()||city()){if(lab())for(const n of [0,1,4,5,8])for(const open of [true,false])for(const v of n===5||n===8?[0]:[0,1,-1])add('abom'+n+(open?'o':'')+0+'s'+v,380,340,s=>paintAbom(s,n,open,0,v),[true,false]);const form=road()||city()?1:duct()?2:3;if(road()&&!city()){for(const [n,arm,v] of [[4,'grab',3],[4,'hold',2],[5,'up',2],[5,'grab',2],[5,'hold',1],[5,'up',1],[5,'grab',1],[5,'hold',0]])for(const beat of [0,1])add('j'+n+'0'+beat+'n'+v+arm,280,240,s=>paintJailer(s,n,{ph:0,beat,sway:n===4?-1:2,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
@@ -4179,7 +4185,7 @@ function deepBack(cm){
  if(lab()){layer('l1',1,cm,labRoom);
   TANKS.forEach((tx,i)=>tankDraw(Math.round(tx-cm),i,tx<=cam+W-TANK_AT))}
  ruin(cm);
- if(bay()&&boss&&boss.on&&boss.hp>0&&state!=='title'){const beat=Math.sin(t/9);g.globalAlpha=.34+.14*beat;R(0,0,W,240,'#e00818');g.globalAlpha=1;
+ if(bay()&&boss&&boss.on&&boss.hp>0&&state!=='title'&&!(phase(boss).rest&&phase(boss).u>WAVE)){const beat=Math.sin(t/9);g.globalAlpha=.34+.14*beat;R(0,0,W,240,'#e00818');g.globalAlpha=1;
   // turning beacons along the roof
   for(const x of [52,160,268]){const a=Math.sin(t/14+x)*70;g.globalAlpha=.16;g.fillStyle='#ff4030';g.beginPath();g.moveTo(x,62);g.lineTo(x+a-26,FLOOR);g.lineTo(x+a+26,FLOOR);g.fill();g.globalAlpha=1;R(x-6,54,12,9,'#1c0c10');R(x-4,55,8,7,beat>0?'#ff5040':'#c01818')}}}
 // the laboratory, painted once: half the tubes are dead, benches nobody cleared, paper and glass underfoot
@@ -4866,6 +4872,7 @@ function draw(){
    else if(f.swat){const pose=f.nade?0:(t>>3)&3,on=f.hp>2;blit('swat'+pose+(on?'a':'b')+(f.shield>0?'f':''),64,80,s=>paintSwat(s,pose,on,f.shield>0),x+9,f.y+34,flip,f.flash);if(f.shield>0)riotShield(x+9+(flip?-8:8),f.y,f.shield,flip,f.flash);
     // arm up with the pin out: the warning
     if(f.nade&&f.charge){const d=flip?-1:1,hx=x+9-d*7;R(hx-2,f.y-2,4,10,'#48546c');disc(hx,f.y-5,4,'#0c100c');disc(hx,f.y-5,3,'#4c6c38');R(hx-1,f.y-11,2,3,(t>>1)&1?'#ff3020':'#ffe060')}}
+   else if(f.cop)drawCop(f,x);
    else if(f.tough){const v=Math.floor(Math.abs(f.vx)*29)%3,pose=(t>>3)&3;g.save();g.translate(x+9,f.y+33);g.scale(1.14,1.14);g.translate(-x-9,-f.y-33);blit('hard'+v+pose,64,80,s=>paintHardened(s,v,pose),x+9,f.y+34,flip,f.flash);g.restore()}
    else if(lab()&&f.big){const pose=(t>>3)&3;blit('subject'+pose,96,110,s=>paintSubject(s,pose),x+13,f.y+47,flip,f.flash)}
    else if(lab()&&!f.crawl&&!f.gunner){const v=Math.floor(Math.abs(f.vx)*29)%3,pose=(t>>3)&3,sp=!!f.spit;blit('sci'+v+pose+(sp?'s':''),64,80,s=>paintScientist(s,v,pose,sp),x+9,f.y+34,flip,f.flash)}
@@ -5006,8 +5013,7 @@ function draw(){
  briefScene(cm);helpTalk(cm);stalkTalk(cm);breakerTalk(cm);gateTalk(cm);hangarTalk(cm);bayTalk(cm);moduleTalk(cm);healTalk(cm);curtainTalk(cm);upgrades(cm);
  finaleShow(cm);selfDestruct();
   if(state==='play'&&bay()&&boss&&boss.on&&boss.hp>0&&!boss.res){const {n,u,rest}=phase(boss);
-  if(rest)txt('CATCH YOUR BREATH',96,12,'#70e0a0');
-  else if(u<200){if(!n){txt('! ALERT !',84,24,(t>>3)&1?'#fff':'#f03838');txt('THE SURVIVORS HAVE TURNED',104,12,'#fff')}else txt('THE STRONGER ONES ARE COMING',96,13,'#fff')}}
+  if(!rest&&u<200){if(!n){txt('! ALERT !',84,24,(t>>3)&1?'#fff':'#f03838');txt('THE SURVIVORS HAVE TURNED',104,12,'#fff')}else txt('THE STRONGER ONES ARE COMING',96,13,'#fff')}}
  speak();screams(cm);
  if(state==='clear'){g.globalAlpha=Math.min(1,ph/45);R(0,0,W,300,'#000');g.globalAlpha=1}
  // the escape is one long cutscene: the scene rides up a little so the bars do not crop the boat
@@ -5198,7 +5204,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
  const all=S.map((q,i)=>{const live=[];use(i);live.push(n0(p.x),n0(p.y),+p.vx.toFixed(1),p.dir,+p.on,+p.prone,p.dead,+!!p.pit,p.inv,K.l|K.r<<1|K.u<<2|K.d<<3|K.b<<4,lives,+!!q.out,p.gen,p.gun,p.lvl,+p.rapid,p.kick|0);return live});use(0);
  const b=boss;fx=fx.slice(-18);
  const o={g:mate,st:state,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,cs:crushed,sc2:scars,rg:rigs.map(r=>[r.id,r.x,r.gone]),mt:mounted,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),fl:flash,sc:S.map(q=>q.score||0),p:all,
-  f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.win==='s'?10:f.win==='b'?11:f.nade?9:f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.rider?13:f.leap?14:f.shield>0?16:f.swat?(f.hp>2?5:6):f.lard?17:f.tough?7:f.suit?12:f.op!==undefined?15:0,idOf(f),f.shield?f.shield:f.op|0]),hz:haz,
+  f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.win==='s'?10:f.win==='b'?11:f.nade?9:f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.rider?13:f.leap?14:f.shield>0?16:f.swat?(f.hp>2?5:6):f.lard?17:f.tough?7:f.suit?12:f.op!==undefined?15:f.cop?18:0,idOf(f),f.shield?f.shield:f.op|0]),hz:haz,
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
@@ -5214,7 +5220,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
   Object.assign(p,{dead:a[6],pit:!!a[7],inv:a[8],gen:a[12],gun:a[13],lvl:a[14],rapid:!!a[15]});if(!mine||o.b?.[18])p.kick=a[16];
   if(!mine){const m=a[9];Object.assign(K,{l:m&1,r:m>>1&1,u:m>>2&1,d:m>>3&1,b:m>>4&1})}lives=a[10];S[i].out=!!a[11]});use(0);
  state=o.st;[zone,trip]=o.zn||[0,0];[tremor,tremors]=o.tm||[0,0];SINK.length=0;SINK.push(...o.tm&&o.tm[2]||[]);cracks=o.tm&&o.tm[3]||[];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;topside=!!o.ts;if(crushed!==(o.cs|0)){crushed=o.cs|0;SURF=[]}scars=o.sc2||[];rigs=(o.rg||[]).map(([id,x,gone])=>({id,x,gone}));mounted=o.mt|0;riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
- foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,rider:a[8]===13,leap:a[8]===14,nade:a[8]===9,win:a[8]===10?'s':a[8]===11?'b':undefined,swat:a[8]===5||a[8]===6||a[8]===9||a[8]===16,shield:a[8]===16?a[10]:0,lard:a[8]===17,tough:a[8]===7,suit:a[8]===12,id:a[9],op:a[8]===15?a[10]:undefined,hp:a[8]===5||a[8]===16?6:2,spit:(city()||lab())&&a[7]>0}));
+ foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,rider:a[8]===13,leap:a[8]===14,nade:a[8]===9,win:a[8]===10?'s':a[8]===11?'b':undefined,swat:a[8]===5||a[8]===6||a[8]===9||a[8]===16,shield:a[8]===16?a[10]:0,lard:a[8]===17,tough:a[8]===7,cop:a[8]===18,suit:a[8]===12,id:a[9],op:a[8]===15?a[10]:undefined,hp:a[8]===5||a[8]===16?6:2,spit:(city()||lab())&&a[7]>0}));
  birds=o.v.map(a=>({x:a[0],y:a[1],vx:a[2],age:a[3],id:a[4]}));drones=o.q.map(a=>({x:a[0],y:a[1],age:a[2],id:a[3]}));
  haz=o.hz||[];hazCam=o.c;
  items=o.it.map(a=>({x:a[0],y:a[1],k:a[2],x2:!!a[3],age:a[4]|0}));
