@@ -437,7 +437,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -1057,13 +1057,11 @@ function waves(b){for(const s of [-1,1])shots.push({x:b.x+24+s*26,y:FLOOR-6,vx:s
 // he bowls grenades along the road: they roll, bounce off cars, and go off on a fuse or on whoever they reach
 function bowl(b,d,v){shots.push({x:b.x+24+d*22,y:b.y+52,vx:d*v,vy:-1.6,bad:true,k:'q',life:90});beep(420,.14,180,'triangle')}
 function kaboom(x){boom(x,FLOOR-6);boom(x,FLOOR-18);beep(70,.45,30,'sawtooth');bangs.push({x,n:10});flash=Math.max(flash,3)}
-// scars: [x, size]. 0 and 1 are where he landed, 2 where one of his grenades went off
-function pock(x){x=Math.round(x);if(!scars.some(([sx,k])=>k===2&&Math.abs(sx-x)<14))scars.push([x,2])}
 function rollShot(s){s.x+=s.vx;s.vy+=.25;s.y+=s.vy;
  if(s.y>=FLOOR-4){s.y=FLOOR-4;s.vy=s.vy>1.2?-s.vy*.45:0}
  for(const [x,w,h] of standing())if(s.x>x-3&&s.x<x+w+3&&s.y>FLOOR-h){s.vx=(s.x<x+w/2?-1:1)*Math.abs(s.vx)*.7;s.x+=s.vx*2}
  let met=false;each(()=>{if(touch(s.x-3,s.y-4,6,8,2))met=true});
- if(--s.life<=0||met){s.done=1;kaboom(s.x);pock(s.x)}}
+ if(--s.life<=0||met){s.done=1;kaboom(s.x);}}
 // where he jumps to next: a car (which does not survive it), a ledge, or right at you
 // walk up to the two cars and the two ledges and the screen holds there until one of you is finished
 const PEN={cam:72,lo:80,hi:384,at:190},SURGE={all:290,climb:150,leap:206,land:246};
@@ -1115,13 +1113,7 @@ function blaze(x,base,w,seed){
  for(let i=0;i<4;i++){const u=((t*.6+i*16+seed*7)%64)/64;g.globalAlpha=.42*(1-u);disc(x+w*.45+Math.sin(u*5+i+seed)*5+u*12,base-14-u*42,3+u*9,'#6c6474')}g.globalAlpha=1;
  for(const [at,h,o] of [[.16,13,0],[.4,22,2.1],[.6,16,4.4],[.83,10,1.2]])flame(x+w*at,base,h,seed+o);
  for(let i=0;i<5;i++){const u=((t+i*23+seed*11)%46)/46;if(u<.85)R(Math.round(x+w*(.15+i*.17)+Math.sin(u*7+i)*4),Math.round(base-10-u*36),1,1+(u<.4),u<.5?'#ffe060':'#f07018')}}
-function shellHole(x){
- // soot thrown out around it, then the bowl itself: a black middle inside a lip of broken tarmac
- const oval=(y,rx,ry,c)=>{for(let j=-ry;j<ry;j++){const w=Math.round(rx*Math.sqrt(1-((j+.5)/ry)**2));R(x-w,y+j,w*2,1,c)}};
- g.globalAlpha=.55;oval(FLOOR+5,25,10,'#08060a');g.globalAlpha=1;
- oval(FLOOR+4,18,8,'#8c8490');oval(FLOOR+5,16,7,'#54382c');oval(FLOOR+6,12,5,'#08060a');
- for(const [dx,dy,w] of [[-22,-1,5],[17,-2,6],[-9,-4,4],[8,12,4],[-24,8,3],[22,7,3]]){R(x+dx-1,FLOOR+dy-1,w+2,5,'#08060a');R(x+dx,FLOOR+dy,w,3,'#8c8490');R(x+dx,FLOOR+dy,w,1,'#c0b8c4')}}
-function roadScar(x,big){if(x<-70||x>W+70)return;if(big===2)return shellHole(x);const r=big?38:20;
+function roadScar(x,big){if(x<-70||x>W+70)return;const r=big?38:20;
  // torn-up tarmac, cracks running out of it, and the slabs it threw up
  R(x-r,FLOOR-1,r*2,big?13:7,'#08060a');R(x-r+4,FLOOR+(big?12:6),r*2-10,3,'#2c2428');
  for(let i=0;i<(big?9:5);i++){const d=i&1?1:-1;let cx=x+d*(r-4),cy=FLOOR+2+(i*5)%(big?22:12);for(let k=0;k<4;k++){const nx=cx+d*(5+(i+k)%4),ny=cy+((i*3+k*5)%7-3);R(Math.min(cx,nx),ny,Math.abs(nx-cx)+1,1,'#050406');R(Math.min(cx,nx),ny+1,Math.abs(nx-cx),1,'#5c5458');cx=nx;cy=ny}}
@@ -1226,7 +1218,7 @@ function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;if(Math.abs(b.vx)!==1)b.vx=1
  if(b.w%90===1){beep(55,.5,30,'sawtooth')}
  each(()=>{if(touch(b.x+10,FLOOR-78,28,78))hurt()})}
 const WIND=42,DAZE=80,PINNED=150,NADE={grab:30,throw:56,fuse:60};
-let fin=0,toss=null;
+let fin=0,toss=null,blown=null;
 const rest_=b=>{b.mv=0;b.mt=0;b.cd=150};
 // away: 1 you are down, 2 roaring then walking off, 3 gone and waiting, 4 heard and about to step back in
 function retreat(b){b.w=Math.max(b.w,40);
@@ -1262,7 +1254,7 @@ function lastThrow(){const b=boss;
  if(++g_.n%(g_.n<36?12:6)===0)beep(1100+g_.n*10,.05,600,'square');
  if(g_.n<NADE.fuse)return;
  flash=14;shaken+=1;beep(60,1.2,24,'sawtooth');beep(40,1.4,30,'square');for(let i=0;i<6;i++)boom(g_.x+(i%3-1)*18,FLOOR-10-(i>>1)*24);
- each(()=>{if(touch(g_.x-34,FLOOR-60,68,60))hurt()});toss=null;caveIn()}
+ each(()=>{if(touch(g_.x-34,FLOOR-60,68,60))hurt()});blown=Math.round(g_.x);toss=null;caveIn()}
 function drawToss(cm){if(!toss)return;const x=toss.x-cm,y=toss.y,lit=toss.n&&(toss.n<36?(toss.n>>3)&1:(toss.n>>2)&1);
  disc(x,y,5,'#10140c');disc(x,y,4,lit?'#ff3020':'#5c7c3c');disc(x-1,y-1,1.5,lit?'#ffe060':'#94b864');R(x-2,y-7,4,3,'#a8acb8');R(x+1,y-6,3,1,'#f0c030')}
 // dazed: what goes round his head
@@ -3609,6 +3601,8 @@ function drum(x,y,w,h,hurt,flash){const d=w-1;R(x,y,d,h,'#101410');R(x+1,y+1,d-2
 // a crater seen a little from above: you look down the far wall, through the layers of earth, into the dark
 const SOD={lip:['#58984c','#347838','#205030'],wall:['#b4804c','#8c5830','#6c4024','#482818','#24140c'],floor:['#7c5434','#946844'],bit:'#a07c54',crack:'#0c1c10'},
  FLAG={lip:['#a098ac','#746c84','#443c54'],wall:['#908498','#6c6078','#4c4058','#302638','#18121e'],floor:['#584c64','#706480'],bit:'#948ca0',crack:'#08060a'};
+// the same hole in broken concrete, for where the chase's grenade goes off
+const RUBBLE={lip:['#989ca4','#6c7078','#44484e'],wall:['#8c9098','#646870','#484c54','#2c3036','#16181c'],floor:['#54585e','#6c7076'],bit:'#a8acb4',crack:'#08080a'};
 function pit(x,w,seed,deep,C){const cx=Math.round(x+w/2),rx=Math.round(w/2)+4,ry=deep?17:12,cy=FLOOR+(deep?12:9);
  // half the width of an oval on one row, with a slow wobble so the edge is torn but not toothed
  const half=(y,ox,oy,a,b)=>{const v=(y+.5-oy)/b;return Math.abs(v)>=1?0:a*Math.sqrt(1-v*v)*(1+.06*Math.sin(y*.55+seed)+.04*Math.sin(y*1.3+seed*2))};
@@ -4532,6 +4526,7 @@ function draw(){
   if(bay())hatch(cm);if(duct()){gateWorld(cm);armsWorld(cm)}
   if(climb)for(const [lx,y,w] of LEDGES){const x=lx-cm,c=['#43584c','#90a898'];R(x,y,w,8,c[0]);R(x,y,w,2,c[1]);for(let k=8;k<w;k+=14)R(x+k,y+3,2,5,'#201820')}
   if(road()&&!riding)for(const [sx,big] of scars)roadScar(Math.round(sx-cm),big);
+  if(city()&&blown!==null)pit(Math.round(blown-cm)-20,40,blown,false,RUBBLE)
   for(const [bx,w,h] of climbed?[]:blocks){const x=bx-cm,y=FLOOR-h;if(x+w<-20||x>W+8||smashedBox(bx))continue;
    if(bay()||duct()){cargo(x,y,w,h);continue}if(lab()){deskOrCabinet(x,y,w,h);continue}
    if(station()){if(bx<SPLIT){deskOrCabinet(x,y,w,h);continue}
@@ -4598,7 +4593,7 @@ function draw(){
   if(tomb&&climb)drawTomb(cm);
   if(wormDying())drawCorpse(boss,cm);
   else if(boss.on&&!boss.gone){const b=boss,bar=()=>{R(W/2-64,vy+10,128,6,'#000');R(W/2-63,vy+11,Math.max(0,b.hp)*126/b.max,4,'#d83c48')};
-   if(city()){drawWarden(b,cm);if(!b.reach&&(b.mv===3||b.mv===4))daze(b.x-cm+24,FLOOR-118)}
+   if(city()){drawWarden(b,cm);drawToss(cm);if(!b.reach&&(b.mv===3||b.mv===4))daze(b.x-cm+24,FLOOR-118)}
    else if(bay()){if(b.res)drawHelp(b,cm)}
    else if(station()||road()||duct()||lab()){if(!(station()&&b.intro>BURST))drawWarden(b,cm);if(!b.rise&&!b.dying&&!b.intro)bar()}
    else if(grave()){drawTentacles(b,cm);if(b.talk){drawWorm(b,cm);eruption(b,cm)}if(!b.intro)bar()}
@@ -4711,7 +4706,7 @@ function draw(){
  if(state==='play'&&grave()&&tremors===1&&tremor&&tremor<85&&!boss.on)says((cur?S[0].p:p).x-cam,96,['"WHAT THE HELL IS THAT?"'],'#3c6cd8');
  digTalk(cam);
  hoodTalk(cam);
- yardTalk(cam);sewerTalk(cm);quakeTalk(cm);chaseTalk(cm);drawToss(cm);surgeTalk(cm);findTalk(cm);armedTalk(cam);darkTalk(cam);upgradeTalk(cam);retroTalk(cam);nadeTalk(cam);
+ yardTalk(cam);sewerTalk(cm);quakeTalk(cm);chaseTalk(cm);surgeTalk(cm);findTalk(cm);armedTalk(cam);darkTalk(cam);upgradeTalk(cam);retroTalk(cam);nadeTalk(cam);
  wardenTalk(cam);pleadTalk(cam);highTalk(cam);farewellTalk(cm);rideTalk(cm);lullTalk(cm);crashTalk(cm);
  if(state==='play'&&station()&&cutscene()&&!briefing()){const n=boss.intro,x=OFFICER()-cam;if(n>TURN+10)says(x,78,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
@@ -4915,7 +4910,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0,b.mv|0,b.mt|0,b.pin|0]:0,gd:[fin,toss,dents],l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n,b.goo|0]),dk:[power,opOut,felt,stung,fled,grabs,lockHits,gateAt,gateSeen,gateDown,gateClank,healAt],fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0,b.mv|0,b.mt|0,b.pin|0]:0,gd:[fin,toss,dents,blown],l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n,b.goo|0]),dk:[power,opOut,felt,stung,fled,grabs,lockHits,gateAt,gateSeen,gateDown,gateClank,healAt],fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -4932,7 +4927,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  haz=o.hz||[];hazCam=o.c;
  items=o.it.map(a=>({x:a[0],y:a[1],k:a[2],x2:!!a[3],age:a[4]|0}));
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
- boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16],vx:o.b[17],res:o.b[18],ax:o.b[19],mv:o.b[20],mt:o.b[21],pin:o.b[22]}:boss;[fin,toss]=o.gd||[0,null];if(JSON.stringify(dents)!==JSON.stringify(o.gd?.[2]||{})){dents={...o.gd?.[2]};SURF=[]}
+ boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16],vx:o.b[17],res:o.b[18],ax:o.b[19],mv:o.b[20],mt:o.b[21],pin:o.b[22]}:boss;[fin,toss]=o.gd||[0,null];blown=o.gd?.[3]??null;if(JSON.stringify(dents)!==JSON.stringify(o.gd?.[2]||{})){dents={...o.gd?.[2]};SURF=[]}
  lamps=o.l||lamps;layout();op=o.op|0;
  [chips,chipBy]=o.ck||[0,0];first2=o.ck?.[2]??null;tomb=o.tb?{x:o.tb[0],n:o.tb[1],dir:o.tb[2],down:o.tb[3]}:null;falls=(o.fl2||[]).map(([id,x,y,r,hp,flash])=>({id,x,y,r,hp,flash,vy:0}));[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;sw=o.ld|0;power=o.dk?o.dk[0]:null;opOut=o.dk?o.dk[1]:[null,null,null];felt=o.dk&&o.dk[2]||[];stung=o.dk&&o.dk[3]||[];fled=o.dk&&o.dk[4]||[];grabs=o.dk&&o.dk[5]||[];if(o.dk){lockHits=o.dk[6]||0;gateAt=o.dk[7]??null;gateSeen=o.dk[8]??null;gateDown=o.dk[9]??null;gateClank=o.dk[10]||0;healAt=o.dk[11]??null}sniffAt=o.sn??null;modAt=o.md??null;blk=o.bk??null;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n,goo])=>({x,n,goo}));
  {const [n,m]=o.cr||[0,0];scan=n;if(road()&&!riding){if(!crates[0]?.road)crates=roadCrates();crates.forEach((c,i)=>c.open=!!(m>>i&1))}else if(!station()&&!city())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
