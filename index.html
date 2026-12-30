@@ -986,8 +986,10 @@ function drawFallingToKnees(b,x,fl,d){const k=kneel(d),low=finLow(),hip=KNEEL.hi
  if(k>0){g.globalAlpha=Math.min(1,k*2);kneeLegs(x,k);g.globalAlpha=1}}
 function finaleMove(){const n=boss.dying,low=finLow(),tx=END-W+[228,258][cur],from=low?tx:END-W+[196,206][cur],low_=FLOOR-33,top=low?low_:168-33,leap=n-FIN.jump-cur*10;
  p.vx=0;p.vy=0;p.prone=false;p.kick=p.kick||0;
- if(n<FIN.jump){const d=from-p.x;if(n>=FIN.walk&&Math.abs(d)>.5){p.dir=Math.sign(d);p.x+=p.dir*Math.min(Math.abs(d),Math.max(1.5,Math.abs(d)/(FIN.jump-n)));p.vx=p.dir*1.4}else p.dir=n>=FIN.walk?-1:1;p.y=Math.min(low_,p.y+4);p.on=p.y>=low_;return}
- const u=Math.max(0,Math.min(1,leap/30));p.dir=leap<30&&!low?1:-1;p.x=from+(tx-from)*u;
+ // eyes on him the whole way, even when that means backing up to the mark
+ const face=()=>{p.dir=boss.x+24<p.x+9?-1:1};
+ if(n<FIN.jump){const d=from-p.x;if(n>=FIN.walk&&Math.abs(d)>.5){const way=Math.sign(d);p.x+=way*Math.min(Math.abs(d),Math.max(1.5,Math.abs(d)/(FIN.jump-n)));p.vx=way*1.4}face();p.y=Math.min(low_,p.y+4);p.on=p.y>=low_;return}
+ const u=Math.max(0,Math.min(1,leap/30));p.x=from+(tx-from)*u;face();
  if(u<1&&!low){p.y=low_+(top-low_)*u-34*Math.sin(Math.PI*u);p.on=u===0;p.vy=u===0?0:u<.6?-3:3}else{p.y=top;p.on=true}
 }
 // he goes to pieces, takes two pistols' worth of goodbye, and drops through the floor
