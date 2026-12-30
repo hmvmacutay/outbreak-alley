@@ -1077,12 +1077,15 @@ function comeUp(b){b.rise--;const n=SURGE.all-b.rise,x=b.x+24;
  if(n===SURGE.land){flash=10;beep(55,1.1,25,'sawtooth');beep(110,.8,40,'square');scars.push([x,0]);bangs.push({x,n:10});
   for(let i=0;i<5;i++)boom(x-32+i*16,FLOOR-5);splat(x,FLOOR-10,26,['#8c8490','#57505c','#38303c','#c8b0a0'])}
  if(!b.rise)b.cool=40}
-// one licking tongue of fire: fat at the root, curling to a point, hotter towards the middle
-function flame(x,base,h,seed){const tall=h*(1+.16*Math.sin(t*.19+seed)+.1*Math.sin(t*.43+seed*2.3));
+// one licking tongue of fire, pre-drawn as a short loop: fat at the root, curling to a point, hotter inside
+const FLAME={n:12,h:24};
+function tongue(k){return baked('flame'+k,24,34,()=>{const q=k/FLAME.n*Math.PI*2,h=FLAME.h,tall=h*(1+.16*Math.sin(q)+.1*Math.sin(q*2+2.3));
  for(const [size,col] of [[1,'#b82c10'],[.76,'#f07018'],[.5,'#ffc030'],[.27,'#fff0a0']]){const top=tall*size;
-  for(let k=0;k<top;k++){const u=k/top,half=h*.3*size*Math.pow(1-u,.8)*(.62+.38*Math.min(1,u*4)),
-    cx=x+Math.sin(t*.16+seed-u*3.4)*u*h*.22; // the sway travels up it
-   R(Math.round(cx-half),base-k-1,Math.max(1,Math.round(half*2)),1,col)}}}
+  for(let j=0;j<top;j++){const u=j/top,half=h*.3*size*Math.pow(1-u,.8)*(.62+.38*Math.min(1,u*4)),
+    cx=12+Math.sin(q-u*3.4)*u*h*.22; // the sway travels up it
+   R(Math.round(cx-half),33-j,Math.max(1,Math.round(half*2)),1,col)}}})}
+function flame(x,base,h,seed){const z=h/FLAME.h;
+ g.drawImage(tongue(((t/3|0)+Math.round(seed*3))%FLAME.n),Math.round((x-12*z)*2)/2,Math.round((base-34*z)*2)/2,24*z,34*z)}
 // a wreck alight: flames of different sizes, sparks going up, and a slow roll of smoke
 function blaze(x,base,w,seed){
  for(let i=0;i<4;i++){const u=((t*.6+i*16+seed*7)%64)/64;g.globalAlpha=.42*(1-u);disc(x+w*.45+Math.sin(u*5+i+seed)*5+u*12,base-14-u*42,3+u*9,'#6c6474')}g.globalAlpha=1;
@@ -1096,7 +1099,7 @@ function roadScar(x,big){if(x<-70||x>W+70)return;const r=big?38:20;
  if(!big)return;
  // the guard rail is bent out of shape, and it is still burning down there
  R(x-r-2,FLOOR-30,3,24,'#8c8898');R(x-r-14,FLOOR-30,14,3,'#8c8898');R(x+r,FLOOR-22,3,18,'#8c8898');R(x+r+3,FLOOR-24,13,3,'#8c8898');
- blaze(x-r+6,FLOOR,r*2-12,x>>6&7);
+ blaze(x-r+6,FLOOR,r*2-12,5);
  g.globalAlpha=.35;for(let i=0;i<4;i++){const u=(t+i*17)%52;disc(x-18+i*12+Math.sin(u/9)*4,FLOOR-10-u,3+u/9,'#484450')}g.globalAlpha=1}
 function warden(b){if(b.flash)b.flash--;
  if(station())return strain(b);
@@ -1732,7 +1735,7 @@ function drawRider(f,x){const X=x+6,y=f.y,pose=(t>>1)&1,st=f.charge|0;
  if(t&2)R(X-20,y+24,8,3,'#ff8030')}
 function leapWreck(x,gone){R(x,FLOOR-19,46,13,'#0c0a10');R(x+2,FLOOR-17,42,9,gone?'#201418':'#4c2c24');R(x+10,FLOOR-27,24,10,'#0c0a10');R(x+12,FLOOR-25,20,8,gone?'#140c10':'#382420');R(x+14,FLOOR-24,7,6,'#14141c');R(x+24,FLOOR-24,6,6,'#14141c');disc(x+9,FLOOR-7,4,'#0c0a10');disc(x+36,FLOOR-7,4,'#0c0a10');
  for(let i=0;i<(gone?7:3);i++){const n=(t+i*9)%27;g.globalAlpha=(gone?.6:.35)*(1-n/27);disc(x+8+i*(gone?6:9)-n*.7,FLOOR-30-n*(gone?1.4:.8),2+n*(gone?.3:.16),'#8c8490')}g.globalAlpha=1;
- if(gone){for(let i=0;i<6;i++){const h=6+((t>>1)+i*5)%11;R(x+3+i*7,FLOOR-18-h,5,h,'#e06018');R(x+4+i*7,FLOOR-18-h*.6,3,h*.6,'#ffe060')}return}
+ if(gone){for(const [a,h,o] of [[9,13,0],[21,21,2.1],[34,15,4.4]])flame(x+a,FLOOR-18,h,o);return}
  if(t&4)R(x+33,FLOOR-21,4,4,'#ff8030');
  // the red can
  const c=x+50;R(c,FLOOR-21,12,21,'#0c0a10');R(c+1,FLOOR-20,10,19,'#d01c24');R(c+2,FLOOR-20,2,19,'#ff6860');R(c+9,FLOOR-20,2,19,'#7c0c14');R(c+1,FLOOR-13,10,4,'#f0c030');R(c+5,FLOOR-13,2,4,'#181418');R(c+3,FLOOR-24,5,4,'#0c0a10');R(c+4,FLOOR-23,3,2,'#a8acb8');if((t>>3)%5===0)R(c+3,FLOOR-18,1,3,'#fff')}
@@ -3003,7 +3006,31 @@ function haul(x,y,w,h,kind,col,dim){const load=w*7+h+kind*13, // the luggage mus
   R(x+w*.49,top+3,1,b-top-4,ink);R(x+2,y+h*.68,w-4,2,dim?col:'#e8e4d8')}
  R(x+w-4,b-9,3,3,dim?'#8c7428':'#ffe880');R(x,b-9,2,4,dim?'#5c1c1c':'#e83c30');
  wheel(x+w*.17);if(kind===1)wheel(x+w*.34);wheel(x+w*.82)}
-const rig=(x,y,w,h,i)=>haul(x,y,w,h,i?1:0,i?'#3c7c58':'#c89030');
+// paint once at screen resolution, keep it, stamp it from then on
+function baked(key,w,h,paint){let c=PAINT.get(key);
+ if(!c){c=document.createElement('canvas');c.width=w*2;c.height=h*2;const keep=g;g=c.getContext('2d');g.scale(2,2);paint();g=keep;PAINT.set(key,c)}
+ return c}
+// the same vehicle with something very heavy dropped on it
+function wreckHaul(x,y,w,h,kind,col){const ink='#08060c',B=y+h,
+  shape=(c,...pts)=>{g.beginPath();pts.forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](x+a,b));g.closePath();g.fillStyle=c;g.fill();g.strokeStyle=ink;g.lineWidth=1;g.stroke()},
+  wheel=(cx,cy,ry)=>{g.save();g.translate(x+cx,cy);g.scale(1,ry/6);disc(0,0,6,ink);disc(0,0,4,'#2c2834');disc(0,0,1.8,'#787c8c');g.restore()};
+ // luggage burst across the road
+ for(let i=0;i<9;i++){const a=x-8+i*(w+10)/8+rnd(i*7,5),q=3+rnd(i*3,3);R(a-1,B-q-1,8,q+2,ink);R(a,B-q,6,q,['#a84838','#3c6890','#a89048','#705890','#c8c0b0'][rnd(i*11,5)]);R(a+2,B-q,1,q,ink)}
+ // the body, folded in the middle where he landed
+ const roof=B-h*.62,sill=B-5;
+ shape(col,[0,sill],[1,roof+2],[w*.16,roof-3],[w*.27,roof+5],[w*.4,B-h*.3],[w*.52,B-h*.38],[w*.64,B-h*.24],[w*.73,roof+1],[w*.86,roof-1],[w*.93,roof+9],[w,B-12],[w-2,sill]);
+ g.globalAlpha=.5;shape('#14080c',[w*.24,sill],[w*.4,B-h*.3],[w*.52,B-h*.38],[w*.64,B-h*.24],[w*.74,sill]);g.globalAlpha=1;
+ // windows stove in, with what glass is left
+ for(const [a,b] of [[.05,.24],[.74,.9]]){shape('#0c1020',[w*a,roof+9],[w*a+2,roof+4],[w*b,roof+5],[w*b+2,roof+11]);for(let k=0;k<3;k++)shape('#8cc0d8',[w*a+2+k*4,roof+5],[w*a+5+k*4,roof+5],[w*a+3+k*4,roof+8+k%2*2])}
+ // creases, scorching, a door hanging off and the bumper on the ground
+ g.strokeStyle=ink;for(const [a,b,c,d] of [[.28,.42,.4,.16],[.46,.34,.55,.14],[.68,.3,.62,.12],[.1,.3,.22,.2]]){g.beginPath();g.moveTo(x+w*a,B-h*b);g.lineTo(x+w*c,B-h*d);g.stroke()}
+ g.globalAlpha=.55;for(let i=0;i<7;i++)disc(x+w*(.2+i*.1),B-h*(.28+(i%3)*.08),2+rnd(i*5,4),'#100808');g.globalAlpha=1;
+ shape(col,[w*.3,sill-2],[w*.46,sill-6],[w*.5,B+1],[w*.34,B+2]);shape('#8c90a4',[w-6,B-3],[w+7,B-6],[w+8,B-3],[w-5,B]);
+ if(kind===1)for(let k=0;k<3;k++){R(x+3+k*7,roof+2+k*2,1,h*.3,ink)}
+ wheel(w*.15,B-4,5);wheel(w*.82,B-3,3.5);wheel(w+9,B-1,2.6)}
+function rig(x,y,w,h,i,broken){const kind=i?1:0,col=i?'#3c7c58':'#c89030';
+ const c=baked('rig'+kind+(broken?'x':'')+w+'x'+h,w+32,h+24,()=>(broken?wreckHaul(12,12,w,h,kind,col):haul(12,12,w,h,kind,col)));
+ g.drawImage(c,Math.round(x*2)/2-12,Math.round(y*2)/2-12,w+32,h+24)}
 function highway(cm,d){
  
  layer('g3',1,cm,n=>{
@@ -4343,11 +4370,10 @@ function draw(){
    if(bay()||duct()){cargo(x,y,w,h);continue}if(lab()){deskOrCabinet(x,y,w,h);continue}
    if(station()){if(bx<SPLIT){deskOrCabinet(x,y,w,h);continue}
     car(x,y,w,h,bx/20|0);if(crates.some(c=>c.k==='c'&&c.open&&c.x===bx)){g.globalAlpha=.72;R(x,y,w,h,'#000');g.globalAlpha=1;
-     for(let i=0;i<6;i++){const z=5+((t>>2)+i*5)%11;R(x+4+i*7,y-z+3,5,z,i&1?'#f08020':'#ffc030');R(x+5+i*7,y-z/2+3,3,z/2,'#ffe880')}}continue}
+     blaze(x+4,y+4,w-8,bx&7)}continue}
    if(city()){if(bx<CAVE)drum(x,y,w,h);else car(x,y,w,h,bx/20|0);continue}
    if(grave()&&bx>=CATA&&bx<GARDEN){coffin(x,y,w,h);continue}
-   if(road()&&!riding&&crushed>>blocks.findIndex(e=>e[0]===bx)&1){g.save();g.translate(0,FLOOR);g.scale(1,.6);g.translate(0,-FLOOR);rig(x,y,w,h,bx>200);g.globalAlpha=.7;R(x,y,w,h,'#000');g.globalAlpha=1;g.restore();
-    blaze(x+4,FLOOR-10,w-8,bx>200?3:0);continue}
+   if(road()&&!riding&&crushed>>blocks.findIndex(e=>e[0]===bx)&1){rig(x,y,w,h,bx>200,true);blaze(x+4,FLOOR-h*.3,w-8,bx>200?3:0);continue}
    if(road()&&!riding){rig(x,y,w,h,bx>200);continue}
    if(hood()||road()){if(w>30)car(x,y,w,h,bx/20|0);else bin(x,y,w,h);continue}
    R(x,y+3,w,h-3,'#14141c');R(x+2,y,w-4,4,'#14141c');R(x+1,y+4,w-2,h-4,'#6c7488');R(x+3,y+1,w-6,4,'#6c7488');R(x+3,y+1,w-6,1,'#b0b8c8');R(x+1,y+4,2,h-4,'#9098ac');R(x+w-4,y+4,3,h-4,'#4c5266');
