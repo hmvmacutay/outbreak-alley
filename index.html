@@ -161,7 +161,7 @@ const ROAD=[[],[],[]];
 // hangar 6: supply crates, torn floor and catwalks
 const BAY=[[[340,44,20],[720,18,18],[1020,32,20],[1480,44,20],[2420,44,20],[2860,32,20]],
  [[560,36,0],[1200,30,1],[2140,30,1],[2204,30,1],[2640,36,0]],
- [[260,160,64],[470,150,80],[820,160,64],[1100,155,96],[1220,118,56],[2100,150,120],[2560,160,64],[3000,150,64]]];
+ [[1175,146,80],[2127,146,120]]];
 // the hangar swarm: 20 seconds of rush, ten to breathe, then 30 seconds of the tough ones
 const WAVE=20*60,WAVE2=30*60,REST=10*60,HOLD=WAVE+REST+WAVE2;
 const phase=b=>{const e=b.max-b.hp,n=e>=WAVE+REST?1:0,u=e-n*(WAVE+REST);return{n,u,rest:!n&&u>=WAVE}};
@@ -297,11 +297,11 @@ function bayTalk(cm){if(!bay()||state!=='play')return;const two=S.length>1&&!S[0
 // the access route: acid channels and cargo
 const DUCT=[[[300,32,20],[880,18,28],[1300,44,20],[1760,18,28],[2300,32,20],[2760,18,18]],
  [[520,30,1],[1060,104,1],[1560,30,1],[2040,36,0],[2500,100,1]],
- [[240,160,64],[1040,155,64],[1110,150,64],[1500,160,56],[2480,155,64],[2540,150,64],[2900,150,64]]];
+ [[495,146,80],[1064,146,96],[1535,146,80],[2502,146,96]]];
 // the laboratory: benches, cabinets and breaches in the floor
 const LABS=[[[360,44,20],[700,18,32],[1150,44,20],[1620,18,32],[2060,44,20],[2520,18,32],[2860,44,20],[3200,18,32],[3660,44,20],[4200,18,32]],
  [[560,30,1],[980,36,0],[1420,30,1],[1484,30,1],[1900,104,1],[2360,36,0],[2700,30,1],[3340,36,0],[3800,30,1],[3864,30,1],[4330,36,0]],
- [[250,160,64],[520,150,80],[830,155,96],[950,118,56],[1880,155,64],[1960,150,56],[2180,160,64],[3000,150,64],[3420,155,96],[3540,118,56],[3900,150,80],[4060,160,64],[4490,150,64],[4660,150,64]]];
+ [[535,146,80],[1397,146,140],[1904,146,96],[2675,146,80],[3777,146,140],[4490,146,64],[4660,146,64]]];
 const TANKS=[470,880,1320,1780,2240,2660,3060,3520,3960];
 const LAMPS=[470,820,1200,1640,1940,2420,2880,3160],LEN=62;
 // the cave-in: the street ahead is buried and the only way on is up
@@ -878,7 +878,7 @@ const atHeart=s=>(city()||road()||(duct()||lab())&&eyesOpen())&&!!boss&&s.vx*(bo
 // the one thing made to end it. healAt is the frame he started healing
 let healAt=null;
 // walk over to the left ledge, leap up onto it, then turn round to face what is left of him
-function finaleMove(){const n=boss.dying,tx=END-W+[86,56][cur],from=END-W+[140,160][cur],low_=FLOOR-33,top=150-33,leap=n-FIN.jump-cur*10;
+function finaleMove(){const n=boss.dying,tx=END-W+[86,56][cur],from=END-W+[140,160][cur],low_=FLOOR-33,top=146-33,leap=n-FIN.jump-cur*10;
  p.gen=++gen;S[cur].pos=null;p.prone=false;p.vx=0;p.vy=0; // the host moves both, so the guest must take it
  if(n<FIN.jump){const d=from-p.x;p.dir=1;if(n>=FIN.walk&&Math.abs(d)>.5){p.dir=Math.sign(d);p.x+=p.dir*Math.min(Math.abs(d),Math.max(1.5,Math.abs(d)/(FIN.jump-n)));p.vx=p.dir*1.4}else if(n>=FIN.walk)p.dir=-1;p.y=Math.min(low_,p.y+4);p.on=p.y>=low_;return}
  const u=Math.max(0,Math.min(1,leap/30));p.dir=leap<46?-1:1;p.x=from+(tx-from)*u;
