@@ -3936,6 +3936,19 @@ function underGraves(){const F=FLOOR,line=(x,y,u,v,c,w)=>{g.strokeStyle=c;g.line
  // soil still sliding in, and the dark waiting below
  for(const x of [34,132,222,338])for(let k=0;k<9;k++){const y=(t*2+k*11+x)%96;R(x+rnd(k,6)-3,F+4+y,1+(k&1),2,'#7c5c40')}
  for(let k=0;k<5;k++){g.globalAlpha=.2;R(0,F+40+k*12,W,170,'#000')}g.globalAlpha=1}
+// the torn lip of the lawn: sods still hanging by their roots, soil under them, blades standing and flopped over
+function turf(x,w){const F=FLOOR,blade=(bx,by,tx,ty,c,k=1.3)=>{g.strokeStyle=c;g.lineWidth=k;g.lineCap='round';g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo(bx+(tx-bx)*.2,ty-(ty<by?0:5),tx,ty);g.stroke()},
+  G=['#1c5024','#2c7030','#3c8c3c','#58a844','#84c058'];
+ for(let i=0,px=x;px<x+w;i++,px+=12){const sag=i%4===1?6+rnd(i,4):i%3===2?3:0,a=px-1,b=px+12,top=F-3;
+  // the sod: earth clinging under a skin of green, drooping where it has nearly let go
+  poly([[a,top],[b,top],[b-1,top+5+sag],[px+7,top+9+sag+rnd(i*3,4)],[px+2,top+6+sag*.6],[a,top+4]],'#4c3020');
+  poly([[a,top],[b,top],[b-1,top+3+sag*.7],[px+6,top+2+sag*.4],[a,top+3]],'#245c2a');
+  for(let k=0;k<3;k++)R(px+2+rnd(i+k*7,8),top+4+sag*.5+rnd(i*k+3,4),1.5,1.5,'#8c6c48');
+  // a tuft standing on it
+  for(let k=0;k<7;k++){const bx=px+k*1.8,h=3+rnd(i*7+k,7)+(k===3?2:0),lean=rnd(i+k*5,7)-3+(sag?3:0);blade(bx,top+1,bx+lean,top-h+sag*.3,G[1+(i+k)%4])}
+  // and the long ones hanging down into the hole
+  for(let k=0;k<(sag?4:2);k++){const bx=px+1+k*3,d=5+rnd(i*5+k,8)+sag;blade(bx,top+1,bx+(k&1?3:-3)+rnd(i+k,3),top+d,G[(i+k)%3],1.1)}
+  if(i%5===3){R(px+5,top-7,2,2,'#e8e0c0');R(px+5.5,top-5,1,4,G[1])}}}
 // what was holding the hangar up, once the floor is gone: footings, snapped scaffolding, pipes and bare rebar
 function foundations(){const F=FLOOR,line=(x,y,u,v,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()},
   tube=(x,y,u,v)=>{line(x,y,u,v,'#0c0a10',4);line(x,y,u,v,'#6c6458',2.2);line(x-.6,y-.6,u-.6,v-.6,'#a49c8c',.7)};
@@ -4663,7 +4676,7 @@ function draw(){
    if(deep){R(x,FLOOR-3,w,h+3,'#000');lips(x,w,true)}
    else{R(x,FLOOR-3,w,h+3,'#5c3c24');R(x,FLOOR-3,w,6,'#241408');R(x,FLOOR+17,w,3,'#c8a070');lips(x,w,false)}}
   if(digging()&&trip>=FALL-30&&trip<UNDER){const k=Math.min(1,(trip-FALL+30)/40),w=(W+60)*k,x=W/2-w/2;R(x,FLOOR-3,w,170,'#000');g.save();g.beginPath();g.rect(x,FLOOR-3,w,170);g.clip();underGraves();g.restore();
-   for(let i=0;i<w;i+=13){R(x+i,FLOOR-3,7,3+rnd(i,7),'#2c7030');const y=FLOOR+((trip-FALL+30)*(2+i%3)+i*7)%70;R(x+i+2,y,5+i%4,5,'#5c4430')}}
+   for(let i=0;i<w;i+=13){const y=FLOOR+((trip-FALL+30)*(2+i%3)+i*7)%70;R(x+i+2,y,5+i%4,5,'#5c4430')}turf(x,w)}
   if(grave()&&boss&&boss.marks)for(const m of boss.marks)if(m-cm>-40&&m-cm<W+40)mound(m-cm,30);
   // the ground splitting before it goes
   for(const [hx,w,,left] of cracks){const x=Math.round(hx-cm),k=Math.max(0,Math.min(1,1-left/WARN));if(x+w<0||x>W)continue;
