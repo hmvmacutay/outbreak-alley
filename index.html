@@ -361,7 +361,7 @@ const holeAt=x=>holes.find(([hx,w])=>x>hx&&x<hx+w),low=()=>p.y+33>FLOOR+6,hidden
 function ground(x){let y=FLOOR;for(const [bx,w,h] of standing())if(x>bx&&x<bx+w)y=FLOOR-h;return y}
 let demo=null,idle=0,stage=1,ac,state='title',p,cam,shots,foes,items,birds,drones,dt,bonus,gore=[],blasts=[],flash=0,bt,boss,lives,t=0,spawn,best=0,prevA=0;
 try{best=+localStorage.getItem('oa-best2')||0}catch(e){}
-function beep(f,d,to,type){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
+function beep(f,d,to,type){if(!ac||demo&&ac.state!=='running')return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
 const remote={l:0,r:0,u:0,d:0,a:0,b:0};
 let ph=0,gi=0,sel=0,tries=3,mark={tally:[]},pu=0,pd=0,painted=-1;
 const NAMES=['THE NEIGHBORHOOD','THE CEMETERY','POLICE STATION','THE SEWERS','THE HIGHWAY','HANGAR 6','THE ACCESS ROUTE','THE LABORATORY'];
@@ -5875,7 +5875,7 @@ function plugged(has){if(has===hadPad)return;hadPad=has;document.body.classList.
 // ---- vibration: the controller if one is in use, otherwise the phone. quietly does nothing where neither can ----
 let bang=0,shot=0,bangAt=0,wasDying=0,jolt=0;
 // iPad Safari cannot buzz, so for a boss the screen shakes and thuds as well
-function thud(){if(!ac)return;const n=ac.currentTime,d=.45,o=ac.createOscillator(),v=ac.createGain();
+function thud(){if(!ac||demo&&ac.state!=='running')return;const n=ac.currentTime,d=.45,o=ac.createOscillator(),v=ac.createGain();
  o.type='triangle';o.frequency.setValueAtTime(150,n);o.frequency.exponentialRampToValueAtTime(38,n+d);
  v.gain.setValueAtTime(.35,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
 function buzz(ms,strong,weak){try{if(document.body.classList.contains('gp')){
@@ -5917,7 +5917,8 @@ function tick(){sent++;pollPad();
  if(role==='host'){hostTick();if(lost)return;step();if(role==='host'&&sent%2===0)room.presence({role:'host',s:pack(),...stamp()}).catch(()=>{})}else step()}
 // ---- left alone on the start screen, the game shows itself off: two computer players, three short pieces ----
 const DEMO={wait:300,len:1200,crowd:70,every:480,again:200,blind:150,lapse:[180,420],clips:[{stage:1,cam:520,guns:['P','P']},{stage:2,cam:60,once:[1,150],high:true,guns:['N','N']},{stage:3,cam:240,once:[1,150],guns:['S','N']}]};
-function demoClip(i){const c=DEMO.clips[i];demo=null;toTitle();duo=true;reset();stage=c.stage;begin();demo={i,n:0};
+function demoClip(i){const c=DEMO.clips[i];audio(); // some browsers will start sound on their own
+ demo=null;toTitle();duo=true;reset();stage=c.stage;begin();demo={i,n:0};
  op=0;scan=0;tremorAt=1e9;cam=c.cam;go('play');
  S.forEach((q,j)=>{q.keys={l:0,r:0,u:0,d:0,a:0,b:0,n:0};use(j);lives=30;Object.assign(p,{gun:c.guns[j],x:cam+(j?48:116),y:FLOOR-33,vx:0,vy:0,on:true,dir:1,inv:0,last:null})});use(0);K=S[0].keys;spawn=1}
 function stopDemo(){demo=null;idle=0;toTitle();duo=false;mu=keys.u;md=keys.d;ml=keys.l;mr=keys.r;mb=keys.b}
