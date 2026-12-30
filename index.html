@@ -5568,7 +5568,13 @@ function draw(){
   else{['RETRY STAGE '+stage+'  ('+tries+' left)','END GAME'].forEach((s,i)=>{const y=MENU[i],on=sel===i;R(60,y-15,200,22,on?'#d83c48':'#2b2840');txt((on?'▶ ':'')+s,y,12,'#fff')});txt('▲▼ choose, A confirm — or tap',200,9,'#9a95b8')}}
 }
 const MENU=[134,164];
-function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+// phones only let sound start as a finger lifts, not as it lands, and iPhones mute pages on the silent switch
+// unless the page says it is playing audio. a blip of nothing on the way in wakes the older ones
+let woken=false;
+function audio(){try{if(navigator.audioSession)navigator.audioSession.type='playback';
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();
+ if(!woken){const n=ac.createBufferSource();n.buffer=ac.createBuffer(1,1,22050);n.connect(ac.destination);n.start(0);woken=ac.state==='running'}}catch(e){}}
+for(const n of ['pointerup','touchend','mousedown','click','keydown'])addEventListener(n,audio,true);
 const pad=document.getElementById('d');let padId=null;
 function lit(){for(const [q,k] of [['.u','u'],['.dn','d'],['.l','l'],['.r','r']])pad.querySelector(q).classList.toggle('on',!!keys[k])}
 function aim(e){const b=pad.getBoundingClientRect(),sx=e.clientX-b.left-b.width/2,sy=e.clientY-b.top-b.height/2,
