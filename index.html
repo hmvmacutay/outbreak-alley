@@ -3208,7 +3208,9 @@ function sewerBack(cm){
   for(let i=0,x=12;x<n;i++,x+=29){R(x,80,2+rnd(i,3),14+rnd(i*7,60),i&1?'#2c4c1c':'#3c3c14');R(x+rnd(i,17),150+rnd(i*3,30),3+rnd(i,6),2,'#4c3818')}
   for(let i=0,x=40;x<n;i++,x+=97)gore_(x+rnd(i,40),104+rnd(i*5,56),i);
   for(let i=0,x=120;x<n;i++,x+=310)for(let h=0;h<2;h++){const a=x+h*17,b=132+h*9;R(a,b,7,8,'#7c1010');for(let k=0;k<4;k++)R(a+k*2,b-5+(k%3),1,5,'#7c1010');R(a+2,b+8,2,12+h*6,'#5c0808')}
-  for(let i=0,x=30;x<n;i++,x+=64)heap(x+rnd(i,24),FLOOR+1,2+rnd(i*5,4),i)});
+  for(let i=0,x=30;x<n;i++,x+=64)heap(x+rnd(i,24),FLOOR+1,2+rnd(i*5,4),i);
+  // the whole wall sits back in the dark. painted into the backdrop once, so it costs nothing per frame
+  g.globalAlpha=.45;R(0,0,n,240,'#000');g.globalAlpha=1});
  for(let i=0;i<5;i++){const x=((i*83-cm*.4)%400+400)%400-20,y=82+((t*2+i*37)%110);R(x,y,2,4,'#78c840')}
  street(d=>{
   layer('w3',1,cm,n=>{R(0,FLOOR,n,40,'#2c3430');R(0,FLOOR,n,4,'#8c9890');for(let x=0;x<n;x+=40){R(x,FLOOR+4,2,36,'#1a201e');R(x+10,FLOOR+10+(x%3)*7,14,3,'#3c7c24')}
