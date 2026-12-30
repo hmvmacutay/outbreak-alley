@@ -3658,6 +3658,9 @@ const SOD={lip:['#58984c','#347838','#205030'],wall:['#b4804c','#8c5830','#6c402
  FLAG={lip:['#a098ac','#746c84','#443c54'],wall:['#908498','#6c6078','#4c4058','#302638','#18121e'],floor:['#584c64','#706480'],bit:'#948ca0',crack:'#08060a'};
 // the same hole in broken concrete, for where the chase's grenade goes off
 const RUBBLE={lip:['#989ca4','#6c7078','#44484e'],wall:['#8c9098','#646870','#484c54','#2c3036','#16181c'],floor:['#54585e','#6c7076'],bit:'#a8acb4',crack:'#08080a'};
+// and in the floors further down, each taking the colour of the deck it broke through
+const DECK={lip:['#7c8478','#565e54','#343a34'],wall:['#6c746a','#4c544a','#343a34','#242a24','#121612'],floor:['#3c443c','#525a50'],bit:'#8c9488',crack:'#0a0e0a'},
+ PLATE={lip:['#94a4ac','#637078','#343e48'],wall:['#788890','#56646e','#3c4852','#28323c','#141a22'],floor:['#424e58','#5a6872'],bit:'#a4b4bc',crack:'#080c10'};
 function pit(x,w,seed,deep,C){const cx=Math.round(x+w/2),rx=Math.round(w/2)+4,ry=deep?17:12,cy=FLOOR+(deep?12:9);
  // half the width of an oval on one row, with a slow wobble so the edge is torn but not toothed
  const half=(y,ox,oy,a,b)=>{const v=(y+.5-oy)/b;return Math.abs(v)>=1?0:a*Math.sqrt(1-v*v)*(1+.06*Math.sin(y*.55+seed)+.04*Math.sin(y*1.3+seed*2))};
@@ -4674,6 +4677,7 @@ function draw(){
    if(grave()){pit(x,w,hx,deep,hx>=CATA?FLAG:SOD);continue}
    if(station()){crater(x,w,deep);continue}
    if(bay()){pit(x,w,hx,deep,RUBBLE);continue}
+   if((duct()||lab())&&w<60){pit(x,w,hx,deep,duct()?DECK:PLATE);continue}
    if(deep){R(x,FLOOR-3,w,h+3,'#000');lips(x,w,true)}
    else{R(x,FLOOR-3,w,h+3,'#5c3c24');R(x,FLOOR-3,w,6,'#241408');R(x,FLOOR+17,w,3,'#c8a070');lips(x,w,false)}}
   if(digging()&&trip>=FALL-30&&trip<UNDER){const k=Math.min(1,(trip-FALL+30)/40),w=(W+60)*k,x=W/2-w/2;R(x,FLOOR-3,w,170,'#000');g.save();g.beginPath();g.rect(x,FLOOR-3,w,170);g.clip();underGraves();g.restore();
