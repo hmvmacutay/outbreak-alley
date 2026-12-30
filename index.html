@@ -566,7 +566,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;crashN=-1;panelN=0;vigilN=-1;SURF=[];felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;burst7=[];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;roofX=null;crashN=-1;panelN=0;vigilN=-1;SURF=[];felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;burst7=[];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -1505,11 +1505,35 @@ function swarm(b){if(b.res){rescue(b);return}
 const AGAIN={len:270,hold:120},LAST={len:330,hold:180},BOOM=475;
 // the last of him, counted in boss.dying: bleeding out, pistols, the blast, the drop, the alarm, the run
 const FIN={walk:40,jump:160,say:230,say2:300,fire:380,drop:525,alarm:615,run:755,go:845,heart:115},finale=()=>lab()&&!!boss&&boss.on&&boss.hp<=0&&state==='play';
+// the hole he leaves in the lab's ceiling. it cracks, gives way, and stays broken with the rubble under it
+let roofX=null;
+function roofBreak(cm){const b=boss;if(!lab()||state==='title'||state==='intro')return;
+ // a plated ceiling over the whole chamber, low enough to show under the letterbox
+ const left=Math.round(END-W-12-cm),CEIL=82;if(left>W)return;
+ R(left,48,W+24,CEIL-48,'#2a3440');R(left,CEIL-5,W+24,5,'#586878');R(left,CEIL-5,W+24,1,'#8898a8');R(left,CEIL,W+24,2,'#06080c');
+ for(let i=0;i<9;i++){const px=left+i*40;R(px,48,2,CEIL-53,'#141a22');R(px+2,48,1,CEIL-53,'#465666');R(px+8,CEIL-11,2,2,'#8898a8');R(px+32,CEIL-11,2,2,'#8898a8')}
+ if(!b||!b.on)return;if(b.intro)roofX=b.x+24;if(roofX===null)return;
+ const x=Math.round(roofX-cm),n=b.intro?b.intro-LAST.hold:-999,GREY=['#57505c','#8c8490','#38303c'];
+ if(n>150)return;
+ if(n>90){const k=Math.min(1,(150-n)/60);
+  // the plates buckle down and split, with red light showing through the seams
+  poly([[x-46,CEIL-5],[x,CEIL-5+14*k],[x+46,CEIL-5]],'#586878');
+  for(let i=0;i<7;i++){const cx=x-42+i*14;if(Math.abs(i-3)<=k*4){crack(cx-6,66+(i*5)%8,8+16*k,'#000');if(k>.5&&(t+i*3)%8<4)R(cx-2,74+(i*3)%7,3,2,'#ff5030')}}
+  for(let i=0;i<10;i++)R(x-30+(i*23)%60,CEIL+(t*2+i*29)%(24+70*k),1+(i&1),2,GREY[i%3]);return}
+ const rim=[[x-50,48],[x+50,48],[x+42,74],[x+30,70],[x+24,CEIL+10],[x+8,CEIL-4],[x-6,CEIL+14],[x-18,CEIL-6],[x-32,CEIL+6],[x-38,68],[x-52,76]];
+ poly(rim.map(([u,v])=>[x+(u-x)*1.08,v+3]),'#98a8b8');poly(rim,'#030508');
+ g.globalAlpha=.22+.12*Math.sin(t/11);poly([[x-30,48],[x+30,48],[x+18,70],[x-18,70]],'#ff3020');g.globalAlpha=1;
+ // torn plate hanging from the edges, and a cable still spitting
+ poly([[x-50,72],[x-38,70],[x-42,108],[x-54,102]],'#4a5866');R(x-50,73,2,28,'#98a8b8');poly([[x+32,70],[x+50,72],[x+56,98],[x+44,104]],'#384654');R(x+49,74,2,22,'#8898a8');
+ R(x+14,74,2,34,'#181c24');if(t%23<5)for(let i=0;i<4;i++)R(x+11+(t*3+i*5)%9,108+(i*3)%7,2,2,i&1?'#ffe060':'#c8f4ff');
+ // what came down with him
+ for(let i=0;i<14;i++){const a=n===-999?999:90-n-i*2;if(a<0)continue;const y=Math.min(FLOOR-3-i%3,78+a*a*.11),w=4+(i*7)%7,dx=x-58+(i*53)%116;
+  R(dx,y,w,3+i%3,GREY[i%3]);R(dx,y,w,1,'#b8b0c0')}}
 function dropIn(b){const hold=lab()?LAST.hold:AGAIN.hold,n=--b.intro-hold,x=b.x+24;
  if(n<=0){b.y=FLOOR-96;if(!b.intro)b.cool=40;return}
- if(n>90){b.y=-300;if(n%14===0){splat(x+(n%28?16:-16),lab()?FLOOR-40:40,6,['#8c8490','#57505c','#c8b0a0','#38303c']);beep(70,.2,40,'square');flash=1}return}
- if(n===90){beep(60,1,25,'sawtooth');if(lab()){flash=8;for(let i=0;i<6;i++)boom(b.x+i%3*20,FLOOR-20-(i/3|0)*40);splat(x,FLOOR-50,40,['#70e0a0','#a0f0c8','#d8f8f0','#308868'])}}
- const k=lab()?1:Math.min(1,(90-n)/40);b.y=-90+(FLOOR-6)*k*k;
+ if(n>90){b.y=-300;if(n%14===0){splat(x+(n%28?16:-16),lab()?72:40,6,['#8c8490','#57505c','#c8b0a0','#38303c']);beep(70,.2,40,'square');flash=1}return}
+ if(n===90){beep(60,1,25,'sawtooth');if(lab()){flash=8;beep(45,1.2,22,'sawtooth');for(let i=0;i<6;i++)boom(x-40+i*16,70+(i&1)*10);splat(x,74,44,['#8c8490','#57505c','#c8b0a0','#38303c'])}}
+ const k=Math.min(1,(90-n)/40);b.y=-90+(FLOOR-6)*k*k;
  if(n===50){flash=6;beep(50,.7,25,'sawtooth');for(let i=0;i<4;i++)boom(b.x+i*16,FLOOR-4)}
  if(n===35){beep(120,.9,40,'sawtooth')}}
 // the hound. it tears across the road from one side or the other, or springs over and slams down where you
@@ -3918,7 +3942,7 @@ function streetlight(x,n){const a=lean(n),sh=n&&n<30?(t&2)-1:0;
  const on=!n||(t>>2)&1&&n<56;R(-15,-LEN+1,9,5,on?'#fff0a0':'#585848');if(!n){g.globalAlpha=.1;R(-20,-LEN+6,19,LEN-6,'#ffe880');g.globalAlpha=1}
  g.restore();R(x-6,FLOOR-3,12,4,'#40404c');
  if(n&&n<30&&(t>>2)&1){R(x-22,FLOOR-LEN-22,10,12,'#ffe040');R(x-18,FLOOR-LEN-20,2,5,'#101018');R(x-18,FLOOR-LEN-13,2,2,'#101018')}}
-function quake(){const b=boss;if(surfacing()&&state==='play'){const n=SURGE.all-b.rise;return n>=40&&n<SURGE.climb?2:n>=SURGE.land&&n<SURGE.land+24?5:0}if(lab()&&b&&b.on&&b.hp<=0&&(state==='play'||state==='exit')){const d=b.dying;return d>=FIN.alarm?4:d>=FIN.drop&&d<FIN.drop+45||d>=BOOM&&d<BOOM+30?5:d<FIN.fire?2:0}if(lab()&&state==='play'&&b&&b.on&&!b.intro){const w=b.w|0;if(w>=260&&w<276||w>=800&&w<818)return 4;if(w>=448&&w<457||w>=508&&w<517)return 2}if(duct()&&state==='play'&&gateDown!==null&&t-gateDown<GATE.fall+14)return t-gateDown<GATE.fall?2:4;if(duct()&&state==='play'){for(let i=0;i<SPOTS.length;i++){if(felt[i]==null)continue;const n=t-felt[i];if(n<FEEL.crack)return 1;if(n<FEEL.crack+16)return 4}}if(rescuing()&&state==='play'){const n=b.res,since=at=>n-at;
+function quake(){const b=boss;if(lab()&&b&&b.on&&b.intro&&state==='play'){const n=b.intro-LAST.hold;if(n>90&&n<=150)return n>120?1.5:3;if(n>26&&n<=50)return 5}if(surfacing()&&state==='play'){const n=SURGE.all-b.rise;return n>=40&&n<SURGE.climb?2:n>=SURGE.land&&n<SURGE.land+24?5:0}if(lab()&&b&&b.on&&b.hp<=0&&(state==='play'||state==='exit')){const d=b.dying;return d>=FIN.alarm?4:d>=FIN.drop&&d<FIN.drop+45||d>=BOOM&&d<BOOM+30?5:d<FIN.fire?2:0}if(lab()&&state==='play'&&b&&b.on&&!b.intro){const w=b.w|0;if(w>=260&&w<276||w>=800&&w<818)return 4;if(w>=448&&w<457||w>=508&&w<517)return 2}if(duct()&&state==='play'&&gateDown!==null&&t-gateDown<GATE.fall+14)return t-gateDown<GATE.fall?2:4;if(duct()&&state==='play'){for(let i=0;i<SPOTS.length;i++){if(felt[i]==null)continue;const n=t-felt[i];if(n<FEEL.crack)return 1;if(n<FEEL.crack+16)return 4}}if(rescuing()&&state==='play'){const n=b.res,since=at=>n-at;
  if(n<HELP.drop)return 1;if(n>=HELP.land&&n<HELP.land+34)return 7*(1-since(HELP.land)/34)+1;if(n>HELP.turn&&n<HELP.grown)return n%24<8?1:0;
  if(n>=HELP.roar&&n<HELP.roar+60)return 3;if(n>=HELP.slam[0])for(let i=HELP.slam.length-1;i>=0;i--)if(n>=HELP.slam[i])return since(HELP.slam[i])<18?4+i*.6:1.5;return 0}
  if(city()&&blk!==null&&t-blk<75&&state==='play')return 3;if(dropping()&&sag<LAND+20&&state==='play')return 3;if(wormDying()&&state==='play'){const n=b.dying;return n<60?3:n<DEATH.out?1.5:n>=DEATH.slam&&n<DEATH.slam+16?5:0}if(grave()&&b&&b.on&&state==='play'&&!b.dying&&b.hp>0&&(b.talk?b.w<45:b.arms&&b.arms.some(a=>a.hp>0&&a.n<60)))return 2.5;if(digging()&&trip<UNDER&&state==='play')return 3;if(hood()&&b&&b.on&&state==='play'&&(b.intro>SMASH.smash-16&&b.intro<=SMASH.smash||b.intro>SMASH.land-14&&b.intro<=SMASH.land))return 3;if(b&&b.on&&state==='play'){if((station()||road())&&(b.w>=140&&b.w<158||b.w>=261&&b.w<276))return 3;if(road()&&b.rise>30&&b.rise<95)return 4;if(city()&&b.mv===2)return 1;if(city()&&!b.mv&&b.w<40)return 1.5}if(grave()&&tremor&&state==='play'&&!(b&&b.on))return 3*Math.min(1,tremor/40);if(caving()&&state==='play')return climb.n>CINE-50?1+3*(CINE-climb.n)/50:climb.n%60<22?5:2.5;if(!grave()||!b||!b.on||b.gone||b.w===undefined||state!=='play')return 0;const w=b.w;
@@ -4247,7 +4271,7 @@ function deepBack(cm){
   R(0,FLOOR,n,40,'#343a34');R(0,FLOOR,n,3,'#7c8478');for(let x=0;x<n;x+=16){R(x,FLOOR+4,2,36,'#1c201c');R(x+4,FLOOR+10+(x%3)*8,8,1,'#586058')}});
  if(lab()){layer('l1',1,cm,labRoom);
   TANKS.forEach((tx,i)=>tankDraw(Math.round(tx-cm),i,tx<=cam+W-TANK_AT))}
- ruin(cm);
+ ruin(cm);roofBreak(cm);
  if(bay()&&boss&&boss.on&&boss.hp>0&&state!=='title'&&!(phase(boss).rest&&phase(boss).u>WAVE)){const beat=Math.sin(t/9);g.globalAlpha=.34+.14*beat;R(0,0,W,240,'#e00818');g.globalAlpha=1;
   // turning beacons along the roof
   for(const x of [52,160,268]){const a=Math.sin(t/14+x)*70;g.globalAlpha=.16;g.fillStyle='#ff4030';g.beginPath();g.moveTo(x,62);g.lineTo(x+a-26,FLOOR);g.lineTo(x+a+26,FLOOR);g.fill();g.globalAlpha=1;R(x-6,54,12,9,'#1c0c10');R(x-4,55,8,7,beat>0?'#ff5040':'#c01818')}}}
