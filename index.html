@@ -2383,7 +2383,10 @@ function step(){
   else if(epilogue()){const d=MH()-9-[8,36][cur]-p.x;if(Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1}
   else if(reading()){
    // only the map moves you: back out of the way, hopping the step if it is between
-   const at=LORE[loreNext-1].at,d=loreNext===2?cam+BACK[cur]-p.x:0;if(Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0),a:+(d>0&&p.x-cam<66&&t%24<14)};else{K={...NOKEYS};p.dir=at+160>p.x+9?1:-1;p.vx=0}}
+   const at=LORE[loreNext-1].at,d=loreNext===2?cam+BACK[cur]-p.x:0;if(Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};
+   // held buttons cannot jump in a scene, so the step gets hopped here
+   if(d>2&&p.on&&p.y+33>=FLOOR-1&&p.x-cam<24){p.vy=-6;p.on=false;p.jumping=false}
+   if(!(Math.abs(d)>2)){K={...NOKEYS};p.dir=at+160>p.x+9?1:-1;p.vx=0}}
   else if(rescuing()){p.dir=boss.res<HELP.drop?p.dir:boss.x+24<p.x+9?-1:1;p.vx=0}
   else if(gateBlown()){p.dir=1;p.vx=0}
   else if(cutscene()){const d=cam+150-cur*30-p.x;if(hood()&&p.x>cam+48+cur*28||(duct()||lab())&&p.x>cam+130-cur*30&&!holeAt(p.x))K={...NOKEYS,l:1};if(grave()&&boss.intro<=FOUND.walk&&boss.intro>FOUND.burst&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};if(breaking()){const d=BRK-6-cur*24-p.x;if(Math.abs(d)>2&&t-power<ALERT.alarm)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=t-power<ALERT.alarm?1:cur?-1:1}if(waking()&&S.length>1&&p.on)p.dir=under7!==null&&t-under7>=wakeLen()-40?1:cur?-1:1}
