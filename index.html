@@ -143,7 +143,7 @@ const digging=()=>trip>0&&grave(),below=()=>grave()&&zone===1;
 // the neighborhood: a flat, open street. no obstacles, holes or ledges until they are designed
 const HOOD=[[],[],[]];
 // the stretch of highway where the Warden catches up
-const HWAY=[[[158,44,20],[262,44,20]],[],[[120,150,56],[288,150,56]]];
+const HWAY=[[[146,70,34],[248,70,38]],[],[[120,150,56],[288,150,56]]];
 // city: wrecked cars, manholes and collapsed road
 const TOWN=[[[340,44,20],[700,44,20],[1080,44,20],[1520,44,20],[2000,44,20],[2480,44,20],[3000,44,20]],
  [[560,28,1],[880,30,1],[942,30,1],[1220,30,1],[1340,104,1],[1700,28,1],[1760,28,1],[2160,30,1],[2222,30,1],[2284,30,1],[2640,140,1],[3200,30,1],[3262,30,1]],
@@ -2973,9 +2973,31 @@ function highSky(cm){
  layer('t1',.2,cm,n=>towers(n,'#342458','#d89060',66,46));
  layer('t2',.45,cm,n=>{towers(n,'#181230','#f0b050',44,58);for(let i=8;i*58<n;i+=5){const x=i*58;R(x+6,FLOOR-52,38,13,'#c8b890');g.fillStyle='#7c1010';g.font='bold 8px monospace';g.textAlign='center';g.fillText(i%2?'NO EXIT':'RUN',x+25,FLOOR-43)}});
 }
+// vans, box trucks and loaded pickups, all facing the way out of town. dim ones are further back in the jam
+function haul(x,y,w,h,kind,col,dim){const ink='#08060c',glass=dim?'#2c3450':'#8cc0d8',shine=dim?'#404a6c':'#d8f0f8',trim=dim?'#2c2838':'#8c90a4',
+  box=(bx,by,bw,bh,c)=>{R(bx-1,by-1,bw+2,bh+2,ink);R(bx,by,bw,bh,c)},wheel=cx=>{disc(cx,y+h-5,6,ink);disc(cx,y+h-5,4,dim?'#201c28':'#343440');disc(cx,y+h-5,1.8,trim)},
+  bags=(bx,by,bw,seed)=>{let a=0;for(let i=0;a<bw-6;i++){const z=7+rnd(seed+i,8),q=4+rnd(seed*3+i,6);box(bx+a,by-q,z,q,(dim?['#4c2c2c','#2c3c54','#4c4428','#38304c']:['#a84838','#3c6890','#a89048','#705890'])[rnd(seed+i*7,4)]);R(bx+a+z/2-1,by-q,1,q,ink);a+=z+1}R(bx,by-1,bw,1,trim)};
+ const b=y+h-7;
+ if(kind===1){ // box truck: the load, then the cab
+  const l=Math.round(w*.66);box(x,y,l,h-11,dim?'#4c4a5c':'#d8d4c8');for(let k=6;k<l;k+=9)R(x+k,y+2,1,h-15,dim?'#3c3a4c':'#a8a498');R(x+3,y+h/3,l-6,4,col);
+  box(x+l+3,y+h*.3,w-l-9,b-y-h*.3,col);R(x+w-6,y+h*.58,5,b-y-h*.58,col);R(x+l+w*.1,y+h*.36,w-l-w*.17,h*.22,glass);R(x+l+w*.1,y+h*.36,w-l-w*.17,2,shine);R(x,b-3,w-2,4,ink)}
+ else if(kind===2){ // pickup, everything they own roped on the back
+  const l=Math.round(w*.5);bags(x+3,y+h*.5,l-5,x|0);box(x,y+h*.5,l,b-y-h*.5,col);
+  box(x+l+1,y+h*.22,w*.26,b-y-h*.22,col);box(x+l+w*.26,y+h*.52,w-l-w*.26-1,b-y-h*.52,col);R(x+l+5,y+h*.3,w*.26-7,h*.22,glass);R(x+l+5,y+h*.3,w*.26-7,2,shine);R(x+2,y+h*.62,w-6,2,ink)}
+ else{ // van with the roof rack piled high
+  const top=y+h*.2;bags(x+5,top-1,w*.62,(x|0)+5);box(x,top,w*.78,b-top,col);box(x+w*.78,y+h*.46,w*.21,b-y-h*.46,col);
+  for(let k=0;k<h*.26;k++)R(x+w*.78,top+k,Math.max(0,k*w*.14/(h*.26)),1,col);
+  for(let i=0;i<3;i++){R(x+4+i*w*.23,top+4,w*.19,h*.23,glass);R(x+4+i*w*.23,top+4,w*.19,2,shine)}R(x+w*.79,top+6,w*.09,h*.2,glass);
+  R(x+w*.49,top+3,1,b-top-4,ink);R(x+2,y+h*.68,w-4,2,dim?col:'#e8e4d8')}
+ R(x+w-4,b-9,3,3,dim?'#8c7428':'#ffe880');R(x,b-9,2,4,dim?'#5c1c1c':'#e83c30');
+ wheel(x+w*.17);if(kind===1)wheel(x+w*.34);wheel(x+w*.82)}
+const rig=(x,y,w,h,i)=>haul(x,y,w,h,i?1:0,i?'#3c7c58':'#c89030');
 function highway(cm,d){
  
  layer('g3',1,cm,n=>{
+  // everyone tried to leave at once: nose to tail behind the rail, abandoned
+  for(let i=0,x=-14;x<n;i++){const k=[0,1,2,0,2,1][i%6],w=[58,72,62][k]+rnd(i*5,6),h=[30,40,30][k]+rnd(i*3,4);
+   haul(x,FLOOR-5-h,w,h,k,['#38344c','#4c2c34','#2c3c48','#44402c','#34283c'][rnd(i*11,5)],true);x+=w+2+rnd(i*7,9)}
   // guard rail, overhead signs, wrecked barriers
   R(0,FLOOR-13,n,3,'#8c8898');for(let x=0;x<n;x+=24){if(x%312<48)continue;R(x,FLOOR-13,3,13,'#585464')}
   for(let x=197;x<n;x+=430){R(x,FLOOR-70,4,70,'#585464');R(x+66,FLOOR-70,4,70,'#585464');R(x-4,FLOOR-84,78,24,'#e8f0e8');R(x-3,FLOOR-83,76,22,'#14603c');g.fillStyle='#fff';g.font='bold 9px monospace';g.textAlign='center';g.fillText('HIGHWAY 9 ▶',x+35,FLOOR-69)}
@@ -2999,7 +3021,7 @@ function sewerBack(cm){
    for(let i=0,x=70;x<n;i++,x+=131){g.globalAlpha=.85;R(x,FLOOR,18+rnd(i,20),3,'#6c0c0c');R(x+5,FLOOR+3,8+rnd(i*3,10),2,'#5c0808');g.globalAlpha=1}},0,d)})}
 function ledgeBar(x,y,w,s){R(x,y,w,8,s?'#43584c':'#4c4450');R(x,y,w,2,s?'#90a898':'#98808c');for(let k=4;k<w;k+=8)R(x+k,y+3,3,4,s?'#0c1210':(k>>3)&1?'#a86018':'#18141c')}
 // the highway as you will find it, dy below (or above) its usual place: road, ledges and parked cars
-function roadAhead(dy){highway(0,dy);for(const c of roadCrates())armoury(c.x,c.y+dy);for(const [x,y,w] of HWAY[2])ledgeBar(x,y+dy,w,true);for(const [x,w,h] of HWAY[0])car(x,FLOOR-h+dy,w,h,x/20|0);spareBikes(0,dy,false)}
+function roadAhead(dy){highway(0,dy);for(const c of roadCrates())armoury(c.x,c.y+dy);for(const [x,y,w] of HWAY[2])ledgeBar(x,y+dy,w,true);for(const [x,w,h] of HWAY[0])rig(x,FLOOR-h+dy,w,h,x>200);spareBikes(0,dy,false)}
 // the bikes wait in the shade, right where you will find them, and light up once he is down
 const bikeRoll=()=>road()&&!riding&&boss&&boss.hp<=0?Math.max(0,Math.min(1,(boss.dying-40)/70)):0;
 function shadedBike(PAL){const key='bikeD'+PAL.t;let c=PAINT.get(key);
@@ -4312,8 +4334,9 @@ function draw(){
      for(let i=0;i<6;i++){const z=5+((t>>2)+i*5)%11;R(x+4+i*7,y-z+3,5,z,i&1?'#f08020':'#ffc030');R(x+5+i*7,y-z/2+3,3,z/2,'#ffe880')}}continue}
    if(city()){if(bx<CAVE)drum(x,y,w,h);else car(x,y,w,h,bx/20|0);continue}
    if(grave()&&bx>=CATA&&bx<GARDEN){coffin(x,y,w,h);continue}
-   if(road()&&!riding&&crushed>>blocks.findIndex(e=>e[0]===bx)&1){g.save();g.translate(0,FLOOR);g.scale(1,.6);g.translate(0,-FLOOR);car(x,y,w,h,bx/20|0);g.globalAlpha=.7;R(x,y,w,h,'#000');g.globalAlpha=1;g.restore();
+   if(road()&&!riding&&crushed>>blocks.findIndex(e=>e[0]===bx)&1){g.save();g.translate(0,FLOOR);g.scale(1,.6);g.translate(0,-FLOOR);rig(x,y,w,h,bx>200);g.globalAlpha=.7;R(x,y,w,h,'#000');g.globalAlpha=1;g.restore();
     for(let i=0;i<6;i++){const z=4+((t>>2)+i*5)%9;R(x+4+i*7,FLOOR-9-z,4,z,i&1?'#f08020':'#ffc030')}continue}
+   if(road()&&!riding){rig(x,y,w,h,bx>200);continue}
    if(hood()||road()){if(w>30)car(x,y,w,h,bx/20|0);else bin(x,y,w,h);continue}
    R(x,y+3,w,h-3,'#14141c');R(x+2,y,w-4,4,'#14141c');R(x+1,y+4,w-2,h-4,'#6c7488');R(x+3,y+1,w-6,4,'#6c7488');R(x+3,y+1,w-6,1,'#b0b8c8');R(x+1,y+4,2,h-4,'#9098ac');R(x+w-4,y+4,3,h-4,'#4c5266');
    R(x+w/2-1,y+5,3,10,'#30323c');R(x+w/2-4,y+8,9,3,'#30323c');R(x+1,y+h-4,w-2,4,'#2c6c30');R(x+3,y+h-6,3,2,'#38983c')}
