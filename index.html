@@ -2974,7 +2974,8 @@ function highSky(cm){
  layer('t2',.45,cm,n=>{towers(n,'#181230','#f0b050',44,58);for(let i=8;i*58<n;i+=5){const x=i*58;R(x+6,FLOOR-52,38,13,'#c8b890');g.fillStyle='#7c1010';g.font='bold 8px monospace';g.textAlign='center';g.fillText(i%2?'NO EXIT':'RUN',x+25,FLOOR-43)}});
 }
 // vans, box trucks and loaded pickups, all facing the way out of town. dim ones are further back in the jam
-function haul(x,y,w,h,kind,col,dim){const ink='#08060c',glass=dim?'#2c3450':'#8cc0d8',shine=dim?'#404a6c':'#d8f0f8',trim=dim?'#2c2838':'#8c90a4',
+function haul(x,y,w,h,kind,col,dim){const load=w*7+h+kind*13, // the luggage must not reshuffle as the screen scrolls
+  ink='#08060c',glass=dim?'#2c3450':'#8cc0d8',shine=dim?'#404a6c':'#d8f0f8',trim=dim?'#2c2838':'#8c90a4',
   box=(bx,by,bw,bh,c)=>{R(bx-1,by-1,bw+2,bh+2,ink);R(bx,by,bw,bh,c)},wheel=cx=>{disc(cx,y+h-5,6,ink);disc(cx,y+h-5,4,dim?'#201c28':'#343440');disc(cx,y+h-5,1.8,trim)},
   bags=(bx,by,bw,seed)=>{let a=0;for(let i=0;a<bw-6;i++){const z=7+rnd(seed+i,8),q=4+rnd(seed*3+i,6);box(bx+a,by-q,z,q,(dim?['#4c2c2c','#2c3c54','#4c4428','#38304c']:['#a84838','#3c6890','#a89048','#705890'])[rnd(seed+i*7,4)]);R(bx+a+z/2-1,by-q,1,q,ink);a+=z+1}R(bx,by-1,bw,1,trim)};
  const b=y+h-7;
@@ -2982,10 +2983,10 @@ function haul(x,y,w,h,kind,col,dim){const ink='#08060c',glass=dim?'#2c3450':'#8c
   const l=Math.round(w*.66);box(x,y,l,h-11,dim?'#4c4a5c':'#d8d4c8');for(let k=6;k<l;k+=9)R(x+k,y+2,1,h-15,dim?'#3c3a4c':'#a8a498');R(x+3,y+h/3,l-6,4,col);
   box(x+l+3,y+h*.3,w-l-9,b-y-h*.3,col);R(x+w-6,y+h*.58,5,b-y-h*.58,col);R(x+l+w*.1,y+h*.36,w-l-w*.17,h*.22,glass);R(x+l+w*.1,y+h*.36,w-l-w*.17,2,shine);R(x,b-3,w-2,4,ink)}
  else if(kind===2){ // pickup, everything they own roped on the back
-  const l=Math.round(w*.5);bags(x+3,y+h*.5,l-5,x|0);box(x,y+h*.5,l,b-y-h*.5,col);
+  const l=Math.round(w*.5);bags(x+3,y+h*.5,l-5,load);box(x,y+h*.5,l,b-y-h*.5,col);
   box(x+l+1,y+h*.22,w*.26,b-y-h*.22,col);box(x+l+w*.26,y+h*.52,w-l-w*.26-1,b-y-h*.52,col);R(x+l+5,y+h*.3,w*.26-7,h*.22,glass);R(x+l+5,y+h*.3,w*.26-7,2,shine);R(x+2,y+h*.62,w-6,2,ink)}
  else{ // van with the roof rack piled high
-  const top=y+h*.2;bags(x+5,top-1,w*.62,(x|0)+5);box(x,top,w*.78,b-top,col);box(x+w*.78,y+h*.46,w*.21,b-y-h*.46,col);
+  const top=y+h*.2;bags(x+5,top-1,w*.62,load+5);box(x,top,w*.78,b-top,col);box(x+w*.78,y+h*.46,w*.21,b-y-h*.46,col);
   for(let k=0;k<h*.26;k++)R(x+w*.78,top+k,Math.max(0,k*w*.14/(h*.26)),1,col);
   for(let i=0;i<3;i++){R(x+4+i*w*.23,top+4,w*.19,h*.23,glass);R(x+4+i*w*.23,top+4,w*.19,2,shine)}R(x+w*.79,top+6,w*.09,h*.2,glass);
   R(x+w*.49,top+3,1,b-top-4,ink);R(x+2,y+h*.68,w-4,2,dim?col:'#e8e4d8')}
