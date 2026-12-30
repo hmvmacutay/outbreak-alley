@@ -4583,9 +4583,9 @@ function breakout(n){const two=S.length>1?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=
  const sun=132-Math.min(36,n*.1),warm=Math.min(1,n/ENDING.sail);
  g.globalAlpha=.2+.3*warm;R(0,96,W,54,'#ffa040');g.globalAlpha=.2;disc(232,sun,38,'#ffc850');g.globalAlpha=.45;disc(232,sun,27,'#ffd860');g.globalAlpha=1;disc(232,sun,18,'#fff0a0');
  const shore=sx(PORT.pier+24);
- // the woods on this side. both rows thin out in time to stop short of the water at every point of the pan, so none is ever sliced
- g.globalAlpha=.55;for(let i=0;i<13;i++){const x=sx(12+i*31+rnd(i,11),.75);if(x>-60&&x<W+60)stand(x,GY-6,.55,i+43)}g.globalAlpha=1;
- for(let i=0;i<11;i++){const x=sx(-6+i*46+rnd(i+14,13));if(x>-70&&x<W+70)stand(x,GY-2,.66+rnd(i,7)/100,i+14)}
+ // the woods on this side. every row thins out in time to stop short of the water at every point of the pan, so none is ever sliced
+ g.globalAlpha=.55;for(let i=0;i<20;i++){const x=sx(4+i*20+rnd(i,11),.75);if(x>-60&&x<W+60)stand(x,GY-6,.48+rnd(i+2,12)/100,i+43)}g.globalAlpha=1;
+ for(let i=0;i<19;i++){const x=sx(-16+i*27+rnd(i+14,11));if(x>-70&&x<W+70)stand(x,GY-2,(i&1?.48:.64)+rnd(i,9)/100,i+14)}
  R(0,GY-12,Math.max(0,shore),12,'#14141c');
  // the land ends in a low bank, and the water lies below it
  if(shore<W){const from=Math.max(0,shore);R(from,WY,W-from,140,'#1c3454');R(from,WY,W-from,2,'#f0a850');
@@ -4593,6 +4593,10 @@ function breakout(n){const two=S.length>1?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=
   for(let i=0;i<7;i++){const w=34-i*3;R(232-w/2+Math.sin(n/9+i)*4,WY+4+i*4,w,1,i&1?'#ffd860':'#f09c40')}}
  if(shore>0){R(0,GY-4,shore,140,'#18241c');R(0,GY-4,shore,5,'#2c6030');R(shore-4,GY+1,4,120,'#3c2c20');for(let y=GY+5;y<250;y+=9)R(shore-6-(y%3),y,6,3,'#2c2018')}
  for(let i=0;i<80;i++){const x=sx(i*8+(i*29)%7);if(x<shore-4){R(x,GY-7-(i%3),2,4+(i%3),'#2c7030');if(i%3===0)R(x+3,GY-5,2,3,'#489048')}}
+ // a low tangle of shrubs on the bank, behind whoever runs past: clumps of leaves, lit along the top by the sunrise
+ const shrub=(x,y,k,i)=>{for(let j=0;j<5;j++){const u=x+Math.round((j-2)*5*k+rnd(i*7+j,4)-2),r=Math.round((4+rnd(i+j*3,4))*k*(j===2?1.3:1)),v=y-r+2;
+   disc(u,v,r+1,'#0c140f');disc(u,v,r,i&1?'#173020':'#1e3a22');R(u-r+2,v-r+1,r,1,'#3c6434');if((i+j)%3===0)R(u+1,v-r+2,2,1,'#c88840')}};
+ for(let i=0;i<27;i++){const v=-8+i*19+rnd(i+31,9),x=sx(v);if(v<PORT.pier-22&&x>-30&&x<W+30)shrub(x,GY-3,.62+rnd(i+9,6)/10,i)}
  // the pier
  const px=sx(PORT.pier);R(px,GY-3,PORT.edge-PORT.pier+10,6,'#8c6440');R(px,GY+3,PORT.edge-PORT.pier+10,3,'#4c3424');
  for(let x=0;x<=PORT.edge-PORT.pier+4;x+=14)R(px+x,GY-3,1,6,'#5c402c');for(let x=6;x<=PORT.edge-PORT.pier;x+=30)R(px+x,GY+6,5,34,'#3c2818');
