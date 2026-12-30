@@ -2514,6 +2514,7 @@ function step(){
  for(const q of drones)if(q.back&&q.x>cam+W+34)q.x=cam-24;
  drones=drones.filter(q=>!q.done&&q.x<cam+W+34&&!(duct()&&cam>=END-W-260&&q.x<cam-20));
  // pickups drop fast, fall down pits and stay where they land, so the camera (or the bike) leaves them behind
+ for(const i of items)if(i.vy===undefined&&i.y+PICK<FLOOR-1&&!SURF.some(([x,y,w])=>i.x+PICK>x&&i.x<x+w&&Math.abs(i.y+PICK-y)<1))i.vy=0;
  for(const i of items)if(i.vy!==undefined){const feet=i.y+PICK,h=holeAt(i.x+PICK/2);i.vy=Math.min(i.vy+.34,5);i.y+=i.vy;if(ride())i.x+=RS*.65;
   let top=h?(h[2]?1e9:FLOOR+20):FLOOR;for(const [x,y,w] of SURF)if(i.x+PICK>x&&i.x<x+w&&feet<=y+.5&&i.vy>0)top=Math.min(top,y);
   if(i.y+PICK>=top&&i.vy>0){i.y=top-PICK;delete i.vy}}
@@ -4540,8 +4541,8 @@ function advert(x,y,k){const [name,line,paper,art]=ADS[k%4],ink='#1c3430';loreBo
  // taped up, and not looked after since
  for(const c of [-3,43])R(x+c,y-2,8,4,'#c8c0a0');if(k%3===1)poly([[x+48,y+44],[x+48,y+60],[x+34,y+60]],'#1a242e');if(k%5===2){disc(x+40,y+36,4,'#8c2030');R(x+39,y+38,2,9,'#8c2030')}}
 function advertSpots(n){const taken=[[88,344],[1198,1406],[2486,2680],[4074,4104],...TANKS.map(x=>[x-8,x+48])];
- for(let x=330;x<n;x+=520)taken.push([x,x+66]);for(let x=200;x<n;x+=450)taken.push([x-18,x+18]);
- const at=[];for(let x=30,last=-999;x<n&&x<END-500;x+=6)if(x-last>=170&&!taken.some(([a,b])=>x+56>a&&x-8<b)){at.push(x);last=x}return at}
+ for(let x=330;x<n;x+=520)taken.push([x,x+66]);for(let x=200;x<n;x+=450)taken.push([x-18,x+18]);for(const [x,,w] of LABS[2])taken.push([x,x+w]);
+ const at=[];for(let x=30,last=-999;x<n&&x<END-500;x+=6)if(x-last>=130&&!taken.some(([a,b])=>x+56>a&&x-8<b)){at.push(x);last=x}return at}
 function labRoom(n){const hash=(i,m)=>Math.abs((i*7919+i*i*131)%m);
  R(0,0,n,240,'#222e3a');for(let x=0;x<n;x+=32)R(x,46,1,FLOOR-46,'#1a242e');for(let y=62;y<FLOOR;y+=20)R(0,y,n,1,'#1a242e');
  R(0,100,n,3,'#2c5c58');R(0,0,n,48,'#10161e');
@@ -4551,7 +4552,7 @@ function labRoom(n){const hash=(i,m)=>Math.abs((i*7919+i*i*131)%m);
  // shelving and specimen jars against the wall
  for(let x=330;x<n;x+=520){R(x,78,66,84,'#0e141c');for(let j=0;j<3;j++){R(x+2,102+j*26,62,3,'#4c5866');for(let k=0;k<5;k++){const h=8+hash(k+j*5+x,9);R(x+6+k*12,102+j*26-h,7,h,['#2c7c68','#5c6c38','#6c3848','#38587c'][hash(k+j+x,4)]);R(x+7+k*12,102+j*26-h,1,h,'#a8d8d0');R(x+5+k*12,100+j*26-h,9,2,'#788494')}}}
  for(let x=200;x<n;x+=450)labMark(x,92);
- advertSpots(n).forEach((x,k)=>advert(x,112+(k%3)*3,k));
+ advertSpots(n).forEach((x,k)=>advert(x,96+(k%3)*3,k));
  chamber(END-430,n);
  R(0,FLOOR,n,40,'#343e48');R(0,FLOOR,n,3,'#94a4ac');for(let x=0;x<n;x+=28)R(x,FLOOR+3,1,37,'#20282e');R(0,FLOOR+20,n,1,'#20282e');
  // tables against the wall, set back and dim so they do not read as cover
