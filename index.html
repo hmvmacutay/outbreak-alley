@@ -185,6 +185,13 @@ for(const h of TOWN[1])h[1]=Math.min(h[1],40);TOWN[2].length=0;
 LAMPS.splice(4,0,2500,2990,3430);
 for(const x of [470,1200,1940,2990])LAMPS.splice(LAMPS.indexOf(x),1); // four gas mains down there is plenty
 // and one more for the Warden to run into. it holds until he is caught under it
+// down in the sewer each box of a pair is its own, and four shots break it. `dents` counts them, by position
+for(let i=TOWN[0].length-1;i>=0;i--){const [x,w,h]=TOWN[0][i];if(x<CAVE)TOWN[0].splice(i,1,[x,w/2,h],[x+w/2,w/2,h])}
+const BOX_HITS=4;let dents={},dentAt={};
+const smashedBox=x=>city()&&x<CAVE&&dents[x]>=BOX_HITS;
+function hitBox(x,w,h){dents[x]=(dents[x]|0)+1;dentAt[x]=t;
+ if(dents[x]<BOX_HITS){splat(x+w/2,FLOOR-h+6,3,['#c88840','#8c5424','#54301c']);beep(240,.05,110,'square');return}
+ splat(x+w/2,FLOOR-h/2,18,['#c88840','#8c5424','#54301c','#e0b880']);boom(x+w/2,FLOOR-h/2);beep(100,.2,40,'sawtooth');award(cur,100);SURF=[];layout()}
 const BAIT=2980;LAMPS.splice(LAMPS.indexOf(2500)+1,0,BAIT);
 const sealed=(wx,i)=>wx===BAIT&&ci<=3&&!(boss&&boss.on&&boss.mv===4&&boss.pin===i);
 // boxes of rubbish to shoot open. a few have something useful buried in them
@@ -203,7 +210,7 @@ let crushed=0,scars=[],lurk=0,walkFrom=0,mounted=0; // mounted: one bit per play
 const farewell=()=>road()&&!riding&&boss&&boss.on&&boss.hp<=0,bikeAt=i=>PEN.cam+W-58-i*48;
 // how far each trailer roof has given: whole, dented, caved in, flattened
 const ROOF_SAG=[0,3,8,8];
-const standing=()=>road()&&!riding?[]:station()?blocks.filter(([x])=>!crates.some(c=>c.k==='c'&&c.open&&c.x===x)):blocks;
+const standing=()=>road()&&!riding?[]:station()?blocks.filter(([x])=>!crates.some(c=>c.k==='c'&&c.open&&c.x===x)):city()?blocks.filter(([x])=>!smashedBox(x)):blocks;
 function layout(){END=ride()?1e6:station()?SPLIT+1500:road()?520:city()?4140+STRETCH:bay()?3600:lab()?4760:duct()?3400:grave()?4800:3800;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;
  // a battered roof sits lower, so whoever is on it stands down in the dent
  if(set===HWAY)plats=set[2].map(([x,y,w],i)=>[x,y+ROOF_SAG[hits(i)],w]);
@@ -419,7 +426,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -2032,7 +2039,7 @@ function step(){
   if(pipesLive())LAMPS.forEach((wx,i)=>{const r=boss.on&&boss.mv===4&&boss.pin===i?30:9;if(!s.done&&wx<CAVE&&inView(wx)&&!sealed(wx,i)&&lamps[i]<=0&&at(wx-r,40,r*2,FLOOR-40)){s.done=1;if(!theirs)hitPipe(i)}});
   if(!s.done&&grave()&&boss.on&&boss.hp>0&&boss.arms)boss.arms.forEach((a,i)=>{if(!s.done&&a.hp>0&&!s.seen.includes(a)&&armPts(a,Math.min(1,Math.max(0,a.n)/60)).some(([x,y,r])=>y<FLOOR-4&&at(x-r,y-r,r*2,r*2))){strike(a);if(!theirs)hitArm(i,s.dmg)}});
   if(!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!(city()&&boss.reach)&&!s.seen.includes(boss)&&(at(boss.x,boss.y,hood()||grave()?60:48,BT())||grave()&&biting(at))){strike(boss);if(s.k==='L')s.spent=true;if(!theirs)hitBoss(s.dmg,atHeart(s),s.k==='F',s.k==='L')}
-  const w=!s.done&&stopsAt(s);if(w){s.done=1;struck({...s,x:w[0],y:w[1]},theirs?1:0)}
+  const w=!s.done&&stopsAt(s);if(w){s.done=1;if(!s.bad&&city()){const box=standing().find(([x,bw,bh])=>x<CAVE&&w[0]>=x-1&&w[0]<=x+bw+1&&w[1]>=FLOOR-bh-1);if(box)hitBox(...box)}struck({...s,x:w[0],y:w[1]},theirs?1:0)}
  }
  for(const q of drones)if(q.back&&q.x>cam+W+34)q.x=cam-24;
  drones=drones.filter(q=>!q.done&&q.x<cam+W+34);
@@ -3534,7 +3541,9 @@ function car(x,y,w,h,i){const c=['#a83838','#386890','#b08828','#607048','#78508
  for(const k of [9,w-10]){disc(x+k,y+h-4,5,o);disc(x+k,y+h-4,2,'#888898')}
  R(x+16,y+10,9,5,'#20141c');crack(x+w-16,y+2,8,'#e0f0f8');R(x+w-9,y+10,7,3,'#181014');R(x+4,y+h-11,8,2,'#6c3c20');R(x+26,y+3,7,2,o);R(x+6,y+h-7,5,3,'#5c0810');}
 // rusty drums to hop over
-function drum(x,y,w,h){for(let k=0;k<w-10;k+=w/2){const d=w/2-1;R(x+k,y,d,h,'#101410');R(x+k+1,y+1,d-2,h-2,'#8c5424');R(x+k+1,y+1,d-2,2,'#c88840');R(x+k+1,y+6,d-2,2,'#54301c');R(x+k+1,y+h-7,d-2,2,'#54301c');R(x+k+7,y+9,7,5,'#78c840')}}
+function drum(x,y,w,h,hurt,flash){const d=w-1;R(x,y,d,h,'#101410');R(x+1,y+1,d-2,h-2,flash?'#f0d8b0':'#8c5424');R(x+1,y+1,d-2,2,'#c88840');R(x+1,y+6,d-2,2,'#54301c');R(x+1,y+h-7,d-2,2,'#54301c');R(x+7,y+9,7,5,'#78c840');
+ // it splits a little more with every hit
+ if(hurt){g.strokeStyle='#14100c';g.lineWidth=1;for(const [a,b,c,e] of [[4,1,9,11],[w-4,3,w-9,15],[9,11,6,h-2]].slice(0,hurt)){g.beginPath();g.moveTo(x+a,y+b);g.lineTo(x+(a+c)/2+2,y+(b+e)/2);g.lineTo(x+c,y+e);g.stroke()}}}
 // a crater seen a little from above: you look down the far wall, through the layers of earth, into the dark
 const SOD={lip:['#58984c','#347838','#205030'],wall:['#b4804c','#8c5830','#6c4024','#482818','#24140c'],floor:['#7c5434','#946844'],bit:'#a07c54',crack:'#0c1c10'},
  FLAG={lip:['#a098ac','#746c84','#443c54'],wall:['#908498','#6c6078','#4c4058','#302638','#18121e'],floor:['#584c64','#706480'],bit:'#948ca0',crack:'#08060a'};
@@ -4466,7 +4475,7 @@ function draw(){
    if(station()){if(bx<SPLIT){deskOrCabinet(x,y,w,h);continue}
     car(x,y,w,h,bx/20|0);if(crates.some(c=>c.k==='c'&&c.open&&c.x===bx)){g.globalAlpha=.72;R(x,y,w,h,'#000');g.globalAlpha=1;
      blaze(x+4,y+4,w-8,bx&7)}continue}
-   if(city()){if(bx<CAVE)drum(x,y,w,h);else car(x,y,w,h,bx/20|0);continue}
+   if(city()){if(bx<CAVE){if(!smashedBox(bx))drum(x,y,w,h,dents[bx]|0,t-dentAt[bx]<4)}else car(x,y,w,h,bx/20|0);continue}
    if(grave()&&bx>=CATA&&bx<GARDEN){coffin(x,y,w,h);continue}
    if(hood()||road()){if(w>30)car(x,y,w,h,bx/20|0);else bin(x,y,w,h);continue}
    R(x,y+3,w,h-3,'#14141c');R(x+2,y,w-4,4,'#14141c');R(x+1,y+4,w-2,h-4,'#6c7488');R(x+3,y+1,w-6,4,'#6c7488');R(x+3,y+1,w-6,1,'#b0b8c8');R(x+1,y+4,2,h-4,'#9098ac');R(x+w-4,y+4,3,h-4,'#4c5266');
@@ -4843,7 +4852,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0,b.mv|0,b.mt|0,b.pin|0]:0,gd:[fin,toss],l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n,b.goo|0]),dk:[power,opOut,felt,stung,fled,grabs,lockHits,gateAt,gateSeen,gateDown,gateClank,healAt],fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0,b.mv|0,b.mt|0,b.pin|0]:0,gd:[fin,toss,dents],l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n,b.goo|0]),dk:[power,opOut,felt,stung,fled,grabs,lockHits,gateAt,gateSeen,gateDown,gateClank,healAt],fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -4860,7 +4869,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  haz=o.hz||[];hazCam=o.c;
  items=o.it.map(a=>({x:a[0],y:a[1],k:a[2],x2:!!a[3],age:a[4]|0}));
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
- boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16],vx:o.b[17],res:o.b[18],ax:o.b[19],mv:o.b[20],mt:o.b[21],pin:o.b[22]}:boss;[fin,toss]=o.gd||[0,null];
+ boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16],vx:o.b[17],res:o.b[18],ax:o.b[19],mv:o.b[20],mt:o.b[21],pin:o.b[22]}:boss;[fin,toss]=o.gd||[0,null];if(JSON.stringify(dents)!==JSON.stringify(o.gd?.[2]||{})){dents={...o.gd?.[2]};SURF=[]}
  lamps=o.l||lamps;layout();op=o.op|0;
  [chips,chipBy]=o.ck||[0,0];first2=o.ck?.[2]??null;tomb=o.tb?{x:o.tb[0],n:o.tb[1],dir:o.tb[2],down:o.tb[3]}:null;falls=(o.fl2||[]).map(([id,x,y,r,hp,flash])=>({id,x,y,r,hp,flash,vy:0}));[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;sw=o.ld|0;power=o.dk?o.dk[0]:null;opOut=o.dk?o.dk[1]:[null,null,null];felt=o.dk&&o.dk[2]||[];stung=o.dk&&o.dk[3]||[];fled=o.dk&&o.dk[4]||[];grabs=o.dk&&o.dk[5]||[];if(o.dk){lockHits=o.dk[6]||0;gateAt=o.dk[7]??null;gateSeen=o.dk[8]??null;gateDown=o.dk[9]??null;gateClank=o.dk[10]||0;healAt=o.dk[11]??null}sniffAt=o.sn??null;modAt=o.md??null;blk=o.bk??null;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n,goo])=>({x,n,goo}));
  {const [n,m]=o.cr||[0,0];scan=n;if(road()&&!riding){if(!crates[0]?.road)crates=roadCrates();crates.forEach((c,i)=>c.open=!!(m>>i&1))}else if(!station()&&!city())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
