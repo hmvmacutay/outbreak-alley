@@ -437,7 +437,7 @@ function retry(){const n=stage,m=mark,left=tries;reset();stage=n;tries=left;({ri
 // the Warden is dead: same guns and lives, onto the bikes
 // the sewer climbs straight out into the fight on the highway: same stage, no card, no fade
 // back on the street there is a weapon crate waiting for each of you
-const roadCrates=()=>(S.length>1?[136,232]:[136]).map(x=>({x,y:FLOOR,k:'S',open:false,road:1}));
+const roadCrates=()=>(S.length>1?[86,116]:[98]).map(x=>({x,y:FLOOR,k:'S',open:false,road:1}));
 function surface(){const off=cam;topside=true;climbed=false;climb=null;tomb=null;cam=0;mounted=0;crushed=0;scars=[];SURF=[];
  foes=[];birds=[];shots=[];sparks=[];drones=[];blasts=[];gore=[];fx=[];falls=[];lamps=LAMPS.map(()=>0);layout();
  items=[];crates=roadCrates();const hp=BOSS_HP[4];bangs=[];
