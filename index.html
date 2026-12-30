@@ -1034,7 +1034,9 @@ function rollShot(s){s.x+=s.vx;s.vy+=.25;s.y+=s.vy;
  if(s.y>=FLOOR-4){s.y=FLOOR-4;s.vy=s.vy>1.2?-s.vy*.45:0}
  for(const [x,w,h] of standing())if(s.x>x-3&&s.x<x+w+3&&s.y>FLOOR-h){s.vx=(s.x<x+w/2?-1:1)*Math.abs(s.vx)*.7;s.x+=s.vx*2}
  let met=false;each(()=>{if(touch(s.x-3,s.y-4,6,8,2))met=true});
- if(--s.life<=0||met){s.done=1;kaboom(s.x)}}
+ if(--s.life<=0||met){s.done=1;kaboom(s.x);
+  // and a car it goes off beside goes with it
+  if(road()&&!riding)blocks.forEach(([x,w],i)=>{if(!(crushed>>i&1)&&s.x>x-26&&s.x<x+w+26&&s.y>FLOOR-44)smashCar(i)})}}
 // where he jumps to next: a car (which does not survive it), a ledge, or right at you
 // walk up to the two cars and the two ledges and the screen holds there until one of you is finished
 const PEN={cam:72,lo:80,hi:384,at:190},SURGE={all:290,climb:150,leap:206,land:246};
