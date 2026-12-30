@@ -1061,15 +1061,15 @@ function drawLodged(b,cm){lodged=lodged.filter(l=>t-l.at<LORD.bleed);
   for(let i=0;i<6;i++){const d=((t-l.at)*1.6+i*11)%34;R(x-7+(i*5)%15,y+d,2,3,i&1?'#a00c1c':'#e8283c')}g.globalAlpha=1}}
 function gush(){const [x,y]=heartAt(boss),red=['#f03848','#d81828','#a00c1c','#6c0810'];flash=3;beep(70,.5,30,'sawtooth');
  splat(x,y,46,red);splat(x-9,y+6,24,red);splat(x+10,y-4,24,red);splat(x,y+18,18,red)}
-// stage 4: the first shot into his heart, and who fired it
+// stage 4's last fight, up on the highway: the first shot into his heart, and who fired it
 let ticker=null;
-function tickerTalk(cm){if(state==='title')ticker=null;if(!ticker||state!=='play'||!(city()||road()))return;
+function tickerTalk(cm){if(state==='title')ticker=null;if(!ticker||state!=='play'||!(theme()===3&&topside))return;
  let n=t-ticker[0];if(n<0){ticker[0]=-999;return}
  const two=S.length>1&&!S[0].out&&!S[1].out,a=S[ticker[1]]&&!S[ticker[1]].out?ticker[1]:S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  if(n>=8&&n<120)say(a,two?['"DID YOU SEE THAT?','HE FELT IT!"']:['"HE FELT THAT ONE..."']);
  else if(n>=135&&n<260)say(two?1-a:a,two?['"THE HEART! THAT\'S','HIS WEAK SPOT!"']:['"THE HEART. THAT\'S','HIS WEAK SPOT!"'])}
 function hitBoss(dmg,weak,fire,laser,by=1){if(city()&&boss.reach)return;
- if(weak&&!ticker&&(city()||road())&&!(city()&&boss.mv===5))ticker=[t,by];if(weak){dmg*=3;splat(boss.x+24+(boss.vx<0?-2:2),boss.y+(lab()?31:duct()?14:45),9,['#e8283c','#8c0c18','#ff8c70']);beep(320,.09,90,'sawtooth')}
+ if(weak&&!ticker&&theme()===3&&topside)ticker=[t,by];if(weak){dmg*=3;splat(boss.x+24+(boss.vx<0?-2:2),boss.y+(lab()?31:duct()?14:45),9,['#e8283c','#8c0c18','#ff8c70']);beep(320,.09,90,'sawtooth')}
  if(lab()){
   if(healAt===null){dmg*=2;if(boss.hp-dmg<=boss.max/2){boss.hp=boss.max/2;healAt=t+HEAL.jump;flash=6;beep(60,1.2,30,'sawtooth');return}}
   // healing, nothing lands. after it, only the countermeasure does, and it hits hard
