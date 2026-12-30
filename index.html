@@ -5910,7 +5910,7 @@ function tick(){sent++;pollPad();
  guestA=keys.a;
  if(role==='host'){hostTick();if(lost)return;step();if(role==='host'&&sent%2===0)room.presence({role:'host',s:pack(),...stamp()}).catch(()=>{})}else step()}
 // ---- left alone on the start screen, the game shows itself off: two computer players, three short pieces ----
-const DEMO={wait:900,len:1200,every:480,again:200,blind:150,lapse:[180,420],clips:[{stage:1,cam:520,guns:['P','P']},{stage:2,cam:60,once:[1,150],high:true,guns:['N','N']},{stage:3,cam:240,once:[1,150],guns:['S','N']}]};
+const DEMO={wait:900,len:1200,crowd:70,every:480,again:200,blind:150,lapse:[180,420],clips:[{stage:1,cam:520,guns:['P','P']},{stage:2,cam:60,once:[1,150],high:true,guns:['N','N']},{stage:3,cam:240,once:[1,150],guns:['S','N']}]};
 function demoClip(i){const c=DEMO.clips[i];demo=null;toTitle();duo=true;reset();stage=c.stage;begin();demo={i,n:0};
  op=0;scan=0;tremorAt=1e9;cam=c.cam;go('play');
  S.forEach((q,j)=>{q.keys={l:0,r:0,u:0,d:0,a:0,b:0,n:0};use(j);lives=30;Object.assign(p,{gun:c.guns[j],x:cam+(j?48:116),y:FLOOR-33,vx:0,vy:0,on:true,dir:1,inv:0,last:null})});use(0);K=S[0].keys;spawn=1}
@@ -5951,9 +5951,12 @@ function demoTick(){
   idle=quiet?idle+1:0;if(idle<DEMO.wait)return false;idle=0;demoClip(0)}
  else if(keys.l||keys.r||keys.u||keys.d||keys.a||keys.b){stopDemo();prevA=1;return true}
  else if(demo.n>=DEMO.len){if(demo.i+1>=DEMO.clips.length){stopDemo();return true}demoClip(demo.i+1)}
- demo.n++;demoClimbers();demoBot();step();return true}
-// more of the dead than usual climb after whoever is on a roof, so there is something to shoot up there
-function demoClimbers(){if(!DEMO.clips[demo.i].high)return;for(const f of foes)if(!f.dem){f.dem=1;if(Math.random()<.7)f.climber=true}}
+ demo.n++;demoCrowd();demoBot();step();return true}
+// a busier street than usual: extra walkers come in from ahead. where there are roofs, more of the dead
+// climb after whoever is up there, so there is something to shoot
+function demoCrowd(){
+ if(demo.n%DEMO.crowd===0&&foes.length<(DEMO.clips[demo.i].guns[0]==='P'?4:6)){const f={x:cam+W+4,y:FLOOR-33,hp:DEMO.clips[demo.i].guns[0]==='P'?1:2,wait:40,vx:-(.65+Math.random()*.4),flash:0};while(holeAt(f.x+9))f.x+=8;foes.push(f)}
+ if(DEMO.clips[demo.i].high)for(const f of foes)if(!f.dem){f.dem=1;if(Math.random()<.7)f.climber=true}}
 // a short dip to black between pieces, and a note of how to get out
 function demoCard(){const a=Math.max(0,1-demo.n/20,1-(DEMO.len-demo.n)/20);if(a>0){g.globalAlpha=Math.min(1,a);R(0,0,W,300,'#000');g.globalAlpha=1}
  txt('DEMO',46,11,'#f0c030');if((t>>4)&1)txt('PRESS ANY BUTTON',214,11,'#fff')}
