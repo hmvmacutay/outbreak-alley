@@ -3008,9 +3008,9 @@ function drawHelp(b,cm){const n=b.res,x=Math.round(b.x-cm+24),feet=b.y+97;if(n<H
   jx=((t>>2)%3-1)*(k*1.6);
   // the two new limbs push out of his back first and keep lengthening
   if(out>0&&over<1)for(const d of [-1,1]){const g_=.3+.7*out,sx=x+d*18,sy=feet-70*swell,ex=sx+d*46*g_,ey=sy-8*g_,hx=ex+d*14*g_,hy=ey+(d<0?46:38)*g_;
-   g.lineCap='round';g.lineJoin='round';muscle(sx,sy,ex,ey,[12,14,15,13,9],d<0?2:5,0);muscle(ex,ey,hx,hy,[9,13,12,9,6],d<0?5:8,0);
+   g.save();g.globalAlpha=1-over;g.lineCap='round';g.lineJoin='round';muscle(sx,sy,ex,ey,[12,14,15,13,9],d<0?2:5,0);muscle(ex,ey,hx,hy,[9,13,12,9,6],d<0?5:8,0);
    disc(ex,ey,8,'#0b080e');disc(ex,ey,6.5,'#5c3c54');poly([[ex-3,ey-4],[ex+d*4,ey-4-9*g_],[ex+3,ey-3]],'#e0d4bc');
-   g.save();g.translate(hx,hy);g.scale(g_*(d<0?1:-1),g_);g.translate(-hx,-hy);clawTip(hx,hy-4);g.restore()}
+   g.save();g.translate(hx,hy);g.scale(g_*(d<0?1:-1),g_);g.translate(-hx,-hy);clawTip(hx,hy-4);g.restore();g.restore()}
   if(over<1){g.save();g.translate(x,feet);g.scale(swell*(1+.02*k*Math.sin(t/5)),swell*(1+.05*k*Math.sin(t/7)));g.translate(-x,-feet);blit('w12',280,240,s=>paintForm(s,1,2,true),x+jx,feet,flip,false);g.restore()}
   // then the rest of him rises through the old shape
   if(over>0){g.globalAlpha=over;third(x+jx,feet,(t>>4)&1,flip,false,THIRD*(.9+.1*up((k-.62)/.38)));g.globalAlpha=1}return}
