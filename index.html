@@ -1448,7 +1448,8 @@ function drawWarden(b,cm){if(station())return drawStrain(b,cm);
  if(form<2){const fx0=b.x-cm+24,fy=b.y+96;g.translate(fx0,fy);g.scale(.9,.9);g.translate(-fx0,-fy)}
  if(form<2){const q=road()&&nearest(b.x+24),stands=q&&(b.y<FLOOR-100||Math.abs(q.x+9-b.x-24)<=60),walking=!down&&(city()||!w&&!stands),
   air=road()&&w>200&&w<296?w<230?6:w<260?7:w<280?5:0:pose,P=down?0:air,o=down?{ph:0,beat:0,sway:0}:jailerArt(P,walking);
-  blit('j'+P+o.ph+o.beat,280,240,s=>paintJailer(s,P,o),b.x-cm+24+jx,b.y+97,d,fl)}
+  const B=road()&&!riding&&!down?beltArt(b,w):BELT;
+  blit('j'+P+o.ph+o.beat+B.key,280,240,s=>paintJailer(s,P,{...o,...B}),b.x-cm+24+jx,b.y+97,d,fl)}
  else blit('w'+form+(down?0:pose),280,240,s=>paintForm(s,form,down?0:pose,m),b.x-cm+24+jx,b.y+97,d,fl);
  g.restore()}
 function drawThirdFight(b,cm){const d=b.vx<0,w=b.w|0,feet=b.y+97,last=lab(),x=b.x-cm+24+(last&&b.dying?(t%3-1)*2:0);
@@ -2153,7 +2154,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
  if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
  if(bay())for(const [n,m] of [[0,0],[1,0],[4,0],[4,1],[4,1.6],[4,2],[5,0]])for(const open of [true,false])add('abom'+n+(open?'o':'')+m+'s0',380,340,s=>paintAbom(s,n,open,m,0),[true,false]);
- if(duct()||lab()||road()||city()){if(lab())for(const n of [0,1,4,5])for(const open of [true,false])for(const v of n===5?[0]:[0,1,-1])add('abom'+n+(open?'o':'')+0+'s'+v,380,340,s=>paintAbom(s,n,open,0,v),[true,false]);const form=road()||city()?1:duct()?2:3;if(road()&&!city()){for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
+ if(duct()||lab()||road()||city()){if(lab())for(const n of [0,1,4,5])for(const open of [true,false])for(const v of n===5?[0]:[0,1,-1])add('abom'+n+(open?'o':'')+0+'s'+v,380,340,s=>paintAbom(s,n,open,0,v),[true,false]);const form=road()||city()?1:duct()?2:3;if(road()&&!city()){for(const [n,arm,v] of [[4,'grab',3],[4,'hold',2],[5,'up',2],[5,'grab',2],[5,'hold',1],[5,'up',1],[5,'grab',1],[5,'hold',0]])for(const beat of [0,1])add('j'+n+'0'+beat+'n'+v+arm,280,240,s=>paintJailer(s,n,{ph:0,beat,sway:n===4?-1:2,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
   for(let n=0;n<6&&!lab()&&form>1;n++)add('w'+form+n,280,240,s=>paintForm(s,form,n,true),[true]);
   add('fallen'+form,300,116,s=>paintFallen(s,form),[true,false])}
  if(lab()){for(let n=0;n<4;n++){add('subject'+n,96,110,s=>paintSubject(s,n),[true,false],[false,true]);for(let v=0;v<3;v++)add('sci'+v+n,64,80,s=>paintScientist(s,v,n),[true,false])}}
@@ -2501,19 +2502,38 @@ function paintJailer(S,pose,o={}){const cx=140,gy=238,walk=pose<2,ph=walk?(o.ph?
  const step=[0,.5,1,.5][ph],upF=pose===6?24:pose===7?12:ph===1?13:0,upN=pose===6?14:pose===7?20:ph===3?13:0;
  // planted wide: two legs with daylight between them
  leg(-20,-32+step*12,-40+step*28,far,pantsF,upF);
- // ---- the far arm, still very nearly a man's, a snapped cuff swinging from the wrist
- {soft(false);const sh=P(-38,-146),el=P(-62,-112),ha=P(-56,-76);S.cap(...sh,13,...el,9,man);S.cap(...el,9,...ha,6,man);S.ell(ha[0]+1,ha[1]+6,7,8,man);
-  for(let i=0;i<3;i++)S.cap(ha[0]-4+i*4,ha[1]+9,2.4,ha[0]-3+i*5,ha[1]+19,1.6,man);soft(true);
-  S.poly([P(-48,-154),P(-30,-150),P(-44,-124),P(-50,-132),P(-58,-124)],'#2c4488');
-  veiny([[sh[0]-3,sh[1]+6],[el[0]+2,el[1]-4],[el[0]+4,el[1]+8],[ha[0]+1,ha[1]-6]],1);stitch([el[0]-9,el[1]-2],[el[0]+8,el[1]+4],5);
-  for(let i=0;i<3;i++){S.dot(ha[0]-4+i*5,ha[1]+19,'#e8e0d0',2,3);S.line(ha[0]-4+i*4,ha[1]+12,ha[0]+i*4,ha[1]+12,shade,1)}
-  S.line(sh[0]-8,sh[1]+2,sh[0]-2,sh[1]+9,'#f0c030',2);S.line(sh[0]-9,sh[1]+7,sh[0]-3,sh[1]+14,'#f0c030',2);
+ // ---- the far arm, still very nearly a man's, a snapped cuff swinging from the wrist. it is the one that throws
+ const nades=o.nades??3,lit=mix(man,'#fff4ee',.3),dim=mix(man,'#3c1c48',.3),
+ manArm=()=>{const sh=P(-38,-146),A=o.arm==='grab'?[P(-61,-108),P(-31,-82)]:o.arm?[P(-74,-160),P(-65,-194)]:[P(-61,-114),P(-57,-77)],el=A[0],ha=A[1],
+   along=(a,c,k,off=0)=>{const dx=c[0]-a[0],dy=c[1]-a[1],L=Math.hypot(dx,dy)||1;return[a[0]+dx*k-dy/L*off,a[1]+dy*k+dx/L*off]},
+   fa=Math.atan2(ha[1]-el[1],ha[0]-el[0]),u=[Math.cos(fa),Math.sin(fa)],n=[-u[1],u[0]],H=(d,w)=>[ha[0]+u[0]*d+n[0]*w,ha[1]+u[1]*d+n[1]*w],
+   finger=(a,c,e,r)=>{S.cap(...a,r,...c,r*.9,man);S.cap(...c,r*.9,...e,r*.7,man)};
+  soft(false);
+  // upper arm: round shoulder, biceps and triceps, narrowing to the elbow
+  S.cap(...sh,11,...el,7,man);S.ell(sh[0],sh[1]+1,13,13,man);S.ell(...along(sh,el,.52,-2),10.5,10.5,man);S.ell(...along(sh,el,.42,3),9,9,man);S.ell(el[0],el[1],7,7,man);
+  // forearm: thick below the elbow, lean at the wrist
+  S.cap(...el,7.5,...along(el,ha,.32),9.5,man);S.cap(...along(el,ha,.32),9.5,...along(el,ha,.95),5,man);
+  S.line(...along(sh,el,.22,-7),...along(sh,el,.72,-6),lit,2);S.line(...along(sh,el,.35,6),...along(sh,el,.85,4),dim,2);S.line(...along(el,ha,.18,-6),...along(el,ha,.7,-4),lit,2);S.line(...along(el,ha,.12,5),...along(el,ha,.78,3),dim,2);
+  S.line(...along(sh,el,.2,1),...along(sh,el,.34,8),dim,1.5);S.line(el[0]-4,el[1]+2,el[0]+3,el[1]+4,dim,1.5);S.line(...along(el,ha,.45,1),...along(el,ha,.92,0),dim,1);
+  // the hand: palm, thumb and four jointed fingers with nails
+  S.poly([H(-2,-5.5),H(9,-8),H(12,7),H(-2,5.5)],man);S.ell(...H(5,0),7,7,man);
+  if(o.arm){finger(H(3,7),H(10,11),H(15,7),3);for(let i=0;i<4;i++){const w=-6+i*4;finger(H(10,w),H(16,w),H(17,w+5),2.5)}}
+  else{finger(H(3,7),H(9,11),H(15,10),3);[[-6,8,13],[-2,10,16],[2,10,15],[6,8,12]].forEach(([w,a,c])=>finger(H(10,w),H(10+a*.6,w*1.15),H(10+c,w*1.1-1),2.3));
+   [[-6,13],[-2,16],[2,15],[6,12]].forEach(([w,c])=>S.dot(...H(10+c,w*1.1-1),'#e8e0d0',2,2))}
+  for(let i=0;i<3;i++)S.line(...H(9,-6+i*4),...H(12,-5+i*4),dim,1);S.line(...H(1,-2),...H(8,-3),lit,1.5);
+  soft(true);
+  S.poly([[sh[0]-11,sh[1]-8],[sh[0]+9,sh[1]-5],along(sh,el,.5,3),along(sh,el,.34,-3),along(sh,el,.46,-10)],'#2c4488');
+  S.line(sh[0]-7,sh[1]+1,sh[0]-1,sh[1]+8,'#f0c030',2);S.line(sh[0]-8,sh[1]+6,sh[0]-2,sh[1]+13,'#f0c030',2);
+  veiny([along(sh,el,.55,2),along(sh,el,.92),along(el,ha,.3,1),along(el,ha,.72,-1)],1);stitch(along(el,ha,.06,-7),along(el,ha,.12,7),5);
   // the cuff and its broken chain
-  S.cap(ha[0]-8,ha[1]-4,3,ha[0]+8,ha[1]-2,3,iron);S.line(ha[0]-7,ha[1]-6,ha[0]+6,ha[1]-4,ironL,1);
-  for(let i=0;i<4;i++){const y=ha[1]+i*6,dx=sway*i*2.2;S.ell(ha[0]-9-(i&1)+dx,y,2.6,3.6,iron);S.dot(ha[0]-10-(i&1)+dx,y-1,deep,2,2)}
+  const c=along(el,ha,.86);S.cap(...along(el,ha,.86,-7),3,...along(el,ha,.86,7),3,iron);S.line(...along(el,ha,.82,-6),...along(el,ha,.82,6),ironL,1);
+  for(let i=0;i<4;i++){const y=c[1]+3+i*6,dx=sway*i*2.2-8;S.ell(c[0]+dx-(i&1),y,2.6,3.6,iron);S.dot(c[0]+dx-1-(i&1),y-1,deep,2,2)}
   // his key ring, grown into the forearm
-  const k=mid(el,ha,.4);S.ell(k[0],k[1],6,6,'#d0a838');S.ell(k[0],k[1],3,3,deep);for(const a of [1,1.7,2.4]){S.line(k[0],k[1]+4,k[0]+Math.cos(a)*11,k[1]+Math.sin(a)*14,'#d0a838',2)}
-  S.ell(k[0]+3,k[1]-6,5,4,shade)}
+  const k=along(el,ha,.66,5);S.ell(k[0],k[1],3.5,3.5,'#d0a838');S.ell(k[0],k[1],1.6,1.6,deep);for(const a of [1.2,2])S.line(k[0],k[1]+2,k[0]+Math.cos(a)*6,k[1]+Math.sin(a)*8,'#d0a838',1.5);
+  if(o.arm==='hold'){const q=H(13,0);soft(false);S.ell(q[0],q[1]-4,9.5,11.5,'#10140c');S.ell(q[0],q[1]-4,8,10,'#5c7c3c');S.ell(q[0]-2.5,q[1]-7,3,4,'#94b864');S.line(q[0]-8,q[1]-3,q[0]+8,q[1]-3,'#2c3c1c',1.5);S.line(q[0],q[1]-13,q[0],q[1]+5,'#2c3c1c',1.5);S.dot(q[0]-3,q[1]-17,'#a8acb8',7,4);soft(true);
+   for(let i=0;i<3;i++)S.cap(q[0]-10,q[1]-6+i*5,2.4,q[0]-1,q[1]-5+i*5,2,man)}
+  soft(true)};
+ if(o.arm!=='grab')manArm();
  leg(20,32-step*11,42-step*26,skin,pants,upN);
  // ---- belt and hips
  soft(false);S.poly([P(-28,-92),P(28,-92),P(32,-72),P(6,-66),P(-30,-72)],pants);
@@ -2525,8 +2545,14 @@ function paintJailer(S,pose,o={}){const cx=140,gy=238,walk=pose<2,ph=walk?(o.ph?
  for(let i=0;i<3;i++){sinew([P(-34+i*3,-128+i*11),P(-20+i*2,-120+i*11)]);sinew([P(36-i*4,-126+i*11),P(24-i*2,-118+i*11)])}
  S.cap(...P(-28,-90),5,...P(28,-90),5,'#181418');S.dot(cx-5,gy-94+bob,'#f0c030',9,8);S.dot(cx-3,gy-92+bob,'#8c6c20',5,4);
  for(const x of [-24,14]){soft(false);S.poly([P(x,-92),P(x+11,-92),P(x+10,-79),P(x+1,-79)],'#242028');soft(true);S.dot(cx+x+4,gy-88+bob,'#a8acb8',3,2)}
- // an empty holster and a few loose rounds
- soft(false);S.poly([P(26,-90),P(36,-88),P(33,-68),P(27,-70)],'#342420');soft(true);for(let i=0;i<4;i++)S.dot(cx-12+i*5,gy-86+bob,'#d8a838',2,4);
+ // a bandolier of grenades slung across his hips
+ {soft(false);const strap=[P(-34,-93),P(-14,-80),P(8,-76),P(34,-86)];for(let i=1;i<4;i++)S.cap(...strap[i-1],4,...strap[i],4,'#4c3420');for(let i=1;i<4;i++)S.line(strap[i-1][0],strap[i-1][1]-3,strap[i][0],strap[i][1]-3,'#8c6c40',1);
+  [[-22,-74],[-4,-67],[15,-69]].forEach(([x,y],i)=>{const [gx,gy2]=P(x,y);
+   if(i<nades){S.ell(gx,gy2,9.5,11.5,'#10140c');S.ell(gx,gy2,8,10,'#5c7c3c');S.ell(gx-2.5,gy2-3,3,4,'#94b864');S.line(gx-8,gy2+1,gx+8,gy2+1,'#2c3c1c',1.5);S.line(gx,gy2-9,gx,gy2+9,'#2c3c1c',1.5);
+    S.dot(gx-4,gy2-14,'#10140c',9,5);S.dot(gx-3,gy2-13,'#a8acb8',7,3);S.line(gx+3,gy2-13,gx+9,gy2-4,'#c8ccd8',2);S.ell(gx-6,gy2-13,2.6,2.6,'#f0c030')}
+   else{S.ell(gx,gy2-8,7,5,'#2c1c10');S.line(gx-5,gy2-9,gx+5,gy2-9,'#8c6c40',1.5)}});
+  soft(true)}
+ if(o.arm==='grab')manArm();
  // ---- the heart, behind ribs bent apart
  {const x=cx+3,y=gy-118+bob,k=[1,1.22,1.08][beat];ragged(S,x,y,21,23,deep);soft(false);
   S.ell(x-4,y-3,9*k,11*k,'#a81c2c');S.ell(x+5,y+1,10*k,12*k,'#c42834');S.ell(x+8,y-3,4,5,'#f07880');soft(true);
@@ -2616,6 +2642,14 @@ function paintJailerFallen(S){S.soft=true;const gy=108,skin='#9a729c',pale='#b49
  S.cap(258,gy-30,3,260,gy-2,3,ironD);S.ell(238,gy-15,11,10,skin);veiny(186,-30,214,-12);veiny(214,-10,240,-18);
  for(const [x,y,r,d] of [[150,-30,14,5],[236,-20,10,4],[128,-16,10,4],[230,-24,7,3],[56,-12,8,2],[270,-6,9,3]])bleed(S,x,gy+y,r,d)}
 // walking takes four steps and his heart keeps time
+// what hangs on his belt and what his throwing arm is up to. he takes one, lifts it, and lets fly
+const BELT={key:''},THROWS=[[101,125,140],[141,148,155],[156,162,168]];
+function beltArt(b,w){let nades=3,arm;
+ if(broken(0)&&broken(1))nades=0;
+ else if(w>100&&w<=180){const fast=b.hp<b.max/2,T=THROWS.slice(0,fast?3:2);nades=3-T.filter(c=>w>=c[2]).length;
+  for(const [from,lift,let_] of T)if(w>=from&&w<let_){arm=w<lift?'grab':'hold';if(arm==='hold')nades--}
+  if(!arm&&w>=140&&w<148+(fast?20:12))arm=T.some(c=>w>=c[2]&&w<c[2]+6)?'up':undefined}
+ return nades===3&&!arm?BELT:{nades,arm,key:'n'+nades+(arm||'')}}
 function jailerArt(pose,walking){const ph=walking?(t/9|0)&3:0;return{ph,beat:t%36<6?1:0,sway:walking?[-2,-1,2,1][ph]:[0,0,-2,3,-1,2,-3,3][pose]}}
 function paintForm(S,form,pose,mut){if(form<2)return paintJailer(S,pose);paintWarden(S,pose,mut);if(form>1)paintGrown(S,form,pose)}
 // a hand stretched into a claw: broad knuckled palm, three jointed fingers and a thumb, hooked talons, veins standing up
