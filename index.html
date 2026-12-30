@@ -361,7 +361,7 @@ const holeAt=x=>holes.find(([hx,w])=>x>hx&&x<hx+w),low=()=>p.y+33>FLOOR+6,hidden
 function ground(x){let y=FLOOR;for(const [bx,w,h] of standing())if(x>bx&&x<bx+w)y=FLOOR-h;return y}
 let demo=null,idle=0,stage=1,ac,state='title',p,cam,shots,foes,items,birds,drones,dt,bonus,gore=[],blasts=[],flash=0,bt,boss,lives,t=0,spawn,best=0,prevA=0;
 try{best=+localStorage.getItem('oa-best2')||0}catch(e){}
-function beep(f,d,to,type){if(!ac||demo)return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
+function beep(f,d,to,type){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
 const remote={l:0,r:0,u:0,d:0,a:0,b:0};
 let ph=0,gi=0,sel=0,tries=3,mark={tally:[]},pu=0,pd=0,painted=-1;
 const NAMES=['THE NEIGHBORHOOD','THE CEMETERY','POLICE STATION','THE SEWERS','THE HIGHWAY','HANGAR 6','THE ACCESS ROUTE','THE LABORATORY'];
@@ -5869,7 +5869,7 @@ function plugged(has){if(has===hadPad)return;hadPad=has;document.body.classList.
 // ---- vibration: the controller if one is in use, otherwise the phone. quietly does nothing where neither can ----
 let bang=0,shot=0,bangAt=0,wasDying=0,jolt=0;
 // iPad Safari cannot buzz, so for a boss the screen shakes and thuds as well
-function thud(){if(!ac||demo)return;const n=ac.currentTime,d=.45,o=ac.createOscillator(),v=ac.createGain();
+function thud(){if(!ac)return;const n=ac.currentTime,d=.45,o=ac.createOscillator(),v=ac.createGain();
  o.type='triangle';o.frequency.setValueAtTime(150,n);o.frequency.exponentialRampToValueAtTime(38,n+d);
  v.gain.setValueAtTime(.35,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
 function buzz(ms,strong,weak){try{if(document.body.classList.contains('gp')){
@@ -5958,7 +5958,8 @@ function demoClimbers(){if(!DEMO.clips[demo.i].high)return;for(const f of foes)i
 function demoCard(){const a=Math.max(0,1-demo.n/20,1-(DEMO.len-demo.n)/20);if(a>0){g.globalAlpha=Math.min(1,a);R(0,0,W,300,'#000');g.globalAlpha=1}
  txt('DEMO',46,11,'#f0c030');if((t>>4)&1)txt('PRESS ANY BUTTON',214,11,'#fff')}
 // a touch or a key ends it, and does nothing else
-for(const n of ['pointerdown','keydown'])addEventListener(n,e=>{idle=0;if(demo){e.preventDefault();e.stopImmediatePropagation();stopDemo()}},true);
+for(const n of ['pointerdown','keydown'])addEventListener(n,e=>{idle=0;audio(); // the browser only lets sound start from a touch or a key, so any one will do
+ if(demo){e.preventDefault();e.stopImmediatePropagation();stopDemo()}},true);
 document.addEventListener('visibilitychange',()=>{idle=0;if(document.hidden&&demo)stopDemo()});
 function webRoom(){
  if(!window.Peer)return null;
