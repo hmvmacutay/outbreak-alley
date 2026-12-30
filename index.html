@@ -1299,12 +1299,12 @@ let armedAt=null;
 const COPGAP=264,SLOW=2.6;
 function copRide(f){const q=nearest(f.x),x=f.x-cam;f.shot=f.shot|0;f.age=(f.age|0)+1;
  if(breather()||f.age>480){f.shot=2;f.charge=0}
- const gap=COPGAP-66*Math.max(0,foes.filter(e=>e.gunner&&(e.shot|0)<2).indexOf(f)); // two never share a spot
+ const gap=COPGAP;
  f.x+=f.shot<2?RS+Math.max(-3,Math.min(.6,(gap-x)*.06)):RS-1.7;
  if(f.charge){f.charge--;if(f.charge===30&&q){shots.push({x:f.x-6,y:FLOOR-20,vx:RS-SLOW,vy:0,bad:true});beep(900,.08,120,'square')}
   if(!f.charge){f.wait=60;f.shot++}return}
  if(f.wait){f.wait--;return}
- if(q&&f.shot<2&&Math.abs(x-gap)<14&&f.x-q.x>50)f.charge=52}
+ if(q&&f.shot<2&&Math.abs(x-gap)<14&&f.x-q.x>80)f.charge=52}
 const onBike=f=>ride()&&f.gunner;
 function gunning(f){if(ride())return copRide(f);const q=nearest(f.x);
  if(f.charge){f.charge--;
@@ -1908,9 +1908,9 @@ function rideStep(){
  rigs=rigs.filter(r=>r.x>cam-90);if(boss.dying)crashStep();compoundStep();
  // they keep coming even once the dog is loose: the cans are the best thing to hit it with
  if(!boss.dying&&cam+W+30>=rigAt){const x=rigAt+(BARS.some(b=>Math.abs(b-rigAt-30)<50)?110:0);rigs.push({id:++nid,x,gone:0});if(!boss.w&&cam<RIDE_END-600&&rigN%4===1)foes.push({x:x+10,y:FLOOR-49,leap:1,hp:2,vx:0,flash:0});rigN++;rigAt+=boss.w?420:560}
- // tuned for a pistol: a couple on you at a time, and only one of them shooting (one more of each with two riders)
+ // tuned for a pistol: a couple on you at a time, and only one of them shooting (one more biker with two riders)
  const riders=S.filter(q=>!q.out).length>1?2:1;
- if(!boss.w&&cam<RIDE_END-500&&--spawn<=0&&foes.filter(f=>f.rider||f.gunner).length<riders+1){const armed=foes.filter(f=>f.gunner).length,gun=armed<riders&&(Math.random()<.35||foes.filter(f=>f.rider).length>=riders);
+ if(!boss.w&&cam<RIDE_END-500&&--spawn<=0&&foes.filter(f=>f.rider||f.gunner).length<riders+1){const armed=foes.filter(f=>f.gunner).length,gun=armed<1&&(Math.random()<.35||foes.filter(f=>f.rider).length>=riders);
   const f=gun?{x:cam+W+6,y:FLOOR-33,gunner:true,wait:4,hp:2,vx:-.1,flash:0}:{x:cam-34,y:FLOOR-33,rider:true,hp:2,vx:RS,flash:0};foes.push(f);spawn=(riders>1?70:95)+Math.random()*40}
  for(const x of BARS)if(x<cam+W&&x>cam-20)each(()=>{if(touch(x+2,FLOOR-13,10,13))hurt()});
  if(boss.w){const left=foes.filter(f=>f.hound&&f.hp>0);if(!boss.dying)boss.hp=left.reduce((a,f)=>a+f.hp,0);
