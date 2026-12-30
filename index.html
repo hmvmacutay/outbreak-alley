@@ -1780,7 +1780,7 @@ function marker(f){if(f.charge!==4&&f.charge!==5||(t>>(HARD?2:3))&1)return;const
  g.font='bold 14px monospace';g.textAlign='center';g.fillStyle='#ffe060';g.fillText(f.charge===5?'LEAP!':'!',x+d*(f.charge===5?36:24),y+5)}
 // infected bikers run you down from behind: they close up, hang back a moment, raise the pipe and lunge.
 // every so often one springs off a burnt-out car at the roadside instead
-const dogHp=()=>HARD?110:S.filter(q=>!q.out).length>1?48:40;let rigs=[],rigAt=700,rigN=0,wrecks=[],bombGiven=false,homeGiven=false;
+const dogHp=()=>HARD?110:S.filter(q=>!q.out).length>1?65:40;let rigs=[],rigAt=700,rigN=0,wrecks=[],bombGiven=false,homeGiven=false;
 // one shot takes the can, the car goes with it, and so does anyone close by
 function blowRig(r){if(r.gone)return;r.gone=1;flash=4;for(const [dx,dy] of [[55,-12],[30,-18],[8,-10],[40,-44],[66,-30]])boom(r.x+dx,FLOOR+dy);beep(45,.9,22,'sawtooth');
  for(const f of foes)if(f.hp>0&&Math.abs(f.x+wide(f)/2-r.x-40)<85){if(f.hound){f.hp-=15;f.flash=12;splat(f.x+30,f.y+16,30);if(f.hp<=0)award(cur,worth(f))}else hitFoe(f,99,cur)}}
