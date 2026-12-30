@@ -3216,7 +3216,21 @@ function sewerBack(cm){
   layer('w3',1,cm,n=>{R(0,FLOOR,n,40,'#2c3430');R(0,FLOOR,n,4,'#8c9890');for(let x=0;x<n;x+=40){R(x,FLOOR+4,2,36,'#1a201e');R(x+10,FLOOR+10+(x%3)*7,14,3,'#3c7c24')}
    for(let i=0,x=0;x<n;i++,x+=9)R(x+rnd(i,7),FLOOR-1+rnd(i*3,30),2+rnd(i*5,6),1+rnd(i,3),['#c8d0c0','#8c6434','#10161a','#587844','#b8a048','#5c0808'][rnd(i*11,6)]);
    for(let i=0,x=70;x<n;i++,x+=131){g.globalAlpha=.85;R(x,FLOOR,18+rnd(i,20),3,'#6c0c0c');R(x+5,FLOOR+3,8+rnd(i*3,10),2,'#5c0808');g.globalAlpha=1}},0,d)})}
-function ledgeBar(x,y,w,s){R(x,y,w,8,s?'#43584c':'#4c4450');R(x,y,w,2,s?'#90a898':'#98808c');for(let k=4;k<w;k+=8)R(x+k,y+3,3,4,s?'#0c1210':(k>>3)&1?'#a86018':'#18141c')}
+// a rusted main slung from the roof. its top is where you stand
+function hungPipe(x,y,w,k){x=Math.round(x);if(x+w<-10||x>W+10)return;const top=Math.round(vy)-14,n=(k*7+3)|0;
+ // hanger rods, behind the pipe: threaded steel with a strap round the pipe. one in three has a snapped spare beside it
+ for(const [i,a] of [x+9,x+w-12].entries()){R(a-1,top,5,y-top,'#0a0c0b');R(a,top,3,y-top,'#4a3c32');R(a,top,1,y-top,'#7c6454');
+  for(let j=top+((n+i)%9);j<y-6;j+=9)R(a-1,j,5,1,'#2c2420');R(a-2,y-5,7,5,'#0a0c0b');R(a-1,y-4,5,3,'#8c6c50')}
+ if((n%3)===0){const a=x+(w>>1);R(a,top,3,26+n%18,'#3a3028');R(a+2,top+24+n%18,3,3,'#3a3028')}
+ // the barrel: lit along the top, going dark underneath
+ R(x-1,y-1,w+2,13,'#0a0806');['#c89068','#a86840','#8c5030','#8c5030','#7c4428','#6c3820','#5c2c1c','#4c2418','#3c1c14','#2c140e','#38201a'].forEach((c,j)=>R(x,y+j,w,1,c));
+ // rust blooms, flaking paint and bolts
+ for(let i=0;i*17<w-12;i++){const a=x+8+i*17+((n+i*5)%7);R(a,y+3+(i+n)%3,4+(i*3)%5,2,(i+n)&1?'#b85c20':'#3c4c40');R(a+2,y+6+(i%2),2,2,'#d07828')}
+ // flanged ends and a joint in the middle
+ for(const a of [x-3,x+w-4,...w>70?[x+(w>>1)-3]:[]]){R(a-1,y-2,9,15,'#0a0806');R(a,y-1,7,13,'#6c4c3c');R(a,y-1,7,2,'#c0987c');R(a+1,y+2,2,2,'#2c1c14');R(a+1,y+8,2,2,'#2c1c14')}
+ // moss and the odd drip
+ for(let a=14+n%11;a<w-10;a+=31){R(x+a,y+11,6,2,'#2c4c1c');R(x+a+2,y+13,1,3+(a%5),'#3c6c24');const d=(t+a*9)%70;if(d<26)R(x+a+2,y+16+d*1.4,1,2,'#78c840')}}
+function ledgeBar(x,y,w){R(x,y,w,8,'#4c4450');R(x,y,w,2,'#98808c');for(let k=4;k<w;k+=8)R(x+k,y+3,3,4,(k>>3)&1?'#a86018':'#18141c')}
 // the highway as you will find it, dy below (or above) its usual place: road, ledges and parked cars
 function roadAhead(dy){highway(0,dy);for(const c of roadCrates())armoury(c.x,c.y+dy);HWAY[2].forEach(([x,y,w],i)=>trailer(x,y+dy,w,i,FLOOR+dy));spareBikes(0,dy,false)}
 // the bikes wait in the shade, right where you will find them, and light up once he is down
@@ -3267,7 +3281,7 @@ function cityBack(cm){
   // climbing: the road and the burning skyline come into view from above
   if(climb){const edge=FLOOR-HIGH+lift();if(edge>vy-8){g.save();g.beginPath();g.rect(0,vy-8,W,edge-vy+8);g.clip();highSky(0);g.restore()}roadAhead(lift()-HIGH)}}
  ruin(cm);
- if(!climbed)plats.forEach(([x,y,w],i)=>road()&&!riding?trailer(x-cm,HWAY[2][i][1],w,i):ledgeBar(x-cm,y,w,x<CAVE))}
+ if(!climbed)plats.forEach(([x,y,w],i)=>road()&&!riding?trailer(x-cm,HWAY[2][i][1],w,i):x<CAVE?hungPipe(x-cm,y,w,i):ledgeBar(x-cm,y,w))}
 // a stone sarcophagus, its lid knocked askew
 function coffin(x,y,w,h){R(x-1,y+3,w+2,h-3,'#0c0a10');R(x,y+4,w,h-4,'#6c6478');for(let k=4;k<w-4;k+=8){R(x+k,y+7,4,h-10,'#4c4458');R(x+k,y+7,4,1,'#2c2834')}
  R(x-2,y-1,w+3,6,'#0c0a10');R(x-1,y,w+1,4,'#a49cb0');R(x-1,y,w+1,1,'#d0c8d8');R(x+w-7,y+1,4,2,'#38703c')}
