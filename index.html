@@ -4573,7 +4573,9 @@ function breakerTalk(cm){if(!breaking())return;const n=t-power,two=S.length>1&&!
  else if(n>ALERT.alarm+80)say(a,two?['"THEY KNOW WE\'RE HERE!"']:['"THEY KNOW I\'M HERE!"'])}
 // he does not come through. his arms do, feeling about for you, and then they go back
 // the left one first, further on the right one, and once the alarm is up, both. at: where the screen holds for it
-const SPOTS=[{x:690,n:1,d:-1,at:420},{x:860,n:1,d:1,at:820},{x:1440,n:2,at:1360},{x:1945,n:2,at:1865},{x:2440,n:2,at:2360},{x:2860,n:2,at:2780}],FEEL={crack:55,end:655}; // ten seconds of searching
+const SPOTS=[{x:690,n:1,d:-1,at:420},{x:860,n:1,d:1,at:820},{x:1440,n:2,at:1360},{x:1945,n:2,at:1865},{x:2440,n:2,at:2360},{x:2860,n:2,at:2780}],FEEL={crack:110,end:710},PEEK={open:40,look:54,shut:100}; // ten seconds of searching
+// on the last visit one of the two comes up through the floor
+const floored=(i,j)=>i===SPOTS.length-1&&j===0,rootY=(i,j)=>floored(i,j)?FLOOR+10:FLOOR-76,bowOf=(i,j)=>floored(i,j)?48:16;
 // enough rounds into an arm and he snatches it back
 const REPEL=20,SPAN=150;let felt=[],stung=[],fled=[],grabs=[];
 // the way into the lab: Fedora Pharmaceuticals. no card, so they shoot out the lock
@@ -4597,7 +4599,7 @@ function hand(i,j){if(felt[i]==null)return null;const n=t-felt[i]-j*22;if(n<FEEL
   else if(c<GRAB.shut){const v=(c-GRAB.slam)/(GRAB.shut-GRAB.slam);u=to;y=mix2(FLOOR-54,FLOOR-18,v*v);pose=0;grab=true}
   else if(c<GRAB.drag){const v=ease((c-GRAB.shut)/(GRAB.drag-GRAB.shut));u=to-Math.max(0,Math.min(24,to-lo))*v;y=FLOOR-18;pose=3;grab=true}
   else{const v=ease((c-GRAB.drag)/(GRAB.every-GRAB.drag)),f=feel(n),held=to-Math.max(0,Math.min(24,to-lo));u=mix2(held,f.u,v);y=mix2(FLOOR-18,f.y,v);pose=1}}
- const tx=x+d*u;return{x:x+(tx-x)*k,y:FLOOR-76+(y-FLOOR+76)*k,ox:x,d,k,n,pose,grab}}
+ const tx=x+d*u;const ry=rootY(i,j);return{x:x+(tx-x)*k,y:ry+(y-ry)*k,ox:x,oy:ry,d,k,n,pose,grab}}
 // he goes for whoever is closest to where this arm can get to
 function feelFor(i,j){const x=SPOTS[i].x+j*SPAN,d=inward(i,j),two=SPOTS[i].n>1,lo=two?-64:-30,hi=two?90:150;let best=null,far=1e9;
  each(()=>{const u=(p.x+9-x)*d,c=Math.max(lo,Math.min(hi,u));if(Math.abs(u-c)<far){far=Math.abs(u-c);best=c}});return best}
@@ -4615,14 +4617,14 @@ function gateShot(q){if(!gateShut()||q.x<DX())return false;q.done=true;if(gateDo
  return true}
 function search(){if(!duct())return;
  SPOTS.forEach((sp,i)=>{if(felt[i]==null){if(state==='play'&&!waking()&&!breaking()&&(sp.n<2||alerted())&&!armsOut()&&cam>=sp.at){felt[i]=t;beep(55,.9,30,'sawtooth')}return}
-  const n=t-felt[i];if(n<FEEL.crack&&n%14===0)beep(60,.2,30,'square');
-  for(let j=0;j<sp.n;j++){if(n-j*22===FEEL.crack){beep(100,.6,35,'square');boom(sp.x+j*SPAN,FLOOR-76)}
+  const n=t-felt[i];if(n<PEEK.open&&n%14===0)beep(60,.2,30,'square');if(n===PEEK.look)beep(90,.8,34,'sawtooth');
+  for(let j=0;j<sp.n;j++){if(n-j*22===FEEL.crack){beep(100,.6,35,'square');boom(sp.x+j*SPAN,floored(i,j)?FLOOR-8:FLOOR-76);if(floored(i,j)){flash=4;beep(50,.9,25,'sawtooth');splat(sp.x+j*SPAN,FLOOR-6,26,['#8c94a0','#6c7480','#4c5058','#c8b0a0'])}}
    const c=grabAt(i,j,n-j*22);if(n-j*22>FEEL.crack+18){if(c===GRAB.rise){grabs[i*2+j]=feelFor(i,j)??undefined;beep(140,.5,50,'sawtooth')}
     if(c===GRAB.shut&&fled[i*2+j]==null){const q=hand(i,j);if(q){beep(70,.7,45,'square');splat(q.x,FLOOR-4,7,['#8c8490','#57505c','#c8b0a0'])}}}
    const h=hand(i,j);if(!h||h.k<.7)continue;
    const id=i*2+j;if(fled[id]!=null)continue;
    each(()=>{if(touch(h.x-10,h.y-(h.grab?10:8),20,h.grab?28:22))hurt()});
-   const ex=(h.ox+h.x)/2+(h.x-h.ox)*.12,ey=Math.min(FLOOR-76,h.y)-14,on=q=>[0,.25,.5,.75,1].some(u=>Math.abs(q.x-(ex+(h.x-ex)*u))<11&&Math.abs(q.y-(ey+(h.y-ey)*u))<12);
+   const ex=(h.ox+h.x)/2+(h.x-h.ox)*.12,ey=Math.min(h.oy,h.y)-bowOf(i,j),on=q=>[0,.25,.5,.75,1].some(u=>Math.abs(q.x-(ex+(h.x-ex)*u))<13&&Math.abs(q.y-(ey+(h.y-ey)*u))<14);
    for(const q of shots)if(!q.bad&&!q.done&&fled[id]==null&&on(q)){q.done=true;stung[id]=(stung[id]||0)+1;splat(q.x,q.y,4,['#d81828','#9a729c','#7c547c']);beep(360,.04,220,'square');
     if(stung[id]>=REPEL){fled[id]=t;beep(700,.7,90,'sawtooth');beep(520,.5,60,'square');splat(h.x,h.y,30);award(q.own|0,500)}}
    for(const f of foes)if(f.op===undefined&&f.hp>0&&hit(h.x-12,h.y-12,24,24,f.x,f.y,wide(f),tall(f))){f.hp=0;splat(f.x+9,f.y+12)}}})}
@@ -4632,11 +4634,25 @@ function tear(x,y,k){const P=(q,c)=>poly(q.map(([a,b])=>[x+a*k,y+b*k]),c);
  if(k<.8)return;
  for(const q of [[[5,-18],[17,-22],[20,-33]],[[23,3],[11,8],[27,14]],[[-7,29],[-9,13],[-17,27]],[[-21,-13],[-8,-11],[-27,-4]],[[-4,-31],[5,-18],[-9,-24]]]){P(q,'#9c98a4');P([q[0],q[2],[(q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2]],'#4c4854')}
  for(const [a,b] of [[-30,-22],[18,-30],[24,18]])for(let j=0;j<3;j++)for(let m=0;m<9;m++)R(x+a+j*5+m*.7|0,y+b+m,2,1,m<2?'#d8d4e0':'#14101a')}
+// his hide split open around one corner of floor, plates bent up out of the way
+function floorTear(x,k){const P=(q,c)=>poly(q.map(([a,b])=>[x+a*k,FLOOR+b*k]),c);
+ P([[-30,3],[-16,0],[-9,4],[2,-1],[13,3],[30,1],[22,9],[26,15],[8,13],[-4,18],[-14,12],[-27,13],[-20,8]],'#08060a');
+ if(k<.8)return;
+ for(const q of [[[-30,3],[-38,-10],[-20,1]],[[30,1],[40,-12],[18,2]],[[-16,0],[-18,-9],[-6,3]],[[13,3],[19,-8],[22,2]]]){P(q,'#9c98a4');P([q[0],q[1],[(q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2]],'#4c4854')}}
+// before he reaches in, he looks. where each open hole and its eye are
+function peering(){const out=[];SPOTS.forEach((sp,i)=>{if(felt[i]==null)return;for(let j=0;j<sp.n;j++){const n=t-felt[i]-j*22;if(n<PEEK.look||n>=PEEK.shut)continue;
+  const x=sp.x+j*SPAN,y=floored(i,j)?FLOOR+8:FLOOR-76;let near=null;each(()=>{if(near===null||Math.abs(p.x+9-x)<Math.abs(near-x))near=p.x+9},true);
+  const lid=Math.min(1,(n-PEEK.look)/8,(PEEK.shut-n)/6,Math.abs(n-PEEK.look-26)/4);out.push({x,y,lid,look:Math.max(-1,Math.min(1,((near??x)-x)/60))})}});return out}
+function holeEye(x,y,lid,look){const E=(rx,ry,c,dx=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x+dx,y,rx,Math.max(.6,ry),0,0,6.3);g.fill()};
+ E(13,10,'#2c1424');E(11,8,'#5c3c54');E(8,7*lid,'#f4e0b0');E(5,6*lid,'#ff9818',look*3);E(1.4,5.5*lid,'#14040a',look*4);if(lid>.6)R(x+look*3-3,y-3,2,2,'#fff6e0')}
 function armsWorld(cm){if(state==='title')woke=false;if(state==='title'||state==='intro'){under7=null;return}if(!duct())return;
- SPOTS.forEach((sp,i)=>{if(felt[i]==null)return;for(let j=0;j<sp.n;j++){const x=Math.round(sp.x+j*SPAN-cm),n=t-felt[i]-j*22;if(x<-60||x>W+80)continue;
-  if(n<FEEL.crack){const k=Math.max(0,n/FEEL.crack);for(let m=0;m<6;m++){const a=m*1.05;crack(x+Math.cos(a)*16*k|0,FLOOR-80+Math.sin(a)*20*k|0,5+20*k,'#08060a')}
-   for(let m=0;m<5;m++)R(x-18+m*9,FLOOR-70+(t*3+m*23)%66,2,3,'#c8b0a0')}
-  else tear(x,FLOOR-76,1)}})}
+ SPOTS.forEach((sp,i)=>{if(felt[i]==null)return;for(let j=0;j<sp.n;j++){const x=Math.round(sp.x+j*SPAN-cm),n=t-felt[i]-j*22,low=floored(i,j);if(x<-60||x>W+80)continue;
+  if(n<PEEK.open){const k=Math.max(0,n/PEEK.open);
+   if(low){for(let m=0;m<5;m++)crack(x-20+m*10,FLOOR+3+(m%2)*7,4+14*k,'#08060a');for(let m=0;m<4;m++)R(x-16+m*11,FLOOR-((t*2+m*9)%14)*k,2,2,'#c8b0a0')}
+   else{for(let m=0;m<6;m++){const a=m*1.05;crack(x+Math.cos(a)*16*k|0,FLOOR-80+Math.sin(a)*20*k|0,5+20*k,'#08060a')}
+    for(let m=0;m<5;m++)R(x-18+m*9,FLOOR-70+(t*3+m*23)%66,2,3,'#c8b0a0')}}
+  else{const k=Math.min(1,.45+(n-PEEK.open)/22);if(low)floorTear(x,k);else tear(x,FLOOR-76,k)}}});
+ for(const e of peering())holeEye(Math.round(e.x-cm),e.y,e.lid,e.look)}
 // the arms themselves, in front of everything
 // one length of the arm: swollen in the belly, pinched at the joints, lit from above, roped with veins
 function muscle(x0,y0,x1,y1,prof,seed,pulse){const dx=x1-x0,dy=y1-y0,m=Math.hypot(dx,dy)||1;let nx=-dy/m,ny=dx/m;if(ny>0){nx=-nx;ny=-ny} // n points to the lit side
@@ -4660,11 +4676,36 @@ function brawn(ax,ay,bx,by,seed,d=-1,pose,bow=14){const ex=(ax+bx)/2+(bx-ax)*.12
  muscle(ax,ay,ex,ey,[9,12,15.5,14,8],seed,pulse);muscle(ex,ey,bx,wy,[9,13.5,12,8,5.5],seed+3,pulse);
  disc(ex,ey,9,'#0b080e');disc(ex,ey,7.5,'#5c3c54');disc(ex-1,ey-2,3,'#ac8c9c');poly([[ex-5,ey-5],[ex+(bx<ax?6:-6),ey-20],[ex+6,ey-4]],'#0b080e');poly([[ex-3,ey-6],[ex+(bx<ax?5:-5),ey-18],[ex+4,ey-5]],'#e0d4bc');
  g.save();g.translate(bx,wy);g.scale(d>0?-1.1:1.1,1.1);g.translate(-bx,-wy);pose===undefined?clawTip(bx,by-6):gripTip(bx,by-6,pose);g.restore()}
+const elbowOf=(ax,ay,bx,by,bow)=>[(ax+bx)/2+(bx-ax)*.12,Math.min(ay,by)-bow];
+function paintMaw(S,pose){S.soft=true;const [curl,fan]=GRIP[pose],x=65,y=50,at=(o,a,d)=>[o[0]+Math.cos(a)*d,o[1]+Math.sin(a)*d];
+ S.ell(x,y,19,17,'#150818');S.ell(x,y,17,15,'#483044');S.ell(x-3,y-3,11,9,'#5c3c54');S.ell(x-6,y-6,5,4,'#86647c');
+ for(const [sp,l,w] of [[-1.05,22,6.5],[-.36,29,7.5],[.3,28,7.5],[.95,21,6]]){const a=1.9+sp*fan,p=at([x,y],a,9),q=at(p,a-.1+(curl-.5)*.5,l*.6),r=at(q,a+curl*.8+.2,l*.5),tip=at(r,a+curl*1.1+.9,l*.42);
+  S.cap(...p,w+2,...q,w*.75+2,'#150818');S.cap(...q,w*.75+2,...r,w*.45+2,'#150818');S.cap(...p,w,...q,w*.75,'#8c6c54');S.cap(...q,w*.75,...r,w*.45,'#c8b490');S.cap(...r,w*.45,...tip,.6,'#e4d8c0');
+  S.line(...p,...q,'#3c1458',1.4);S.ell(...q,w*.5,w*.5,'#86647c')}
+ for(const [dx,dy,r] of [[2,2,3.4],[-8,6,2.4],[8,-6,2.6]]){S.ell(x+dx,y+dy,r,r*.8,'#8c2434');S.ell(x+dx-1,y+dy-1,r*.45,r*.4,'#c04450')}}
+function thirdArm(ax,ay,bx,by,seed,d,pose,bow){const wy=by-9,[ex,ey]=elbowOf(ax,ay,bx,by,bow),pulse=Math.max(0,Math.sin(t/7+seed))*.9;
+ g.lineCap='round';g.lineJoin='round';
+ muscle(ax,ay,ex,ey,[12,16,20,17,10],seed,pulse);muscle(ex,ey,bx,wy,[11,17,16,11,7],seed+3,pulse);
+ // torn hide riding the outside of each length, with spurs of bone through it
+ const crust=(x0,y0,x1,y1,r,a,b)=>{const dx=x1-x0,dy=y1-y0,m=Math.hypot(dx,dy)||1;let nx=-dy/m,ny=dx/m;if(ny>0){nx=-nx;ny=-ny}
+  const P=(u,w)=>[x0+dx*u+nx*w,y0+dy*u+ny*w],n=7,q=[];for(let k=0;k<=n;k++){const u=a+(b-a)*k/n;q.push(P(u,r*(k&1?1.3:.85)))}for(let k=n;k>=0;k--)q.push(P(a+(b-a)*k/n,r*(k&1?.45:.62)));
+  for(const u of [a+(b-a)*.25,a+(b-a)*.72]){const p=P(u-.05,r),s=P(u+.06,r),tip=P(u+.02,r+13);poly([[p[0]-1.5,p[1]],[tip[0],tip[1]-1.5],[s[0]+1.5,s[1]]],'#150818');poly([p,tip,s],'#e4d8c0')}
+  poly(q,'#4c2c40');g.strokeStyle='#150818';g.lineWidth=1.4;g.beginPath();q.forEach(([u,v],k)=>g[k?'lineTo':'moveTo'](u,v));g.closePath();g.stroke()};
+ crust(ax,ay,ex,ey,14,.2,.82);crust(ex,ey,bx,wy,12,.18,.7);
+ disc(ex,ey,13,'#150818');disc(ex,ey,11.5,'#483044');disc(ex-2,ey-3,6,'#86647c');
+ elbowEye(ex,ey,bx,wy);
+ g.save();g.translate(bx,wy);g.scale(d>0?-1.05:1.05,1.05);g.translate(-bx,-wy);blit('maw'+pose,130,120,s=>paintMaw(s,pose),bx,wy+31,false,false);g.restore()}
+function elbowEye(ex,ey,bx,by){const blink=(t+ex|0)%140<8?.15:1,m=Math.hypot(bx-ex,by-ey)||1,lx=(bx-ex)/m*2,ly=(by-ey)/m*2;
+ disc(ex,ey,7,'#24040c');g.fillStyle='#f4e0b0';g.beginPath();g.ellipse(ex,ey,5.6,4.6*blink,0,0,6.3);g.fill();
+ if(blink===1){disc(ex+lx,ey+ly,3.2,'#ff9818');R(ex+lx-.7,ey+ly-3,1.5,6,'#14040a');R(ex+lx-3,ey+ly-3,1.5,1.5,'#fff6e0')}}
+// every arm that is out, as it stands on screen
+function outArms(cm){const out=[];SPOTS.forEach((sp,i)=>{for(let j=0;j<sp.n;j++){const h=hand(i,j);if(!h)continue;const ox=h.ox-cm;if(ox<-90||ox>W+100)continue;
+  const hx=h.x-cm,[ex,ey]=elbowOf(ox,h.oy,hx,h.y+4,bowOf(i,j));out.push({ox,oy:h.oy,hx,hy:h.y+4,ex,ey,h,low:floored(i,j),seed:i*5+j*2,bow:bowOf(i,j)})}});return out}
 function armsReach(cm){if(!duct()||state==='title'||state==='intro')return;
- SPOTS.forEach((sp,i)=>{for(let j=0;j<sp.n;j++){const h=hand(i,j);if(!h)continue;const ox=h.ox-cm;if(ox<-90||ox>W+100)continue;
-  g.save();g.globalAlpha=1;brawn(ox,FLOOR-76,h.x-cm,h.y+4,i*5+j*2,h.d,h.pose);g.restore();
+ for(const a of outArms(cm)){const {ox,h}=a;g.save();if(a.low){g.beginPath();g.rect(-200,-200,W+400,FLOOR+209);g.clip()}thirdArm(ox,a.oy,a.hx,a.hy,a.seed,h.d,h.pose,a.bow);g.restore();
   // the near lip of the tear covers the root of the arm
-  const e=h.x>h.ox?-1:1,lip=(a,b)=>[ox+a*e,FLOOR+b];poly([lip(4,-94),lip(18,-98),lip(14,-80),lip(22,-70),lip(10,-64),lip(9,-78)],'#4c4854');R(e>0?ox+9:ox-11,FLOOR-94,2,28,'#9c98a4')}})}
+  if(a.low){poly([[ox-26,FLOOR+9],[ox-12,FLOOR+5],[ox-6,FLOOR+11],[ox+6,FLOOR+6],[ox+15,FLOOR+11],[ox+27,FLOOR+7],[ox+20,FLOOR+17],[ox-18,FLOOR+17]],'#4c4854');R(ox-12,FLOOR+5,4,2,'#9c98a4');R(ox+6,FLOOR+6,4,2,'#9c98a4')}
+  else{const e=h.x>h.ox?-1:1,lip=(u,v)=>[ox+u*e,FLOOR+v];poly([lip(4,-96),lip(20,-100),lip(15,-80),lip(24,-69),lip(11,-61),lip(9,-78)],'#4c4854');R(e>0?ox+9:ox-11,FLOOR-96,2,32,'#9c98a4')}}}
 function stalkTalk(cm){if(!duct()||state!=='play')return;if(under7===null)under7=t;const n=t-under7,two=S.length>1&&!S[1].out,x=i=>(cur===i?p:S[i].p).x-cm+9,a=S[0].out?1:0;
  if(!woke&&!boss.on){const both=two&&!S[0].out;for(const [at,who,l] of both?WAKE_TWO:WAKE_ONE){const i=both?who:a;if(n>=at&&n<at+105)says(x(i),96,l,i?'#d83c48':'#3c6cd8')}}
  if(n>=wakeLen()){woke=true}
@@ -4777,6 +4818,9 @@ function darkness(cm,up){const d=gloom();if(!d)return;if(!veil)lamps2();
  for(const s of shots)if(s.bad)glow(s.x-cm,s.y,s.k==='b'?30:14,.9);else glow(s.x-cm,s.y,11,.55);
  for(const i of items)glow(i.x-cm+7,i.y+7,18,.8);
  for(const f of foes){if(f.charge&&(f.gunner||f.win==='s'))glow(f.x-cm+9,f.y+12,18,.6);if(f.flash)glow(f.x-cm+9,f.y+14,22,.7)}
+ const arms=duct()?outArms(cm):[];
+ for(const a of arms)for(const u of [0,.34,.67,1])for(const [x0,y0,x1,y1] of [[a.ox,a.oy,a.ex,a.ey],[a.ex,a.ey,a.hx,a.hy]]){const x=x0+(x1-x0)*u,y=Math.min(FLOOR+6,y0+(y1-y0)*u);let lit=false;
+  each(()=>{const [ax,ay]=aimVec(),dx=x-(p.x-cm+9),dy=y-(p.y+(p.prone?27:14)),m=Math.hypot(dx,dy)||1;if(m<190&&(dx*ax+dy*ay)/m>.86)lit=true},true);glow(x,y,lit?38:22,lit?.95:.24)}
  // downstairs: the exit sign runs on its own battery, falling concrete catches the light,
  // and there is always enough of the Warden to aim at
  if(sunk){glow(END-120-cm+88,FLOOR-108,34,.85);
@@ -4788,6 +4832,7 @@ function darkness(cm,up){const d=gloom();if(!d)return;if(!veil)lamps2();
  for(const f of station()||duct()?foes:[]){const x=f.x-cm,dir=f.vx<0?-1:1;if(x<-20||x>W+4||f.win)continue;
   const ex=Math.round(f.dog?x+13+dir*11:x+9+dir*3),ey=Math.round(f.dog?f.y+7:f.y+6);
   g.globalAlpha=d*.45;R(ex-3,ey-1,8,4,'#a01810');g.globalAlpha=d;R(ex-2,ey,2,2,'#ff4828');R(ex+2,ey,2,2,'#ff4828')}
+ g.globalAlpha=d;for(const a of arms)elbowEye(a.ex,a.ey,a.hx,a.hy);if(duct())for(const e of peering())holeEye(Math.round(e.x-cm),e.y,e.lid,e.look);
  g.globalAlpha=1}
 // the lights go, and someone says so
 function darkTalk(cam){if(state!=='play'||cutAt===null||!station()||sunk)return;const n=t-cutAt;if(n>=270)return;
