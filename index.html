@@ -5530,7 +5530,7 @@ function draw(){
  if(state==='intro'&&opening()&&ph<30){g.globalAlpha=1-ph/30;R(0,0,W,300,'#000');g.globalAlpha=1}
  if(state==='intro'&&!opening()){
   // the stage itself, dimmed, darkest at the edges
-  const v=g.createRadialGradient(W/2,126,30,W/2,126,200);v.addColorStop(0,'rgba(0,0,0,.55)');v.addColorStop(1,'rgba(0,0,0,.94)');R(0,0,W,300,v);
+  const v=g.createRadialGradient(W/2,126,30,W/2,126,200);v.addColorStop(0,'rgba(0,0,0,'+(lab()?.84:.55)+')');v.addColorStop(1,'rgba(0,0,0,'+(lab()?.97:.94)+')');R(0,0,W,300,v);
   txt('STAGE '+stage,64,24);txt(ride()?'THE CHASE':NAMES[theme()],86,14,'#f0c030');
   (ride()?RIDE_STORY():STORY[theme()]).forEach((line,i)=>txt(line,110+i*14,10,'#e8e0d0'));scores(154,11);
   S.forEach((q,i)=>{const n=i===cur?lives:q.lives,x=W/2-20,y=164+i*20,col=i?'#f04854':'#5c8cf8';g.textAlign='left';g.font='bold 14px monospace';
