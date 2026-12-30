@@ -666,7 +666,8 @@ function nextStage(){use(0);const k={tally:tally(),owed,n:stage+1,left:tries};S[
  const old=S.map(q=>({gun:q.p.gun,lvl:q.p.lvl,rapid:q.p.rapid,lives:q.lives,out:q.out,stash:q.stash}));reset();({owed}=k);restore(k.tally);stage=k.n;tries=k.left;
  for(let i=0;i<S.length;i++){const o=old[i];if(!o)continue;use(i);Object.assign(p,{gun:o.gun,lvl:o.lvl,rapid:o.rapid});lives=o.lives;S[i].out=o.out;S[i].stash=o.stash}use(0);
  begin()}
-function end(s){go(s);t=0;sel=tries>0?0:1;if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}
+function end(s){go(s);t=0;if(s==='over')healAt=null; // the clock restarts, so a time still ahead of it must not linger
+ sel=tries>0?0:1;if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}
 // ---- stage 3: the carbine wakes up. weapon chips are stashed in crates around the police station ----
 const BRIEF=480,CRATE_AT=[[196,FLOOR,'S'],...long([1400,2470,3080]).map(x=>[x,FLOOR])];
 // empty wooden crates: nothing inside, they just break (and soak up a shot)
@@ -6014,7 +6015,7 @@ room=webRoom();
 // ask for focus straight away, since a controller is only reported to the focused page
 try{window.focus()}catch(e){}
 let last=0,acc=0;
-function loop(n){acc+=Math.min(100,n-(last||n));last=n;let ran=false;while(acc>=1000/60-2){tick();acc-=1000/60;ran=true}dbgBtn.hidden=state!=='title'||role==='guest';if(dbgBtn.hidden)dbg.hidden=true;pauseBtn.hidden=!!demo||!!lost||role==='guest'||state!=='play'&&state!=='pause';if(ran){draw();feel()}if(ran){frames++;if(n-fpsAt>=1000){fps=fpsAt?Math.round(frames*1000/(n-fpsAt)):0;frames=0;fpsAt=n}}requestAnimationFrame(loop)}
+function loop(n){requestAnimationFrame(loop);acc+=Math.min(100,n-(last||n));last=n;let ran=false;while(acc>=1000/60-2){tick();acc-=1000/60;ran=true}dbgBtn.hidden=state!=='title'||role==='guest';if(dbgBtn.hidden)dbg.hidden=true;pauseBtn.hidden=!!demo||!!lost||role==='guest'||state!=='play'&&state!=='pause';if(ran){draw();feel()}if(ran){frames++;if(n-fpsAt>=1000){fps=fpsAt?Math.round(frames*1000/(n-fpsAt)):0;frames=0;fpsAt=n}}}
 requestAnimationFrame(loop);
 </script>
 
