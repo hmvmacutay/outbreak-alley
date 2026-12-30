@@ -5954,7 +5954,7 @@ function demoBot(){if(S.some((q,i)=>(i===cur?p:q.p).dead))demo.died=1; // a hole
  // held on the way up, or it is only a hop and never clears the edge of a hole
  if(p.on&&(pit||stuck||near&&!near.crawl&&best<26)&&t%2||!p.on&&p.vy<0)k.a=1},true)}
 function demoTick(){
- if(!demo){const quiet=state==='title'&&!role&&!twoUp&&dbg.hidden&&!(keys.l||keys.r||keys.u||keys.d||keys.a||keys.b);
+ if(!demo){const quiet=state==='title'&&!role&&!twoUp&&dbg.hidden&&document.hasFocus()&&!(keys.l||keys.r||keys.u||keys.d||keys.a||keys.b);
   idle=quiet?idle+1:0;if(idle<DEMO.wait)return false;idle=0;demoClip(0)}
  else if(keys.l||keys.r||keys.u||keys.d||keys.a||keys.b){stopDemo();prevA=1;return true}
  else if(demo.n>=DEMO.len){if(demo.i+1>=DEMO.clips.length){stopDemo();return true}demoClip(demo.i+1)}
@@ -5970,6 +5970,8 @@ function demoCard(){const a=Math.max(0,1-demo.n/20,1-(DEMO.len-demo.n)/20);if(a>
 // a touch or a key ends it, and does nothing else
 for(const n of ['pointerdown','keydown'])addEventListener(n,e=>{idle=0;audio(); // the browser only lets sound start from a touch or a key, so any one will do
  if(demo){e.preventDefault();e.stopImmediatePropagation();stopDemo()}},true);
+// nobody is looking: stop, and count again from the start once they are back
+addEventListener('blur',()=>{idle=0;if(demo)stopDemo()});
 document.addEventListener('visibilitychange',()=>{idle=0;if(document.hidden&&demo)stopDemo()});
 function webRoom(){
  if(!window.Peer)return null;
