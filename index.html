@@ -4506,9 +4506,6 @@ function dig7(){if(!duct()||state!=='play')return;
   if(tip>SPK.top+20){each(()=>{if(touch(r.x+2,SPK.top,r.w-4,tip-SPK.top))hurt()});for(const f of foes)if(f.op===undefined&&f.hp>0&&hit(r.x,SPK.top,r.w,tip-SPK.top,f.x,f.y,wide(f),tall(f))){f.hp=0;splat(f.x+9,f.y+12,10)}}})}
 // the breaker box, the spike rigs, their consoles, the door out and the red alert
 function ductWorld(cm){if(!duct()||state==='title'||state==='intro')return;
- const x=BRK-cm,y=FLOOR-62,up=power!==null&&t-power>=ALERT.flip;
- if(x>-30&&x<W+4){R(x+9,y-70,3,70,'#2c2824');R(x-1,y-1,24,34,'#100c10');R(x,y,22,32,'#8c8894');R(x+2,y+2,18,28,'#5c5864');R(x+2,y+2,18,5,'#e0b020');for(let j=0;j<4;j++)R(x+4+j*5,y+2,2,5,'#201c18');
-  R(x+9,y+11,4,15,'#201c24');R(x+6,y+(up?10:22),10,5,'#d83c48');R(x+17,y+24,2,2,up?'#50f090':(t&16)?'#ff4030':'#601810')}
  RIGS.forEach((r,i)=>{const rx=r.x-cm;if(rx<-r.w&&r.op-cm<-20||rx>W+4)return;const tip=spikeTip(i),c=(t+i*47)%SPK.cycle,
    shake=alerted()&&opOut[i]===null&&c>8&&c<SPK.drop-8?((t>>1)&1)*2-1:0;
   for(let k=6;k<r.w-4;k+=14){const sx=rx+k+shake;R(sx+1,SPK.top-6,3,Math.max(0,tip-SPK.top-6),'#5c5864');R(sx+1,SPK.top-6,1,Math.max(0,tip-SPK.top-6),'#a8a4b0');
@@ -4519,6 +4516,11 @@ function ductWorld(cm){if(!duct()||state==='title'||state==='intro')return;
   const ox=r.op-cm,live=alerted()&&opOut[i]===null;R(rx+r.w+4,SPK.top-13,ox-rx-r.w+12,2,'#201c24');R(ox+15,SPK.top-13,2,FLOOR-22-SPK.top+13,'#201c24');
   R(ox+10,FLOOR-22,13,22,'#100c10');R(ox+11,FLOOR-21,11,20,'#46505c');R(ox+12,FLOOR-19,9,7,live?((t&8)?'#50f090':'#209850'):'#201010');R(ox+13,FLOOR-9,3,3,live?'#ff4030':'#404048')});
 }
+// the breaker box is on the wall, so it is painted before anyone who walks past it
+function breakerBox(cm){
+ const x=BRK-cm,y=FLOOR-62,up=power!==null&&t-power>=ALERT.flip;
+ if(x>-30&&x<W+4){R(x+9,y-70,3,70,'#2c2824');R(x-1,y-1,24,34,'#100c10');R(x,y,22,32,'#8c8894');R(x+2,y+2,18,28,'#5c5864');R(x+2,y+2,18,5,'#e0b020');for(let j=0;j<4;j++)R(x+4+j*5,y+2,2,5,'#201c18');
+  R(x+9,y+11,4,15,'#201c24');R(x+6,y+(up?10:22),10,5,'#d83c48');R(x+17,y+24,2,2,up?'#50f090':(t&16)?'#ff4030':'#601810')}}
 // the company mark: a fedora, with the rod of medicine under it
 function fedoraMark(x,y){const C='#e8f4f0',T='#38a8a0',K='#0c1420';
  poly([[x-11,y+9],[x-9,y-1],[x-5,y-4],[x,y-1],[x+5,y-4],[x+9,y-1],[x+11,y+9]],C);R(x-11,y+6,22,4,T);
@@ -4600,20 +4602,19 @@ const gateShut=()=>duct()&&(gateDown===null||t-gateDown<GATE.fall),gateBlown=()=
 const inward=(i,j)=>SPOTS[i].n>1?j?1:-1:SPOTS[i].d;
 // still out there looking: the screen stays put until he gives up or is driven off
 const groping=i=>felt[i]!=null&&t-felt[i]<FEEL.end+(SPOTS[i].n-1)*22&&[0,1].slice(0,SPOTS[i].n).some(j=>fled[i*2+j]==null||t-fled[i*2+j]<14),armsOut=()=>duct()&&SPOTS.some((q,i)=>groping(i));
-// each hand pats its way along the floor, then every couple of seconds rears up over whoever is near,
-// opens wide, slams down and closes. grabs holds where each chose to snatch, as a distance out from its tear
-const GRAB={every:150,rise:70,slam:98,shut:108,drag:132},grabAt=(i,j,n)=>(n-FEEL.crack-18+j*75)%GRAB.every;
+// each hand keeps to one routine: tap on its own patch, lift over whoever is near, hang there, slam that spot,
+// stay planted, go back. grabs holds where each chose to strike, as a distance out from its tear
+const GRAB={every:180,rise:48,up:70,slam:114,shut:122,drag:154},grabAt=(i,j,n)=>(n-FEEL.crack-18+j*90)%GRAB.every;
 function hand(i,j){if(felt[i]==null)return null;const n=t-felt[i]-j*22;if(n<FEEL.crack||n>=FEEL.end)return null;
  const id=i*2+j,away=fled[id],k=Math.min(1,(n-FEEL.crack)/18,(FEEL.end-n)/28,away==null?1:1-(t-away)/14);if(k<=0)return null;
- const x=SPOTS[i].x+j*SPAN,d=inward(i,j),two=SPOTS[i].n>1,lo=two?10:20,hi=two?84:144;
- const feel=m=>({u:lo+(hi-lo)*(.5+.5*Math.sin(m/34+i*1.7+j*3)),y:FLOOR-19-Math.abs(Math.sin(m*Math.PI/24))*9});
- let {u,y}=feel(n),pose=1+((n/9|0)&1),grab=false;const c=grabAt(i,j,n);
- if(c>=GRAB.rise&&n-c+GRAB.rise>FEEL.crack+18){const from=feel(n-c+GRAB.rise),to=grabs[id]??from.u,ease=v=>v*v*(3-2*v),mix2=(a,b,v)=>a+(b-a)*v;
-  if(c<GRAB.slam){const v=ease(Math.min(1,(c-GRAB.rise)/22));u=mix2(from.u,to,v);y=mix2(from.y,FLOOR-54,v);pose=0}
-  else if(c<GRAB.shut){const v=(c-GRAB.slam)/(GRAB.shut-GRAB.slam);u=to;y=mix2(FLOOR-54,FLOOR-18,v*v);pose=0;grab=true}
-  else if(c<GRAB.drag){const v=ease((c-GRAB.shut)/(GRAB.drag-GRAB.shut));u=to-Math.max(0,Math.min(24,to-lo))*v;y=FLOOR-18;pose=3;grab=true}
-  else{const v=ease((c-GRAB.drag)/(GRAB.every-GRAB.drag)),f=feel(n),held=to-Math.max(0,Math.min(24,to-lo));u=mix2(held,f.u,v);y=mix2(FLOOR-18,f.y,v);pose=1}}
- const tx=x+d*u;const ry=rootY(i,j);return{x:x+(tx-x)*k,y:ry+(y-ry)*k,ox:x,oy:ry,d,k,n,pose,grab}}
+ const x=SPOTS[i].x+j*SPAN,d=inward(i,j),two=SPOTS[i].n>1,lo=two?10:20,hi=two?84:144,home=lo+(hi-lo)*.4,c=grabAt(i,j,n);
+ const tap=FLOOR-19-Math.max(0,Math.sin(n*Math.PI/30))*6;let u=home,y=tap,pose=1+((n/15|0)&1),grab=false,aim=null,near=0;
+ if(c>=GRAB.rise&&n-c+GRAB.rise>FEEL.crack+18){const to=grabs[id]??home,ease=v=>v*v*(3-2*v),mix2=(a,b,v)=>a+(b-a)*v;
+  if(c<GRAB.slam){const v=ease(Math.min(1,(c-GRAB.rise)/(GRAB.up-GRAB.rise)));u=mix2(home,to,v);y=mix2(tap,FLOOR-58,v);pose=0;aim=x+d*to;near=(c-GRAB.rise)/(GRAB.slam-GRAB.rise)}
+  else if(c<GRAB.shut){const v=(c-GRAB.slam)/(GRAB.shut-GRAB.slam);u=to;y=mix2(FLOOR-58,FLOOR-18,v*v);pose=0;grab=true;aim=x+d*to;near=1}
+  else if(c<GRAB.drag){u=to;y=FLOOR-18;pose=3;grab=true}
+  else{const v=ease((c-GRAB.drag)/(GRAB.every-GRAB.drag));u=mix2(to,home,v);y=mix2(FLOOR-18,tap,v)-Math.sin(v*Math.PI)*12}}
+ const tx=x+d*u;const ry=rootY(i,j);return{x:x+(tx-x)*k,y:ry+(y-ry)*k,ox:x,oy:ry,d,k,n,pose,grab,aim,near}}
 // he goes for whoever is closest to where this arm can get to
 function feelFor(i,j){const x=SPOTS[i].x+j*SPAN,d=inward(i,j),two=SPOTS[i].n>1,lo=two?-64:-30,hi=two?90:150;let best=null,far=1e9;
  each(()=>{const u=(p.x+9-x)*d,c=Math.max(lo,Math.min(hi,u));if(Math.abs(u-c)<far){far=Math.abs(u-c);best=c}});return best}
@@ -4714,9 +4715,19 @@ function elbowEye(ex,ey,bx,by){const blink=(t+ex|0)%140<8?.15:1,m=Math.hypot(bx-
  if(blink===1){disc(ex+lx,ey+ly,3.2,'#ff9818');R(ex+lx-.7,ey+ly-3,1.5,6,'#14040a');R(ex+lx-3,ey+ly-3,1.5,1.5,'#fff6e0')}}
 // every arm that is out, as it stands on screen
 function outArms(cm){const out=[];SPOTS.forEach((sp,i)=>{for(let j=0;j<sp.n;j++){const h=hand(i,j);if(!h)continue;const ox=h.ox-cm;if(ox<-90||ox>W+100)continue;
-  const hx=h.x-cm,[ex,ey]=elbowOf(ox,h.oy,hx,h.y+4,bowOf(i,j));out.push({ox,oy:h.oy,hx,hy:h.y+4,ex,ey,h,low:floored(i,j),seed:i*5+j*2,bow:bowOf(i,j)})}});return out}
+  const hx=h.x-cm,[ex,ey]=elbowOf(ox,h.oy,hx,h.y+4,bowOf(i,j));out.push({ox,oy:h.oy,hx,hy:h.y+4,ex,ey,h,low:floored(i,j),seed:i*5+j*2,bow:bowOf(i,j),flash:stungNow(i*2+j)})}});return out}
+let armSeen=[],armHit=[],flashPad=null;
+const stungNow=id=>{const v=stung[id]|0;if(v>(armSeen[id]|0))armHit[id]=t;armSeen[id]=v;return t-(armHit[id]??-99)<5&&t>=armHit[id]};
+// draw something on its own sheet, wash it white, lay it back
+function whiten(paint){const cv=g.canvas,pad=flashPad||(flashPad=document.createElement('canvas'));if(pad.width!==cv.width||pad.height!==cv.height){pad.width=cv.width;pad.height=cv.height}
+ const keep=g,m=g.getTransform();g=pad.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,pad.width,pad.height);g.setTransform(m);paint();
+ g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=.6;g.fillStyle='#fff';g.fillRect(0,0,pad.width,pad.height);g.globalAlpha=1;g.globalCompositeOperation='source-over';g=keep;
+ g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(pad,0,0);g.restore()}
 function armsReach(cm){if(!duct()||state==='title'||state==='intro')return;
- for(const a of outArms(cm)){const {ox,h}=a;g.save();if(a.low){g.beginPath();g.rect(-200,-200,W+400,FLOOR+209);g.clip()}thirdArm(ox,a.oy,a.hx,a.hy,a.seed,h.d,h.pose,a.bow);g.restore();
+ for(const a of outArms(cm)){const {ox,h}=a;g.save();if(a.low){g.beginPath();g.rect(-200,-200,W+400,FLOOR+209);g.clip()}const arm_=()=>thirdArm(ox,a.oy,a.hx,a.hy,a.seed,h.d,h.pose,a.bow);
+  // the shadow of the hand shows where it is about to land, and darkens as it gets closer
+  if(h.aim!==null){g.globalAlpha=.25+.45*h.near;g.fillStyle='#000';g.beginPath();g.ellipse(h.aim-cm,FLOOR+2,9+9*h.near,2+2*h.near,0,0,6.3);g.fill();g.globalAlpha=1}
+  a.flash?whiten(arm_):arm_();g.restore();
   // the near lip of the tear covers the root of the arm
   if(a.low){poly([[ox-26,FLOOR+9],[ox-12,FLOOR+5],[ox-6,FLOOR+11],[ox+6,FLOOR+6],[ox+15,FLOOR+11],[ox+27,FLOOR+7],[ox+20,FLOOR+17],[ox-18,FLOOR+17]],'#4c4854');R(ox-12,FLOOR+5,4,2,'#9c98a4');R(ox+6,FLOOR+6,4,2,'#9c98a4')}
   else{const e=h.x>h.ox?-1:1,lip=(u,v)=>[ox+u*e,FLOOR+v];poly([lip(4,-96),lip(20,-100),lip(15,-80),lip(24,-69),lip(11,-61),lip(9,-78)],'#4c4854');R(e>0?ox+9:ox-11,FLOOR-96,2,32,'#9c98a4')}}}
@@ -4834,7 +4845,8 @@ function darkness(cm,up){const d=gloom();if(!d)return;if(!veil)lamps2();
  for(const f of foes){if(f.charge&&(f.gunner||f.win==='s'))glow(f.x-cm+9,f.y+12,18,.6);if(f.flash)glow(f.x-cm+9,f.y+14,22,.7)}
  const arms=duct()?outArms(cm):[];
  for(const a of arms)for(const u of [0,.34,.67,1])for(const [x0,y0,x1,y1] of [[a.ox,a.oy,a.ex,a.ey],[a.ex,a.ey,a.hx,a.hy]]){const x=x0+(x1-x0)*u,y=Math.min(FLOOR+6,y0+(y1-y0)*u);let lit=false;
-  each(()=>{const [ax,ay]=aimVec(),dx=x-(p.x-cm+9),dy=y-(p.y+(p.prone?27:14)),m=Math.hypot(dx,dy)||1;if(m<190&&(dx*ax+dy*ay)/m>.86)lit=true},true);glow(x,y,lit?38:22,lit?.95:.24)}
+  each(()=>{const [ax,ay]=aimVec(),dx=x-(p.x-cm+9),dy=y-(p.y+(p.prone?27:14)),m=Math.hypot(dx,dy)||1;if(m<190&&(dx*ax+dy*ay)/m>.86)lit=true},true);glow(x,y,lit||a.flash?38:22,lit||a.flash?.95:.24)}
+ for(const a of arms)if(a.h.aim!==null)glow(a.h.aim-cm,FLOOR-8,26,.7);
  // downstairs: the exit sign runs on its own battery, falling concrete catches the light,
  // and there is always enough of the Warden to aim at
  if(sunk){glow(END-120-cm+88,FLOOR-108,34,.85);
@@ -4875,7 +4887,7 @@ function draw(){
  if(ride()&&boss&&boss.dying&&state!=='title')hangar(170-(travel(WR.hit)-travel(boss.dying))/1.15);
  const up2=lift();g.translate(0,up2);
  if(state!=='title'){
-  if(bay())hatch(cm);if(duct()){gateWorld(cm);armsWorld(cm)}
+  if(bay())hatch(cm);if(duct()){gateWorld(cm);breakerBox(cm);armsWorld(cm)}
   if(climb)for(const [lx,y,w] of LEDGES){const x=lx-cm,c=['#43584c','#90a898'];R(x,y,w,8,c[0]);R(x,y,w,2,c[1]);for(let k=8;k<w;k+=14)R(x+k,y+3,2,5,'#201820')}
   if(road()&&!riding)for(const [sx,big] of scars)roadScar(Math.round(sx-cm),big);
   if(city()&&blown!==null)pit(Math.round(blown-cm)-20,40,blown,false,RUBBLE)
