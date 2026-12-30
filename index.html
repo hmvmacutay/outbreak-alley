@@ -629,7 +629,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
 function begin(){loreNext=0;loreAt=null;loreDue=null;rigs=[];rigAt=700;rigN=0;yard=null;droneAt=null;chute=0;tankHits=[0,0];lodged=[];crashN=-1;panelN=0;vigilN=-1;SURF=[];felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;burst7=[];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
- const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
+ const hp=ride()?70:!theme()&&S.filter(q=>!q.out).length<2?90:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
  if(station()){boss.x=END-72;boss.w=0;boss.cool=60;boss.vx=-1}if(ride()){boss.x=-999;boss.w=0}
  if(bay())boss.x=-999;
@@ -2587,6 +2587,7 @@ function step(){
    if(best){s.vx+=(best.x+9-s.x)/bd*.7;s.vy+=(best.y+8-s.y)/bd*.7;const m=Math.hypot(s.vx,s.vy);s.vx*=4/m;s.vy*=4/m}}
   if(s.k==='q'){if(!s.done)rollShot(s);continue}
   fly(s);
+  if(s.lvl&&s.y>=s.lvl){s.y=s.lvl;s.vy=0}
   const hits=lockHits;if(duct()&&!s.done&&gateShot(s)){if(!s.bad&&gateDown===null&&lockHits===hits)struck(s,0);continue}
   if(s.bad&&s.k==='g'&&!s.done&&s.y+s.vy>=FLOOR-3){s.done=1;splat(s.x,FLOOR-3,10,['#60d830','#2c8c20','#a0f060','#185810']);continue}
   if(s.k==='G'&&!s.done){each(()=>{if(!s.done&&touch(s.x-7,s.y-7,14,14,2)){s.done=1;hurt()}});
@@ -2640,9 +2641,9 @@ function step(){
  else if(bay()){}
  else if(boss.on&&boss.hp>0){const b=boss;if(b.flash)b.flash--;
   if(b.cool>WINDUP)b.x+=b.vx*(b.hp<b.max/2?2:1);if(b.x<cam+180)b.vx=.4;if(b.x>END-70)b.vx=-.4;
-  if(--b.cool<=0){const live=[];each(()=>live.push(p));const q=live[(b.volley||0)%(live.length||1)]||p,dx=q.x-b.x,dy=q.y-b.y-25;
+  if(--b.cool<=0){const live=[];each(()=>live.push(p));const q=live[(b.volley||0)%(live.length||1)]||p,dx=q.x-b.x,dy=FLOOR-33-b.y-25;
    b.volley=(b.volley||0)+1;const a=Math.atan2(dy,dx);
-   shots.push({x:b.x+18,y:b.y+41,vx:Math.cos(a)*2,vy:Math.sin(a)*2,k:'g',bad:true});b.cool=b.hp<b.max/2?56:84;beep(150,.2,300,'sawtooth');beep(420,.18,60,'square')}
+   shots.push({x:b.x+18,y:b.y+41,vx:Math.cos(a)*2,vy:Math.sin(a)*2,k:'g',bad:true,lvl:FLOOR-17});b.cool=b.hp<b.max/2?56:84;beep(150,.2,300,'sawtooth');beep(420,.18,60,'square')}
   b.w=b.cool; // the other device reads this to show the wind-up
   each(()=>{if(touch(b.x+6,b.y+9,48,87))hurt()});
   }
