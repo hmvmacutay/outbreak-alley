@@ -2202,7 +2202,7 @@ function step(){
  dig7();search();gateStep();brief();curtainStep();sewerStep();quakeStep();moduleStep();healStep();traps();fallStep();giveWay();coverStep();jamStep();
  for(const b of bangs){b.n--;each(()=>{if(touch(b.x-20,FLOOR-34,40,34))hurt()})}bangs=bangs.filter(b=>b.n>0);
  if(state!=='play')return;
- if(city()&&!climbed){while(dt<DROPS.length&&cam>=past(DROPS[dt]))dt++}else if(!ride()&&!hood()&&!grave()&&!station()&&!lab()&&dt<DROPS.length&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
+ if(city()&&!climbed){while(dt<DROPS.length&&cam>=past(DROPS[dt]))dt++}else if(!ride()&&!hood()&&!grave()&&!station()&&!lab()&&dt<DROPS.length&&!(duct()&&DROPS[dt]>=END-W-260)&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
  supply();
  for(const q of drones){q.age++;q.x+=ride()?RS+1.1:1.7;q.y=q.base+Math.sin(q.age/18)*18}
  for(const s of shots){
@@ -2237,7 +2237,7 @@ function step(){
   const w=!s.done&&stopsAt(s);if(w){s.done=1;if(!s.bad){const box=standing().find(([x,bw,bh])=>breakable(x)&&w[0]>=x-1&&w[0]<=x+bw+1&&w[1]>=FLOOR-Math.max(bh,HIPTOP)-1);if(box)hitBox(...box)}struck({...s,x:w[0],y:w[1]},theirs?1:0)}
  }
  for(const q of drones)if(q.back&&q.x>cam+W+34)q.x=cam-24;
- drones=drones.filter(q=>!q.done&&q.x<cam+W+34);
+ drones=drones.filter(q=>!q.done&&q.x<cam+W+34&&!(duct()&&cam>=END-W-260&&q.x<cam-20));
  // pickups drop fast, fall down pits and stay where they land, so the camera (or the bike) leaves them behind
  for(const i of items)if(i.vy!==undefined){const feet=i.y+PICK,h=holeAt(i.x+PICK/2);i.vy=Math.min(i.vy+.34,5);i.y+=i.vy;if(ride())i.x+=RS*.65;
   let top=h?(h[2]?1e9:FLOOR+20):FLOOR;for(const [x,y,w] of SURF)if(i.x+PICK>x&&i.x<x+w&&feet<=y+.5&&i.vy>0)top=Math.min(top,y);
