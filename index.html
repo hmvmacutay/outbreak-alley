@@ -63,15 +63,17 @@ body.gp #d,body.gp #ab{visibility:hidden}
 /* phones held sideways play like a Game Boy Micro: screen in the middle, a pad either side of it, nothing on the picture */
 @media (orientation:landscape) and (max-height:500px),(orientation:portrait) and (pointer:coarse) and (max-width:500px){
  :root{--cell:clamp(42px,calc(var(--vh) * 13),56px);--btn:clamp(58px,calc(var(--vh) * 18),76px);
-  --gl:max(8px,calc(var(--sl) - 10px));--gr:max(8px,calc(var(--sr) - 10px));
-  --side:calc(var(--cell) * 3 + 6px + max(var(--gl),var(--gr)))}
+  --gl:max(8px,calc(var(--sl) - 10px));--gr:max(6px,calc(var(--sr) - 22px));
+  --lw:calc(var(--cell) * 3 + var(--gl) + 6px);--rw:calc(var(--btn) * 2 - 20px + var(--gr) + 6px)}
  #app{position:relative}
- body:not(.gp) canvas{top:calc(50% - 20px);width:min(calc(var(--vw) * 100 - var(--side) * 2 - 16px),calc((var(--vh) * 100 - 56px) * 5 / 3));border:0}
+ body:not(.gp) canvas{left:calc(var(--lw) + (var(--vw) * 100 - var(--lw) - var(--rw)) / 2);width:min(calc(var(--vw) * 100 - var(--lw) - var(--rw)),calc((var(--vh) * 100 - 6px) * 5 / 3));border:0}
+ /* B low and A high, tucked close so the pair takes a narrow strip; START sits under them */
+ #b{margin-right:-24px}#a{margin-bottom:60px!important}
  #pad{top:0;bottom:0;align-items:center;padding:0 var(--gr) 0 var(--gl)}
  #d,#ab{opacity:1}
  .row{gap:4px}
  #d i{background:#2a2a30}#d i.on{background:#5a5a66}
- #pause{position:fixed;left:50%;top:auto;bottom:8px;transform:translateX(-50%);margin:0;opacity:.9;height:30px;background:#26262c}}
+ #pause{position:fixed;left:auto;right:calc(var(--gr) + var(--btn) - 52px);top:calc(50% + var(--btn) / 2 + 44px);bottom:auto;transform:none;margin:0;opacity:.9;height:30px;background:#26262c}}
 /* held upright, the game turns itself a quarter turn: a web page cannot lock the screen's orientation.
    the body becomes a landscape box, so left is now the top of the device and right is its bottom */
 @media (orientation:portrait) and (pointer:coarse){
