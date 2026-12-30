@@ -1097,7 +1097,7 @@ function warden(b){if(b.flash)b.flash--;
   if(b.cool)b.cool-=lab()&&b.cool>1?2:1;if(road()){const near=!up&&Math.abs(gap)<=80;if(near&&b.cool>30)b.cool=30;if(!b.cool){
     // on the road he only swings and leaps. grenades come from the ledge, and only from there
     if(up&&!b.threw){b.threw=true;b.vx=gap<0?-1:1;b.w=101;beep(220,.35,220,'square')}
-    else if(up||(b.volley|0)%2){if(!up){b.volley=(b.volley|0)+1;b.threw=false}b.w=181;landing_(b,q);beep(70,.4,300,'sawtooth')}
+    else if(up||(b.volley|0)%2){if(!up){b.volley=(b.volley|0)+1;b.threw=false}b.w=181;b.hold=road()?30:0;landing_(b,q);beep(70,.4,300,'sawtooth');if(road())beep(200,.3,40,'square')}
     else if(near||(b.wait=(b.wait|0)+1)>=120){b.wait=0;b.volley=(b.volley|0)+1;b.w=1;beep(110,.4,60,'sawtooth')}}}
    else if(!b.cool&&(Math.abs(gap)<=66||Math.random()<.008)){b.volley=(b.volley||0)+1;
    if(duct()&&b.volley%2===1||lab()&&b.volley%3===1){b.w=401;b.ax=q.x+9}else if(lab()&&b.volley%3===2){b.w=301}else if(!station()&&(lab()?b.volley%3===0:b.volley%2===0)){b.w=201;b.sx=b.x;b.tx=Math.max(cam+8,Math.min(END-56,q.x-14))}else b.w=Math.abs(gap)>66||b.volley%3===0?101:1;beep(110,.4,60,'sawtooth')}}
@@ -1108,17 +1108,17 @@ function warden(b){if(b.flash)b.flash--;
  else if(b.w>300){b.w++;if(b.w===322||b.w===348&&(fast||lab())){const q2=nearest(b.x+24)||q,a=Math.atan2(q2.y+16-(b.y+20),q2.x+9-(b.x+24));const v=lab()?2.6:2;for(const o of lab()?[-.6,-.3,0,.3,.6]:[-.32,0,.32])shots.push({x:b.x+24,y:b.y+20,vx:Math.cos(a+o)*v,vy:Math.sin(a+o)*v,bad:true});beep(150,.25,300,'sawtooth')}
   if(b.w>=370){b.w=0;b.cool=fast?30:55}}
  else if(b.w>200){b.w++;const drop=road()&&b.ty-b.sy>10;if(drop&&b.w<258)b.w++;const k=Math.min(1,(b.w-202)/58);
-  if(b.w<=260){b.x=b.sx+(b.tx-b.sx)*k;b.y=(road()?b.sy+(b.ty-b.sy)*(drop?k*k:k):FLOOR-96)-Math.sin(k*Math.PI)*(drop?14:road()?40:lab()?44:84)}
+  if(b.w<=260){b.x=b.sx+(b.tx-b.sx)*k;b.y=(road()?b.sy+(b.ty-b.sy)*(drop?k*k:k):FLOOR-96)-Math.sin(k*Math.PI)*(drop?14:road()?86:lab()?44:84)}
   if(road()){if(b.w===260){b.perch=b.to;if(b.car>=0)smashCar(b.car);else{beep(50,.6,25,'sawtooth');flash=Math.max(flash,3);for(const d of [-22,22])splat(b.x+24+d,b.y+95,7,['#8c8490','#57505c','#c8b0a0'])}}}
   else if(b.w===261||lab()&&fast&&b.w===290)waves(b);
   if(b.w>=296){b.w=0;b.cool=road()?(b.perch>=0?40:fast?50:70):fast?36:60}}
- else if(b.w>180){b.y=b.sy;b.w++}
+ else if(b.w>180){b.y=b.sy;if(b.hold>0)b.hold--;else b.w++}
  else{b.w++;const d=b.vx;
   if(b.w===40)beep(200,.2,40,'sawtooth');
   if(b.w>=40&&b.w<=52)each(()=>{if(touch(d<0?b.x-40:b.x+40,FLOOR-48,48,28))hurt()});
   if(road()){if(b.w===140)bowl(b,b.vx,2.4);if(b.w===155)bowl(b,b.vx,1.3);if(fast&&b.w===168)bowl(b,b.vx,1.9)}else if(b.w===140)waves(b);
   if(b.w===70||b.w>=170){b.w=0;b.cool=road()?(b.perch>=0?(fast?60:80):fast?50:70):fast?30:55}}
- hurtBox()}
+ if(!(road()&&b.w>200&&b.w<255))hurtBox()}
 // the last of him never shoots. it slams, sweeps, leaps over you, drops off the ledges, and only spits if you hang back
 const PUDDLE=130,MOVES=[401,601,201,401,701,601],sweepTip=b=>b.x+24+b.vx*(24+Math.max(0,Math.min(1,(b.w-635)/30))*165);
 function lord(b){let q=nearest(b.x+24);if(!q){if(!b.w)return;q={x:b.x+15,y:FLOOR-33}}
