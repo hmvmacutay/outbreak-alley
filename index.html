@@ -3908,6 +3908,34 @@ function cargo(x,y,w,h){R(x,y,w,h,'#0c0a10');R(x+1,y+1,w-2,h-2,'#7c6438');R(x+1,
 function catwalk(x,y,w){if(x+w<-4||x>W+4)return;const C=lab()?['#788898','#e0f0f8','#38c8a0']:duct()?['#7c5434','#e0a860','#d0a818']:['#687080','#d8e0e8','#e0b020'];
  for(const k of [3,w-6]){R(x+k,44,3,y-44,'#0c0a10');R(x+k+1,44,1,y-44,C[0])}
  R(x-1,y-1,w+2,11,'#0c0a10');R(x,y,w,8,C[0]);R(x,y,w,2,C[1]);for(let k=3;k<w-4;k+=7)R(x+k,y+3,4,3,'#20242c');for(let k=0;k<w;k+=12)R(x+k,y+7,6,2,C[2])}
+// under the cemetery, seen as the ground gives way: soil in layers, roots, burst coffins, bones,
+// the old timber that shored up the crypts, and the hole the worm left on its way past
+function underGraves(){const F=FLOOR,line=(x,y,u,v,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()},
+  oval=(x,y,rx,ry,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()},
+  skull=(x,y)=>{oval(x,y,4,3.6,'#0c0a10');oval(x,y,3,2.8,'#c8bc9c');R(x-2,y+2,4,2,'#a89c7c');R(x-2,y-1,1.5,1.5,'#1c1410');R(x+1,y-1,1.5,1.5,'#1c1410')},
+  bone=(x,y,u,v)=>{line(x,y,u,v,'#0c0a10',3.4);line(x,y,u,v,'#b8ac8c',1.8);oval(x,y,1.6,1.6,'#c8bc9c');oval(u,v,1.6,1.6,'#c8bc9c')},
+  timber=(x,y,u,v)=>{line(x,y,u,v,'#0c0a10',7);line(x,y,u,v,'#5c4228',5);line(x-1,y-1,u-1,v-1,'#8c6a44',1.2)};
+ // bands of soil, darker and stonier the deeper they lie
+ ['#3c2a20','#322218','#281a16','#1e1414','#150f12'].forEach((c,k)=>{const y=F+k*16;R(0,y,W,k<4?18:110,c);for(let x=0;x<W;x+=12)R(x,y-rnd(x+k*31,4),12,4,c)});
+ for(let i=0;i<70;i++){const x=(rnd(i,37)*11+i*41)%W,y=F+8+rnd(i*5,84),w=3+rnd(i*3,5);R(x,y,w,2+rnd(i,3),i%3?'#4c4244':'#5c4c3c');R(x,y,w,1,'#6c6064')}
+ // the worm's burrow, ringed with what it left behind
+ oval(252,F+52,34,26,'#3c5424');oval(252,F+52,31,23,'#0e0809');oval(256,F+55,22,16,'#040203');for(const [x,h] of [[232,12],[246,20],[268,15],[281,9]]){R(x,F+66,1.5,h,'#7ca830');oval(x+.7,F+66+h,1.6,2,'#a0d040')}
+ // coffins broken out of their graves
+ for(const [x,y,a,open] of [[44,30,-.22,true],[150,56,.3,false],[322,34,.18,true]]){g.save();g.translate(x,F+y);g.rotate(a);
+  poly([[-25,-4],[-15,-11],[25,-8],[25,8],[-15,11],[-25,4]],'#0c0a10');poly([[-23,-4],[-14,-9],[23,-6],[23,6],[-14,9],[-23,4]],'#5c3c24');R(-13,-8,34,1.5,'#8c6438');
+  if(open){poly([[-17,-5],[18,-4],[18,4],[-17,5]],'#140c0c');skull(-10,0);bone(-3,-1,14,1);bone(2,-3,8,3);bone(9,-3,13,3);bone(17,4,24,13)}
+  else{R(-6,-6,2,12,'#2c1c14');R(-10,-3,10,2,'#2c1c14');line(8,-9,14,9,'#2c1c14',1.4)}g.restore()}
+ for(const [x,y] of [[96,62],[206,24],[292,70],[18,64],[356,58]]){skull(x,F+y);bone(x+6,F+y+4,x+17,F+y-2)}
+ // a headstone that went down with it
+ g.save();g.translate(112,F+32);g.rotate(.6);R(-8,-12,16,22,'#0c0a10');oval(0,-11,8,6,'#0c0a10');R(-7,-12,14,21,'#6c6c74');oval(0,-11,7,5,'#6c6c74');R(-1,-12,2,11,'#3c3c44');R(-4,-9,8,2,'#3c3c44');g.restore();
+ // the shoring, snapped
+ for(const [x,y,u,v] of [[76,0,72,44],[72,52,66,96],[190,0,196,70],[176,24,238,19],[304,0,298,26],[300,40,292,96],[70,26,124,47],[356,10,338,92]])timber(x,F+y,u,F+v);
+ for(const [x,y] of [[73,44],[193,24],[298,26]]){poly([[x-4,F+y],[x-1,F+y+7],[x+1,F+y+2],[x+4,F+y+6],[x+4,F+y]],'#a8825c')}
+ // the torn turf, its roots trailing
+ for(let i=0,x=3;x<W;i++,x+=17){let px=x,py=F;const n=2+rnd(i,4);for(let k=0;k<n;k++){const nx=px+rnd(i*7+k,11)-5,ny=py+6+rnd(i+k*3,6);line(px,py,nx,ny,'#8c6c48',Math.max(.6,2.2-k*.45));if(k===1)line(nx,ny,nx+(i&1?6:-6),ny+5,'#7c5c3c',.8);px=nx;py=ny}}
+ // soil still sliding in, and the dark waiting below
+ for(const x of [34,132,222,338])for(let k=0;k<9;k++){const y=(t*2+k*11+x)%96;R(x+rnd(k,6)-3,F+4+y,1+(k&1),2,'#7c5c40')}
+ for(let k=0;k<5;k++){g.globalAlpha=.2;R(0,F+40+k*12,W,170,'#000')}g.globalAlpha=1}
 // what was holding the hangar up, once the floor is gone: footings, snapped scaffolding, pipes and bare rebar
 function foundations(){const F=FLOOR,line=(x,y,u,v,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()},
   tube=(x,y,u,v)=>{line(x,y,u,v,'#0c0a10',4);line(x,y,u,v,'#6c6458',2.2);line(x-.6,y-.6,u-.6,v-.6,'#a49c8c',.7)};
@@ -3936,7 +3964,7 @@ function foundations(){const F=FLOOR,line=(x,y,u,v,c,w)=>{g.strokeStyle=c;g.line
  // it gets darker the further down you look
  for(let k=0;k<5;k++){g.globalAlpha=.22;R(0,F+34+k*13,W,170,'#000')}g.globalAlpha=1}
 // how far the camera tips down to take it in, as the hangar floor goes
-const plunge=()=>bay()&&!!boss&&boss.res>=HELP.fall&&(state==='exit'||state==='clear')?state==='clear'?56:Math.min(56,Math.round(ph*1.6)):0;
+const plunge=()=>digging()&&trip>=FALL-30&&trip<UNDER?Math.min(56,Math.round((trip-FALL+30)*1.4)):bay()&&!!boss&&boss.res>=HELP.fall&&(state==='exit'||state==='clear')?state==='clear'?56:Math.min(56,Math.round(ph*1.6)):0;
 // the hangar floor: split by his claws, then gone
 function hatch(cm){const b=boss;if(!b||!b.res)return;const gone=state==='exit'||state==='clear';
  if(!gone){HELP.slam.forEach((at,i)=>{if(b.res<at)return;const sx=Math.round(b.x-cm+24+(i&1?1:-1)*(52+i*12)),k=Math.min(1,(b.res-at)/20);R(sx-18,FLOOR-1,36,5,'#08060a');
@@ -4634,7 +4662,7 @@ function draw(){
    if(station()){crater(x,w,deep);continue}
    if(deep){R(x,FLOOR-3,w,h+3,'#000');lips(x,w,true)}
    else{R(x,FLOOR-3,w,h+3,'#5c3c24');R(x,FLOOR-3,w,6,'#241408');R(x,FLOOR+17,w,3,'#c8a070');lips(x,w,false)}}
-  if(digging()&&trip>=FALL-30&&trip<UNDER){const k=Math.min(1,(trip-FALL+30)/40),w=(W+60)*k,x=W/2-w/2;R(x,FLOOR-3,w,100,'#000');
+  if(digging()&&trip>=FALL-30&&trip<UNDER){const k=Math.min(1,(trip-FALL+30)/40),w=(W+60)*k,x=W/2-w/2;R(x,FLOOR-3,w,170,'#000');g.save();g.beginPath();g.rect(x,FLOOR-3,w,170);g.clip();underGraves();g.restore();
    for(let i=0;i<w;i+=13){R(x+i,FLOOR-3,7,3+rnd(i,7),'#2c7030');const y=FLOOR+((trip-FALL+30)*(2+i%3)+i*7)%70;R(x+i+2,y,5+i%4,5,'#5c4430')}}
   if(grave()&&boss&&boss.marks)for(const m of boss.marks)if(m-cm>-40&&m-cm<W+40)mound(m-cm,30);
   // the ground splitting before it goes
