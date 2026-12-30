@@ -4608,7 +4608,6 @@ function breakout(n){const two=S.length>1?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=
   if(leap>=0){const u=leap/J,tx=PORT.boat+SEAT[i]*1.2,ty=WY+8-3*1.2;survivor(i,sx(PORT.edge+(tx-PORT.edge)*u),GY-2+(ty-GY+2)*u-46*Math.sin(Math.PI*u),-1);continue}
   survivor(i,sx(x),GY-2,run(i)>0?1+((n>>2)%6):0)}
  if(n===20)beep(140,.4,60,'square');if(n===leave(0)||two>1&&n===leave(1))beep(200,.12,500);if(n===lands(0)-J||two>1&&n===lands(1)-J)beep(200,.12,500);if(n===lands(two-1)+10)beep(70,.9,160,'sawtooth');
- if(n>40&&n<200)txt('A service hatch, far from the facility.',74,10,'#e8e0d0');
  // spotted: said out loud, the bubble staying with the first one down the pier
  if(n>220&&n<lands(0)+30){const said=two>1?['"A BOAT! THIS IS OUR WAY','OUT OF THIS ISLAND."']:['"A BOAT! I SHOULD BE','ABLE TO ESCAPE WITH IT."'],
   seat=PORT.boat+SEAT[0]*1.2,at0=n<lands(0)-J?sx(at(0)):n<lands(0)?sx(PORT.edge+(seat-PORT.edge)*(n-lands(0)+J)/J):sx(seat);
