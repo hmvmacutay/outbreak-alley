@@ -2261,7 +2261,8 @@ function step(){
   else if(rescuing()){p.dir=boss.res<HELP.drop?p.dir:boss.x+24<p.x+9?-1:1;p.vx=0}
   else if(gateBlown()){p.dir=1;p.vx=0}
   else if(cutscene()){const d=cam+150-cur*30-p.x;if(hood()&&p.x>cam+48+cur*28||(duct()||lab())&&p.x>cam+130-cur*30&&!holeAt(p.x))K={...NOKEYS,l:1};if(grave()&&boss.intro<=FOUND.walk&&boss.intro>FOUND.burst&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};if(breaking()){const d=BRK-6-cur*24-p.x;if(Math.abs(d)>2&&t-power<ALERT.alarm)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=t-power<ALERT.alarm?1:cur?-1:1}if(waking()&&S.length>1&&p.on)p.dir=under7!==null&&t-under7>=wakeLen()-40?1:cur?-1:1}
-  move(false);K=k;p.inv=0;p.safe=40}
+  move(false);K=k;p.inv=0;p.safe=40;
+  if(lab()&&boss&&boss.on&&boss.intro>0)p.dir=boss.x+24<p.x+9?-1:1}
  else if(r&&r[0]===p.gen){p.x=Math.max(cam,Math.min(cam+W-18,ride()?cam+r[1]:r[1]));p.y=r[2];p.vx=r[3];p.dir=r[4];p.on=!!r[5];p.prone=!!r[6]}else move(press);
  if(p.inv)p.inv--;if(p.safe)p.safe--;if(p.cool)p.cool--;if(p.kick)p.kick--;
  const tap=tapped(K);
