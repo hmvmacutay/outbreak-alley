@@ -1585,14 +1585,15 @@ const LORE=[{at:40,len:270},{at:1130,len:450},{at:2450,len:760},{at:3920,len:340
 // where what comes out of the map lands. you step back to the other side of it first
 const BACK=[104,80],blobSpot=()=>LORE[1].at+240;
 let loreNext=0,loreAt=null,loreDue=null;
-const reading=()=>lab()&&loreAt!==null&&loreNext>0&&t-loreAt<LORE[loreNext-1].len;
+// the first stop is only talk, said as you go. the others hold the picture
+const onAir=()=>lab()&&loreAt!==null&&loreNext>0&&t-loreAt<LORE[loreNext-1].len,chat=()=>loreNext===1&&onAir(),reading=()=>loreNext>1&&onAir();
 // how far into stop i we are: -1 not reached, a huge number once it is behind you
-const loreN=i=>loreNext<=i?-1:loreNext===i+1&&reading()?t-loreAt:1e9;
+const loreN=i=>loreNext<=i?-1:loreNext===i+1&&onAir()?t-loreAt:1e9;
 const loreHold=()=>!lab()?1e9:reading()?LORE[loreNext-1].at:loreNext<LORE.length?LORE[loreNext].at:1e9;
 const lorePending=()=>lab()&&loreNext<LORE.length&&cam>=LORE[loreNext].at;
 function loreStep(){if(!lab()||state!=='play'||boss.on||chute)return;
+ if(chat()&&t-loreAt===90){beep(120,.3,60,'square');beep(900,.15,300)}
  if(reading()){const i=loreNext-1,n=t-loreAt;
-  if(i===0&&n===90){beep(120,.3,60,'square');beep(900,.15,300)}
   if(i===1){
    if(n>=BULGE&&n<TEAR&&n%12===0){beep(70+(n-BULGE),.2,45,'square');flash=1}
    if(n===TEAR){flash=6;beep(60,1,28,'sawtooth');beep(500,.3,90,'square');splat(LORE[1].at+155,150,44,['#c8b888','#e8dcb0','#70e0a0','#308868'])}
@@ -1606,6 +1607,7 @@ function loreStep(){if(!lab()||state!=='play'||boss.on||chute)return;
  // walked or started beyond it: it is simply behind you
  while(loreNext<LORE.length&&cam>LORE[loreNext].at+60){loreNext++;loreAt=null}
  if(!lorePending()){loreDue=null;return}
+ if(!loreNext){loreAt=t;loreNext=1;return}
  let up=true;each(()=>{if(p.dead||!p.on)up=false},true);if(!up)return;
  // let the last of them be dealt with first, but not for ever
  if(loreDue===null)loreDue=t;
@@ -1673,7 +1675,7 @@ function loreButton(X){const n=loreN(3),down=n>=PRESS&&n<PRESS+24;
  g.globalAlpha=.16+.1*Math.sin(t/9);disc(X+166,178,11,'#ff3030');g.globalAlpha=1}
 function loreProps(cm){if(!lab()||state==='title')return;[loreSoap,loreMap,loreDesk,loreButton].forEach((draw_,i)=>{const X=LORE[i].at-cm;if(X>-320&&X<W)draw_(X)})}
 // what is said at each stop, and what comes up over the picture
-function loreShow(cm){if(!reading()||state!=='play')return;const i=loreNext-1,n=t-loreAt,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,
+function loreShow(cm){if(!onAir()||state!=='play')return;const i=loreNext-1,n=t-loreAt,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,
  say=(who,from,to,lines)=>{if(n>=from&&n<to)says(((who===cur?p:S[who].p)||p).x-cm+9,40,lines,who?'#d83c48':'#3c6cd8')};
  if(i===0){say(me,30,150,['"SOAP? ALL THIS SECURITY','FOR SOAP?"']);
   if(two)say(1,165,260,['"THERE\'S SOMETHING','UNDERNEATH..."']);else say(me,165,260,['"...THAT\'S NOT SOAP."'])}
