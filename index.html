@@ -1406,7 +1406,9 @@ function drawWarden(b,cm){if(station())return drawStrain(b,cm);
  if(down){const k=Math.min(1,b.dying/26);g.translate(b.x-cm+24,FLOOR-k*10);g.rotate((d?1:-1)*k*k*1.25);g.translate(-(b.x-cm+24),-FLOOR)}
  if(form===3){const fx0=b.x-cm+24,fy=b.y+96;g.translate(fx0,fy);g.scale(1.16,1.16);g.translate(-fx0,-fy)}
  if(form<2){const fx0=b.x-cm+24,fy=b.y+96;g.translate(fx0,fy);g.scale(.9,.9);g.translate(-fx0,-fy)}
- blit('w'+form+(down?0:pose),280,240,s=>paintForm(s,form,down?0:pose,m),b.x-cm+24+jx,b.y+97,d,fl);
+ if(form<2){const walking=!down&&(city()||!w),P=down?0:pose,o=down?{ph:0,beat:0,sway:0}:jailerArt(P,walking);
+  blit('j'+P+o.ph+o.beat,280,240,s=>paintJailer(s,P,o),b.x-cm+24+jx,b.y+97,d,fl)}
+ else blit('w'+form+(down?0:pose),280,240,s=>paintForm(s,form,down?0:pose,m),b.x-cm+24+jx,b.y+97,d,fl);
  g.restore()}
 function drawThirdFight(b,cm){const d=b.vx<0,w=b.w|0,feet=b.y+97,last=lab(),x=b.x-cm+24+(last&&b.dying?(t%3-1)*2:0);
  if(b.dying>=26&&!last){const dir=d?1:-1;R(x+dir*24-78,FLOOR-1,156,4,'#4c040c');const cx=x+dir*24;
@@ -2106,10 +2108,11 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
   for(let n=0;n<4;n++)add('brute#4c4434'+n,80,100,s=>paintBrute(s,{...FOLK[0],skin:'#a8806c',shirt:'#4c4434'},n),[true],[false,true]);
   add('straindown',180,70,paintStrainDown);add('officer',48,64,paintOfficer,[false])}
  if(ride())for(let n=0;n<2;n++)add('bikeZ'+n,108,76,s=>paintBike(s,n,RUST),[false]);
- if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(let n=0;n<2;n++)add('w0'+n,280,240,s=>paintForm(s,0,n,true),[false,true],[false,true])}
+ if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2][n]:[-2,-1,2,1][ph]}),[true,false])}
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
  if(bay())for(const [n,m] of [[0,0],[1,0],[4,0],[4,1],[4,1.6],[4,2],[5,0]])for(const open of [true,false])add('abom'+n+(open?'o':'')+m+'s0',380,340,s=>paintAbom(s,n,open,m,0),[true,false]);
- if(duct()||lab()||road()||city()){if(lab())for(const n of [0,1,4,5])for(const open of [true,false])for(const v of n===5?[0]:[0,1,-1])add('abom'+n+(open?'o':'')+0+'s'+v,380,340,s=>paintAbom(s,n,open,0,v),[true,false]);const form=road()||city()?1:duct()?2:3;for(let n=0;n<6&&!lab();n++)add('w'+form+n,280,240,s=>paintForm(s,form,n,true),city()?[true,false]:[true]);
+ if(duct()||lab()||road()||city()){if(lab())for(const n of [0,1,4,5])for(const open of [true,false])for(const v of n===5?[0]:[0,1,-1])add('abom'+n+(open?'o':'')+0+'s'+v,380,340,s=>paintAbom(s,n,open,0,v),[true,false]);const form=road()||city()?1:duct()?2:3;if(road()&&!city()){for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2][n]:[-2,-1,2,1][ph]}),[true,false])}
+  for(let n=0;n<6&&!lab()&&form>1;n++)add('w'+form+n,280,240,s=>paintForm(s,form,n,true),[true]);
   add('fallen'+form,300,116,s=>paintFallen(s,form),[true,false])}
  if(lab()){for(let n=0;n<4;n++){add('subject'+n,96,110,s=>paintSubject(s,n),[true,false],[false,true]);for(let v=0;v<3;v++)add('sci'+v+n,64,80,s=>paintScientist(s,v,n),[true,false])}}
  return list}
@@ -2431,7 +2434,148 @@ function paintWarden(S,pose,mut){S.soft=true;const cx=140,gy=238,step=pose===1?2
  for(let i=0;i<4;i++){const y=fi[1]-12+i*9;S.cap(fi[0]+12,y,5,fi[0]+22,y+1,4,flesh);S.poly([[fi[0]+23,y-3],[fi[0]+34,y+2],[fi[0]+23,y+4]],'#d8ccb0')}
  bleed(S,fi[0]+8,fi[1]+2,17,7);
  ragged(S,cx+34,gy-140,24,20,'#c0606c');boil(40,-148,6);boil(26,-138,4);S.poly([[cx+30,gy-152],[cx+40,gy-172],[cx+43,gy-151]],'#d8ccb0');bleed(S,cx+36,gy-136,11,4)}
-function paintForm(S,form,pose,mut){if(form<2)return paintSecond(S,pose);paintWarden(S,pose,mut);if(form>1)paintGrown(S,form,pose)}
+// the second mutation: the cell bars fused into one arm, his heart bare behind bent ribs
+function paintJailer(S,pose,o={}){const cx=140,gy=238,walk=pose<2,ph=walk?(o.ph??pose*2):0,bob=walk?[4,0,-2,0][ph]:[0,0,0,3,-2,9][pose],
+  beat=o.beat||0,sway=o.sway||0,
+  skin='#9a729c',pale='#b494b4',shade='#7c547c',deep='#3c1c48',hi='#cca8d0',vn='#5c3478',rust='#8c4c2c',pants='#2c3048',pantsF='#1c2034',iron='#70747e',ironD='#3c404a',ironL='#aab0ba',
+  far=mix(skin,'#201028',.32),man='#b89ab4',bone='#e0d4bc',P=(x,y)=>[cx+x,gy+y+bob],G=(x,y)=>[cx+x,gy+y],
+  soft=v=>S.soft=v,
+  // strands of bare muscle: a dark groove with a wet ridge beside it
+  sinew=(pts,w=1)=>{for(let i=1;i<pts.length;i++){S.line(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1],deep,w);S.line(pts[i-1][0]-1.5,pts[i-1][1]-1.5,pts[i][0]-1.5,pts[i][1]-1.5,hi,1)}},
+  // swollen veins: a dark branching cord with short forks off it
+  veiny=(pts,w=1.6)=>{for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i],mx=(ax+bx)/2+((i&1)*5-2.5),my=(ay+by)/2+((i&1)?-2:2);
+    S.line(ax,ay,mx,my,vn,w);S.line(mx,my,bx,by,vn,w);S.line(mx,my,mx+((i&1)?7:-7),my+4,vn,1);S.line(mx+((i&1)?7:-7),my+4,mx+((i&1)?9:-9),my+9,vn,1)}},
+  boil=(x,y,r)=>{S.ell(x,y,r,r*.9,'#b8648c');S.ell(x-1,y-1,r*.45,r*.4,'#e8d488');S.dot(x-2,y-2,'#fff6d0')},
+  stitch=(a,c,n)=>{S.line(a[0],a[1],c[0],c[1],deep,1);for(let i=1;i<n;i++){const x=a[0]+(c[0]-a[0])*i/n,y=a[1]+(c[1]-a[1])*i/n;S.line(x-3,y-2,x+3,y+2,'#281018',1)}},
+  mid=(a,c,k)=>[a[0]+(c[0]-a[0])*k,a[1]+(c[1]-a[1])*k],
+  foot=(x,c,u)=>{soft(false);S.poly([G(x-10,-12-u),G(x+8,-12-u),G(x+22,-5-u),G(x+22,-u),G(x-12,-u)],c);for(let i=0;i<3;i++)S.ell(cx+x+12+i*5,gy-3-u,3.4,3,c)},
+  leg=(hx,kx,ax,flesh,cloth,u=0)=>{soft(false);S.cap(...P(hx,-80),17,...G(kx,-44-u),12,cloth);S.cap(...G(kx,-44-u),11,...G(ax,-10-u),7,flesh);S.ell(...G(kx-3,-28-u),10,15,flesh);soft(true);
+   // the trouser leg ends in rags below the knee
+   S.poly([G(kx-13,-52-u),G(kx+13,-52-u),G(kx+9,-34-u),G(kx+4,-42-u),G(kx-1,-30-u),G(kx-6,-40-u),G(kx-12,-33-u)],cloth);sinew([G(kx-4,-34-u),G(ax-2,-14-u)]);veiny([G(kx+2,-32-u),G(kx-3,-23-u),G(ax+2,-14-u)],1);foot(ax,flesh,u);
+   for(let i=0;i<3;i++)S.dot(cx+ax+14+i*5,gy-4-u,bone,2,2);
+   // side stripe, creases and a split over the thigh
+   S.line(cx+hx-6,gy-76+bob-u*.5,cx+kx-6,gy-52-u,'#4c60a0',1.5);S.line(cx+hx+4,gy-70+bob-u*.5,cx+kx+8,gy-58-u,'#141828',1);S.line(cx+kx-8,gy-50-u,cx+kx+4,gy-47-u,'#141828',1);
+   ragged(S,cx+kx+3,gy-60-u,5,7,flesh);S.line(cx+kx,gy-63-u,cx+kx+6,gy-56-u,vn,1)};
+ const step=[0,.5,1,.5][ph],upF=ph===1?13:0,upN=ph===3?13:0;
+ // planted wide: two legs with daylight between them
+ leg(-20,-32+step*12,-40+step*28,far,pantsF,upF);
+ // ---- the far arm, still very nearly a man's, a snapped cuff swinging from the wrist
+ {soft(false);const sh=P(-38,-146),el=P(-62,-112),ha=P(-56,-76);S.cap(...sh,13,...el,9,man);S.cap(...el,9,...ha,6,man);S.ell(ha[0]+1,ha[1]+6,7,8,man);
+  for(let i=0;i<3;i++)S.cap(ha[0]-4+i*4,ha[1]+9,2.4,ha[0]-3+i*5,ha[1]+19,1.6,man);soft(true);
+  S.poly([P(-48,-154),P(-30,-150),P(-44,-124),P(-50,-132),P(-58,-124)],'#2c4488');
+  veiny([[sh[0]-3,sh[1]+6],[el[0]+2,el[1]-4],[el[0]+4,el[1]+8],[ha[0]+1,ha[1]-6]],1);stitch([el[0]-9,el[1]-2],[el[0]+8,el[1]+4],5);
+  for(let i=0;i<3;i++){S.dot(ha[0]-4+i*5,ha[1]+19,'#e8e0d0',2,3);S.line(ha[0]-4+i*4,ha[1]+12,ha[0]+i*4,ha[1]+12,shade,1)}
+  S.line(sh[0]-8,sh[1]+2,sh[0]-2,sh[1]+9,'#f0c030',2);S.line(sh[0]-9,sh[1]+7,sh[0]-3,sh[1]+14,'#f0c030',2);
+  // the cuff and its broken chain
+  S.cap(ha[0]-8,ha[1]-4,3,ha[0]+8,ha[1]-2,3,iron);S.line(ha[0]-7,ha[1]-6,ha[0]+6,ha[1]-4,ironL,1);
+  for(let i=0;i<4;i++){const y=ha[1]+i*6,dx=sway*i*2.2;S.ell(ha[0]-9-(i&1)+dx,y,2.6,3.6,iron);S.dot(ha[0]-10-(i&1)+dx,y-1,deep,2,2)}
+  // his key ring, grown into the forearm
+  const k=mid(el,ha,.4);S.ell(k[0],k[1],6,6,'#d0a838');S.ell(k[0],k[1],3,3,deep);for(const a of [1,1.7,2.4]){S.line(k[0],k[1]+4,k[0]+Math.cos(a)*11,k[1]+Math.sin(a)*14,'#d0a838',2)}
+  S.ell(k[0]+3,k[1]-6,5,4,shade)}
+ leg(20,32-step*11,42-step*26,skin,pants,upN);
+ // ---- belt and hips
+ soft(false);S.poly([P(-28,-92),P(28,-92),P(32,-72),P(6,-66),P(-30,-72)],pants);
+ // ---- torso: a narrow waist under a great sloping back
+ S.ell(...P(-20,-152),36,30,shade);
+ S.poly([P(-46,-150),P(-26,-168),P(16,-170),P(50,-150),P(40,-118),P(24,-90),P(-22,-90),P(-36,-116)],skin);
+ S.ell(...P(-24,-140),20,17,skin);S.ell(...P(28,-140),20,16,pale);soft(true);
+ sinew([P(-42,-152),P(-28,-136),P(-12,-134)],2);sinew([P(46,-150),P(30,-132),P(16,-132)],2);sinew([P(-32,-124),P(-20,-108),P(-18,-94)]);sinew([P(34,-118),P(22,-106),P(20,-94)]);
+ for(let i=0;i<3;i++){sinew([P(-34+i*3,-128+i*11),P(-20+i*2,-120+i*11)]);sinew([P(36-i*4,-126+i*11),P(24-i*2,-118+i*11)])}
+ S.cap(...P(-28,-90),5,...P(28,-90),5,'#181418');S.dot(cx-5,gy-94+bob,'#f0c030',9,8);S.dot(cx-3,gy-92+bob,'#8c6c20',5,4);
+ for(const x of [-24,14]){soft(false);S.poly([P(x,-92),P(x+11,-92),P(x+10,-79),P(x+1,-79)],'#242028');soft(true);S.dot(cx+x+4,gy-88+bob,'#a8acb8',3,2)}
+ // an empty holster and a few loose rounds
+ soft(false);S.poly([P(26,-90),P(36,-88),P(33,-68),P(27,-70)],'#342420');soft(true);for(let i=0;i<4;i++)S.dot(cx-12+i*5,gy-86+bob,'#d8a838',2,4);
+ // ---- the heart, behind ribs bent apart
+ {const x=cx+3,y=gy-118+bob,k=[1,1.22,1.08][beat];ragged(S,x,y,21,23,deep);soft(false);
+  S.ell(x-4,y-3,9*k,11*k,'#a81c2c');S.ell(x+5,y+1,10*k,12*k,'#c42834');S.ell(x+8,y-3,4,5,'#f07880');soft(true);
+  S.cap(x-4,y-12,3,x-12,y-22,2,'#a82838');S.cap(x+6,y-11,3,x+12,y-23,2,'#5c3c80');S.line(x-2,y-10,x+2,y+2,'#5c2c70',2);S.line(x+2,y+2,x-3,y+10,'#5c2c70',1.5);
+  soft(false);for(let i=0;i<3;i++){const ry=y-10+i*10;S.cap(x-24,ry-2,3,x-13,ry+2,2.2,bone);S.cap(x-13,ry+2,2.2,x-7,ry+7,.8,bone);S.cap(x+25,ry-2,3,x+15,ry+2,2.2,bone);S.cap(x+15,ry+2,2.2,x+10,ry+7,.8,bone)}soft(true);
+  if(beat===1){S.line(x-8,y-9,x-16,y-18,'#ff6070',2);S.line(x+10,y-8,x+17,y-17,'#ff6070',2);S.ell(x+8,y-4,3,3,'#ffd0d4')}bleed(S,x-4,y+20,10,6)}
+ // what is left of the shirt, and the badge
+ soft(false);S.poly([P(-46,-154),P(-24,-168),P(-20,-148),P(-30,-142),P(-28,-126),P(-40,-134)],'#2c4488');soft(true);S.ell(...P(-34,-148),5,6,'#f0c030');S.dot(...P(-36,-151),'#fff0a0',2,2);
+
+ veiny([P(-44,-146),P(-32,-132),P(-30,-116),P(-22,-102),P(-24,-93)]);veiny([P(48,-144),P(38,-128),P(36,-112),P(26,-100)]);veiny([P(-6,-164),P(-12,-150),P(-8,-138),P(-14,-128)],1);
+ stitch(P(14,-166),P(44,-146),8);stitch(P(-36,-108),P(-22,-92),5);
+ boil(cx-40,gy-160+bob,6);boil(cx-30,gy-168+bob,4);boil(cx-47,gy-150+bob,3.5);boil(cx+32,gy-102+bob,4.5);
+ // bone spurs breaking out along the hump
+ soft(false);for(const [x,y,dx,dy] of [[-48,-166,-9,-14],[-34,-178,-4,-17],[-18,-180,2,-13]])S.poly([P(x-5,y+4),P(x+dx,y+dy),P(x+5,y+1)],bone);soft(true);
+ // shirt: collar, buttons, pocket flap, name tag and the shoulder radio
+ S.line(cx-45,gy-154+bob,cx-25,gy-167+bob,'#5c78c8',2);S.line(cx-40,gy-138+bob,cx-28,gy-143+bob,'#1c2c5c',2);S.dot(cx-40,gy-141+bob,'#d8d4c0',8,3);
+ for(let i=0;i<3;i++)S.dot(cx-25-i,gy-158+i*9+bob,'#e8dcc0',2,2);
+ soft(false);S.poly([P(-54,-158),P(-44,-161),P(-42,-146),P(-52,-144)],'#20242c');soft(true);S.line(cx-52,gy-159+bob,cx-55,gy-172+bob,'#20242c',1.5);S.dot(cx-50,gy-154+bob,'#40e060',2,2);
+ // ---- the near arm: the cell bars he tore down have fused into it
+ const A=[[[66,-108],[74,-60]],[[66,-108],[74,-60]],[[14,-118],[-24,-146]],[[64,-112],[98,-98]],[[68,-160],[52,-188]],[[72,-100],[66,-48]]][pose],sh=P(36,-152),el=P(...A[0]),fi=P(...A[1]),
+  a=Math.atan2(fi[1]-el[1],fi[0]-el[0]),u=[Math.cos(a),Math.sin(a)],n=[-u[1],u[0]],at=(o,d,s)=>[o[0]+u[0]*d+n[0]*s,o[1]+u[1]*d+n[1]*s],L=Math.hypot(fi[0]-el[0],fi[1]-el[1]);
+ soft(false);S.cap(...sh,21,...el,14,skin);S.ell(...sh,24,21,skin);S.ell(...mid(sh,el,.55),19,17,pale);soft(true);
+ sinew([[sh[0]-14,sh[1]-8],[sh[0]+4,sh[1]+10],mid(sh,el,.7),el],2);sinew([[sh[0]+6,sh[1]-16],[sh[0]+18,sh[1]+2],mid(sh,el,.55)]);
+ // the meat of the club, swelling toward the end
+ soft(false);S.cap(...el,14,...at(fi,4,0),23,shade);S.ell(...at(fi,0,0),22,22,skin);
+ // bars laid along it, running on past the knuckles, bent and snapped
+ for(const [s,from,over,bend] of [[-17,6,30,-7],[-5,0,40,2],[8,10,34,-3],[19,L*.5,22,8]]){const p0=at(el,from,s*.6),p1=at(fi,6,s),p2=at(fi,over,s+bend);
+  S.cap(...p0,3.6,...p1,3.6,iron);S.cap(...p1,3.6,...p2,3,iron);S.line(p0[0]-1,p0[1]-1,p1[0]-1,p1[1]-1,ironL,1);S.line(p1[0]-1,p1[1]-1,p2[0]-1,p2[1]-1,ironL,1);
+  soft(true);S.ell(...p2,2.6,2.6,ironD);S.dot(p2[0],p2[1],rust,2,2);
+  for(const k of [.2,.55,.85]){const q=mid(p1,p0,k);S.dot(q[0]-1,q[1]-1,rust,3,2);S.dot(q[0]+1,q[1]+1,'#5c2c18')}soft(false)}
+ // the crossbar still welded to them
+ S.cap(...at(fi,18,-24),3,...at(fi,18,22),3,ironD);
+ // flesh closing over the iron: one torn fist, with straps of muscle across the bars
+ soft(false);{const f=at(fi,2,1);S.ell(f[0],f[1],15,14,skin);S.ell(f[0]-4,f[1]-5,8,7,pale)}
+ S.cap(...at(el,L*.42,-18),3.5,...at(el,L*.55,17),2.5,shade);S.cap(...at(fi,17,-14),3,...at(fi,8,15),2,skin);soft(true);
+ sinew([at(fi,-6,-10),at(fi,6,-2),at(fi,4,12)]);for(const s of [-9,-1,7]){const q=at(fi,11,s);S.ell(q[0],q[1],3.6,3.6,pale);S.dot(q[0]-1,q[1]-2,hi,2,1)}for(const s of [-24,-18,22])S.dot(...at(fi,18,s),'#d8dce4',2,2);
+ sinew([at(el,8,-4),at(fi,-14,-8),at(fi,4,-4)]);sinew([at(el,10,6),at(fi,-10,14),at(fi,10,6)]);veiny([[sh[0]-10,sh[1]+2],mid(sh,el,.35),mid(sh,el,.75),el,at(el,12,3),at(el,L*.5,-6)],2);veiny([[sh[0]+14,sh[1]-6],[sh[0]+12,sh[1]+12],mid(sh,el,.7)],1.4);boil(sh[0]+10,sh[1]-14,5);boil(sh[0]+19,sh[1]-7,3);stitch([sh[0]-16,sh[1]-10],[sh[0]-4,sh[1]+16],5);bleed(S,...at(fi,8,2),12,5);bleed(S,...mid(el,fi,.35),7,4);
+ // ---- the head: one, sunk low and thrust forward between the shoulders
+ {const x=cx+10+(ph===0?2:0),y=gy-172+bob;soft(false);S.ell(x-8,y+10,13,11,shade);S.ell(x,y,17,17,skin);S.ell(x-3,y-6,11,7,pale);
+  // the cap, crushed into the scalp
+  S.poly([[x-19,y-9],[x-16,y-22],[x-1,y-18],[x+12,y-25],[x+18,y-10]],'#2c4488');S.cap(x-18,y-8,3,x+22,y-9,2.6,'#141820');soft(true);S.dot(x+1,y-18,'#f0c030',7,6);S.dot(x+3,y-16,'#8c6c20',3,3);S.line(x-14,y-13,x+14,y-15,'#5c78c8',1);S.line(x-6,y-21,x-2,y-14,'#10182c',1.5);
+  veiny([[x-14,y+2],[x-9,y-5],[x-2,y-8]],1);S.line(x+8,y+1,x+10,y+4,deep,2);S.line(x+12,y+1,x+12,y+4,deep,1.5);S.line(x-12,y+6,x-3,y+1,hi,1);stitch([x-15,y+4],[x-6,y+14],4);sinew([[x-16,y-2],[x-8,y+8]]);
+  // eyes deep under the brow
+  S.ell(x+3,y-2,5,4,deep);S.ell(x+13,y-2,4,4,deep);S.dot(x+2,y-3,'#ffd030',4,3);S.dot(x+12,y-3,'#ffd030',3,3);S.line(x-4,y-7,x+9,y-4,deep,3);S.line(x+10,y-4,x+18,y-7,deep,3);
+  // the jaw split wide
+  soft(false);S.poly([[x-4,y+4],[x+20,y+3],[x+19,y+18],[x+10,y+25],[x-1,y+18]],'#2c0810');soft(true);
+  for(let i=0;i<6;i++){S.poly([[x-3+i*4,y+4],[x+1+i*4,y+4],[x-1+i*4,y+10+(i&1)*3]],'#f0e8d0');if(i>0&&i<5)S.poly([[x-1+i*4,y+20],[x+3+i*4,y+20],[x+1+i*4,y+14-(i&1)*3]],'#e0d4b8')}
+  soft(false);S.cap(x-5,y+5,3,x,y+19,3,skin);S.cap(x,y+19,3.4,x+9,y+27,3.6,shade);S.cap(x+9,y+27,3.6,x+20,y+17,3,shade);soft(true);S.cap(x+9,y+14,2.6,x+13,y+22,1.8,'#c03048');bleed(S,x+9,y+28,7,4);S.line(x+3,y+26,x+2,y+36,'#d8c8e8',1);S.line(x+17,y+20,x+18,y+29,'#d8c8e8',1);S.dot(x+17,y+29,'#f4ecf8',2,2);S.dot(x+2,y-2,'#fff');S.dot(x+12,y-2,'#fff')}
+ soft(true);
+ const lean=walk?[3,0,-2,0][ph]:[0,0,-12,18,-10,22][pose],hip=gy-78,W=280;
+ if(lean)for(let j=0;j<hip;j++){const d=Math.round(lean*(hip-j)/90);if(d){const r=S.a.slice(j*W,(j+1)*W);for(let i=0;i<W;i++)S.a[j*W+i]=r[i-d]||0}}}
+// and the same man flat on his back, head away from you
+function paintJailerFallen(S){S.soft=true;const gy=108,skin='#9a729c',pale='#b494b4',shade='#7c547c',deep='#3c1c48',vn='#5c3478',far=mix(skin,'#201028',.32),man='#b89ab4',bone='#e0d4bc',pants='#2c3048',pantsF='#1c2034',iron='#70747e',ironD='#3c404a',ironL='#aab0ba',
+  toes=(x,y,c)=>{S.poly([[x-6,y-22],[x+6,y-20],[x+10,y],[x-10,y]],c);for(let i=0;i<3;i++)S.ell(x-6+i*6,y-23,3,3.4,c)},
+  veiny=(a,b,c,d)=>{const mx=(a+c)/2+4,my=(b+d)/2-3;S.line(a,gy+b,mx,gy+my,vn,1.6);S.line(mx,gy+my,c,gy+d,vn,1.6);S.line(mx,gy+my,mx+6,gy+my+6,vn,1)},
+  boil=(x,y,r)=>{S.ell(x,gy+y,r,r*.9,'#b8648c');S.ell(x-1,gy+y-1,r*.45,r*.4,'#e8d488')};
+ // the human arm, limp behind him, cuff and broken chain
+ S.cap(172,gy-34,11,212,gy-12,8,man);S.cap(212,gy-12,8,244,gy-6,6,man);for(let i=0;i<3;i++)S.cap(246,gy-8+i*3,2.2,258,gy-9+i*4,1.6,man);
+ S.cap(236,gy-14,3,240,gy-1,3,iron);for(let i=0;i<4;i++)S.ell(228-i*7,gy-3-(i&1),3.6,2.6,iron);
+ // bone spurs from the hump, crushed out sideways under him
+ for(const [x,u] of [[156,-12],[176,2],[196,12]])S.poly([[x-6,gy-8],[x+u,gy+2],[x+6,gy-10]],bone);
+ // far leg
+ S.cap(112,gy-24,14,74,gy-24,11,pantsF);S.cap(74,gy-24,11,38,gy-20,8,far);toes(28,gy-10,far);
+ // the hump spread on the road, the chest to the sky
+ S.ell(178,gy-20,40,20,shade);S.poly([[102,gy-28],[128,gy-40],[156,gy-56],[188,gy-56],[208,gy-42],[214,gy-18],[198,gy-4],[150,gy-2],[104,gy-8]],skin);
+ S.ell(184,gy-40,20,13,pale);veiny(134,-34,170,-44);veiny(190,-44,206,-20);veiny(120,-14,150,-24);
+ for(let i=0;i<6;i++)S.line(182+i*4,gy-52+i*5,188+i*4,gy-55+i*5,deep,1);
+ // what is left of the shirt, with the badge and the radio
+ S.poly([[180,gy-52],[204,gy-42],[198,gy-28],[206,gy-20],[188,gy-22],[184,gy-36]],'#2c4488');S.ell(196,gy-38,5,6,'#f0c030');S.dot(194,gy-41,'#fff0a0',2,2);
+ S.poly([[206,gy-12],[218,gy-14],[220,gy-3],[208,gy-2]],'#20242c');
+ // belt, pouches and empty holster
+ S.cap(108,gy-30,5,108,gy-5,5,'#181418');S.dot(104,gy-22,'#f0c030',8,8);for(const y of [-34,-12]){S.poly([[110,gy+y],[120,gy+y],[120,gy+y+9],[110,gy+y+9]],'#242028')}
+ // the heart, barely moving, between the bent ribs
+ wound(S,152,gy-36,22,13,true);S.ell(148,gy-42,10,9,'#8c1824');S.ell(156,gy-43,11,10,'#b42430');S.ell(159,gy-47,3,3,'#e86870');S.line(150,gy-48,156,gy-38,'#5c2c70',1.6);
+ for(let i=0;i<3;i++){const x=134+i*7;S.cap(x,gy-38,2.6,x+4,gy-54-i*2,1.6,bone);S.cap(x+4,gy-54-i*2,1.6,x+10,gy-57-i*2,.8,bone);S.cap(x+32,gy-36,2.6,x+30,gy-52,1.6,bone)}
+ boil(196,-50,5);boil(130,-34,3.5);boil(116,-14,4);
+ // near leg, the knee fallen outward
+ S.cap(108,gy-12,15,72,gy-18,12,pants);S.cap(72,gy-18,11,38,gy-9,7,skin);toes(28,gy,skin);S.poly([[60,gy-28],[86,gy-30],[78,gy-18],[86,gy-12],[72,gy-8],[76,gy-18],[62,gy-12]],pants);S.line(108,gy-24,76,gy-28,'#4c60a0',1.5);veiny(68,-20,42,-8);
+ // the head rolled back, jaw split, the cap knocked off beside it
+ S.cap(200,gy-28,12,222,gy-28,11,shade);S.ell(236,gy-27,18,17,skin);S.ell(238,gy-35,11,7,pale);
+ S.poly([[218,gy-36],[232,gy-46],[236,gy-34],[222,gy-24]],'#2c0810');for(let i=0;i<5;i++){S.dot(220+i*3,gy-38-i*2,'#f0e8d0',2,4);S.dot(223+i*2.6,gy-28-i*1.6,'#e0d4b8',2,3)}
+ S.ell(243,gy-37,4,3,deep);S.line(239,gy-37,248,gy-37,'#e8c8e0',1);S.line(238,gy-42,250,gy-40,deep,3);
+ S.poly([[264,gy-4],[266,gy-20],[280,gy-22],[290,gy-16],[288,gy-4]],'#2c4488');S.cap(260,gy-3,3,293,gy-3,2.6,'#141820');S.dot(274,gy-17,'#f0c030',7,6);
+ // the club of cell bars, lying along the road in front of him
+ S.ell(184,gy-30,19,16,skin);S.cap(184,gy-27,15,212,gy-12,13,pale);S.cap(212,gy-12,13,236,gy-13,18,shade);S.ell(240,gy-14,17,14,skin);
+ for(const [y,x0,x1,d] of [[-27,206,272,-6],[-18,214,286,2],[-8,208,276,-1],[-2,222,262,3]]){S.cap(x0,gy+y,3.4,252,gy+y,3.4,iron);S.cap(252,gy+y,3.4,x1,gy+y+d,3,iron);S.line(x0,gy+y-1,252,gy+y-1,ironL,1);S.ell(x1,gy+y+d,2.6,2.6,ironD);S.dot(x0+14,gy+y-1,'#8c4c2c',3,2)}
+ S.cap(258,gy-30,3,260,gy-2,3,ironD);S.ell(238,gy-15,11,10,skin);veiny(186,-30,214,-12);veiny(214,-10,240,-18);
+ for(const [x,y,r,d] of [[150,-30,14,5],[236,-20,10,4],[128,-16,10,4],[230,-24,7,3],[56,-12,8,2],[270,-6,9,3]])bleed(S,x,gy+y,r,d)}
+// walking takes four steps and his heart keeps time
+function jailerArt(pose,walking){const ph=walking?(t/9|0)&3:0;return{ph,beat:t%36<6?1:0,sway:walking?[-2,-1,2,1][ph]:[0,0,-2,3,-1,2][pose]}}
+function paintForm(S,form,pose,mut){if(form<2)return paintJailer(S,pose);paintWarden(S,pose,mut);if(form>1)paintGrown(S,form,pose)}
 // a hand stretched into a claw: broad knuckled palm, three jointed fingers and a thumb, hooked talons, veins standing up
 function talonHand(S,x,y,aim,k,skin,bone,curl=.5,fan=1){const at=(o,a,d)=>[o[0]+Math.cos(a)*d*k,o[1]+Math.sin(a)*d*k],palm=[x,y],dim=mix(skin,'#201028',.22),nail=mix(bone,'#54381c',.45);
  S.ell(x,y,14*k,13*k,skin);
@@ -2662,7 +2806,7 @@ function volleyAt(now,mx,my,tx){const k=p.gun,big=p.lvl>1,gap=gapOf(),spark=(x,y
   else if(k==='L'){if(a<8){g.globalAlpha=.7;for(const [z,c] of [[big?8:5,'#d81848'],[big?6:3,'#ff5878'],[2,'#fff']])R(mx,my-z/2,Math.min(tx-mx,a*14+14),z,c);g.globalAlpha=1;if(a>3){disc(tx,my,7-(a&1)*2,'#ff5878');disc(tx,my,3,'#fff')}}}
   else{if(a<8){g.globalAlpha=.5;bullet(mx+(tx-mx)*a/8,my,big?4:2.6,'#eaa480');g.globalAlpha=1}else if(a<19)spark(tx,my,a-8,'#c8c8d0')}}}
 // W300 H116: the Warden flat on his back, out cold. head to the right, face to the sky
-function paintFallen(S,form){S.soft=true;const gy=108,m=form>0,two=form===1,flesh=two?'#9a729c':'#b08890',raw='#a8323c',cloth=two?'#2c4488':'#3c4438',torn=two?'#1c2c5c':'#2c322c',far=mix(flesh,'#301020',.35),bone='#d8ccb0',
+function paintFallen(S,form){if(form===1)return paintJailerFallen(S);S.soft=true;const gy=108,m=form>0,two=form===1,flesh=two?'#9a729c':'#b08890',raw='#a8323c',cloth=two?'#2c4488':'#3c4438',torn=two?'#1c2c5c':'#2c322c',far=mix(flesh,'#301020',.35),bone='#d8ccb0',
   boil=(x,y,r)=>{S.ell(x,y,r,r*.9,'#c85c70');S.ell(x-1,y-1,r*.45,r*.4,'#e8d488')},claw=(x,y,dx,dy)=>S.poly([[x,y-3],[x+dx,y+dy],[x,y+3]],bone);
  // the far arm, limp along the floor behind him
  S.cap(176,gy-32,m?12:9,212,gy-10,m?10:7,far);S.cap(212,gy-10,m?10:7,246,gy-6,m?8:6,far);
