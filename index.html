@@ -5910,7 +5910,7 @@ function tick(){sent++;pollPad();
  guestA=keys.a;
  if(role==='host'){hostTick();if(lost)return;step();if(role==='host'&&sent%2===0)room.presence({role:'host',s:pack(),...stamp()}).catch(()=>{})}else step()}
 // ---- left alone on the start screen, the game shows itself off: two computer players, three short pieces ----
-const DEMO={wait:900,len:1200,every:480,again:200,blind:150,lapse:[180,420],clips:[{stage:1,cam:520,guns:['P','P']},{stage:2,cam:60,once:[0,150],guns:['N','N']},{stage:3,cam:240,once:[1,150],guns:['S','N']}]};
+const DEMO={wait:900,len:1200,every:480,again:200,blind:150,lapse:[180,420],clips:[{stage:1,cam:520,guns:['P','P']},{stage:2,cam:60,once:[1,150],high:true,guns:['N','N']},{stage:3,cam:240,once:[1,150],guns:['S','N']}]};
 function demoClip(i){const c=DEMO.clips[i];demo=null;toTitle();duo=true;reset();stage=c.stage;begin();demo={i,n:0};
  op=0;scan=0;tremorAt=1e9;cam=c.cam;go('play');
  S.forEach((q,j)=>{q.keys={l:0,r:0,u:0,d:0,a:0,b:0,n:0};use(j);lives=30;Object.assign(p,{gun:c.guns[j],x:cam+(j?48:116),y:FLOOR-33,vx:0,vy:0,on:true,dir:1,inv:0,last:null})});use(0);K=S[0].keys;spawn=1}
@@ -5918,12 +5918,15 @@ function stopDemo(){demo=null;idle=0;toTitle();duo=false;mu=keys.u;md=keys.d;ml=
 // each one shoots whatever is nearest, ducks for the crawlers, and jumps what is in the way
 function demoBot(){if(S.some((q,i)=>(i===cur?p:q.p).dead))demo.died=1; // a hole counts as the one
  each(j=>{const k=K,me=p.x+9,sx=p.x-cam;k.l=k.r=k.u=k.d=k.a=k.b=0;
- let near=null,best=1e9;for(const f of foes){const x=f.x+9-cam,d=Math.abs(f.x+9-me);if(f.hp>0&&x>4&&x<W-4&&d<best){best=d;near=f}}
+ // where the cemetery has crypts, player one takes the roofs and player two the ground under them
+ const roofs=DEMO.clips[demo.i].high,top=roofs&&!j;
+ // each sticks to what is on their own level, if there is anything there
+ let near=null,best=1e9,rank=1e9;for(const f of foes){const x=f.x+9-cam,d=Math.abs(f.x+9-me),r=d+(roofs&&Math.abs(f.y-p.y)>24?400:0);if(f.hp>0&&x>4&&x<W-4&&r<rank){rank=r;best=r;near=f}}
  const stuck=p.last!==null&&p.on&&Math.abs(p.x-p.last)<.3;p.last=null;
  const pit=holeAt(me+14)||holeAt(me+28);
  if(near){p.dir=near.x+9<me?-1:1;k.b=1;if(near.y+16<p.y-6&&best<110)k.u=1}
  // player one leads, player two covers from a few paces back
- const lead=j?58:168;
+ const lead=j?roofs?100:58:168;
  if(!p.on||pit){k.r=1;p.dir=1}
  else if(sx<lead&&(!near||best>70||sx<40)){k.r=1;p.dir=1;p.last=p.x}
  else if(near&&near.crawl&&best<120)k.d=1;
@@ -5932,7 +5935,15 @@ function demoBot(){if(S.some((q,i)=>(i===cur?p:q.p).dead))demo.died=1; // a hole
  const c=DEMO.clips[demo.i],off=!c.once?(demo.n+DEMO.lapse[j])%DEMO.every:j===c.once[0]&&!demo.died&&demo.n>=c.once[1]?(demo.n-c.once[1])%DEMO.again:-1;
  if(off>=0&&off<DEMO.blind){
   // and something is coming the other way to meet them
-  if(off===0)foes.push({x:cam+W+4,y:FLOOR-33,hp:c.once?12:5,wait:40,vx:-1.1,flash:0});k.b=k.u=k.d=0;if(p.on){k.r=1;k.l=0;p.dir=1}return}
+  if(off===0)foes.push({x:cam+W+4,y:FLOOR-33,hp:c.once?12:5,wait:40,vx:-1.1,flash:0,dem:1});k.b=k.u=k.d=0;if(p.on){k.r=1;k.l=0;p.dir=1}return}
+ if(top){
+  // a crypt ahead: up onto it
+  if(p.on&&plats.some(([x,y,w])=>y<p.y+29&&x<me+34&&x+w>me+10)){k.r=1;k.l=k.u=k.d=0;p.dir=1;p.last=null;if(t%2)k.a=1;return}
+  // from up there, what is left below gets shot at a downward slant
+  const under=foes.find(f=>f.hp>0&&f.y>p.y+22&&Math.abs(f.x+9-me)<80&&f.x-cam<W-8);
+  if(under&&p.y+33<FLOOR-8&&(!near||Math.abs(near.y-p.y)>24)){const side=under.x+9<me?-1:1;k.d=k.b=1;k.u=0;k.r=+(side>0);k.l=+(side<0)}}
+ // and if player two lands on a roof, they drop straight back through it
+ if(roofs&&j&&p.on&&p.y+33<FLOOR-8){k.r=k.l=k.u=0;k.d=1;p.last=null;if(t%2)k.a=1;return}
  // held on the way up, or it is only a hop and never clears the edge of a hole
  if(p.on&&(pit||stuck||near&&!near.crawl&&best<26)&&t%2||!p.on&&p.vy<0)k.a=1},true)}
 function demoTick(){
@@ -5940,7 +5951,9 @@ function demoTick(){
   idle=quiet?idle+1:0;if(idle<DEMO.wait)return false;idle=0;demoClip(0)}
  else if(keys.l||keys.r||keys.u||keys.d||keys.a||keys.b){stopDemo();prevA=1;return true}
  else if(demo.n>=DEMO.len){if(demo.i+1>=DEMO.clips.length){stopDemo();return true}demoClip(demo.i+1)}
- demo.n++;demoBot();step();return true}
+ demo.n++;demoClimbers();demoBot();step();return true}
+// more of the dead than usual climb after whoever is on a roof, so there is something to shoot up there
+function demoClimbers(){if(!DEMO.clips[demo.i].high)return;for(const f of foes)if(!f.dem){f.dem=1;if(Math.random()<.7)f.climber=true}}
 // a short dip to black between pieces, and a note of how to get out
 function demoCard(){const a=Math.max(0,1-demo.n/20,1-(DEMO.len-demo.n)/20);if(a>0){g.globalAlpha=Math.min(1,a);R(0,0,W,300,'#000');g.globalAlpha=1}
  txt('DEMO',46,11,'#f0c030');if((t>>4)&1)txt('PRESS ANY BUTTON',214,11,'#fff')}
