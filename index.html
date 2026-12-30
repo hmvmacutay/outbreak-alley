@@ -4738,7 +4738,7 @@ function stalkTalk(cm){if(!duct()||state!=='play')return;if(under7===null)under7
  const b=two&&!S[0].out,say=(i,l)=>says(x(i),96,l,i?'#d83c48':'#3c6cd8');
  [[0,a,['"WHAT WAS THAT?"']],[1,b?1:a,b?['"ANOTHER ONE!','STAY BACK!"']:['"HIS ARM AGAIN..."']],[2,a,['"BOTH ARMS!"']],[3,b?1:a,b?['"HE\'S FEELING FOR US.','DON\'T LET HIM."']:['"HE\'S FEELING FOR ME."']],[5,a,['"DOES HE EVER STOP?"']]]
   .forEach(([i,who,l])=>{if(felt[i]==null)return;const m=t-felt[i]-FEEL.crack;if(m>10&&m<120)say(who,l)});
- const first=Math.min(...fled.filter(v=>v!=null));if(t-first>5&&t-first<115)say(a,['"IT PULLED BACK!','KEEP SHOOTING THEM!"'])}
+ const first=Math.min(...fled.filter(v=>v!=null));if(t-first>5&&t-first<115)say(a,b?['"IT PULLED BACK!','KEEP SHOOTING THEM!"']:['"IT PULLED BACK. GUESS I','JUST NEED TO SHOOT IT."'])}
 function wardenTalk(cam){const b=boss;if(state!=='play'||!(duct()||lab())||!b||!b.on)return;
  const x=(cur?S[0].p:p).x-cam,two=S.length>1;
  if(!b.dying){if(b.intro&&b.intro<=(lab()?LAST.hold+30:AGAIN.hold+20))says(x,96,lab()?['"HOW MANY TIMES DO '+(two?'WE':'I'),'HAVE TO KILL YOU UNTIL','YOU STAY DEAD?!"']:['"YOU\'RE STILL NOT DEAD?!"'],'#3c6cd8')}
