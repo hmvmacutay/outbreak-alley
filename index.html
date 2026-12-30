@@ -281,7 +281,7 @@ function tent(x,w,h,c,cross){const F=FLOOR;poly([[x-2,F],[x+w*.5,F-h-2],[x+w+2,F
  for(const [a,b] of [[x-12,x+w*.2],[x+w+12,x+w*.8]]){g.strokeStyle='#6c6c64';g.lineWidth=.6;g.beginPath();g.moveTo(a,F);g.lineTo(b,F-h*.45);g.stroke();R(a-1,F-3,2,3,'#585c68')}
  if(cross){R(x+w*.72,F-h*.45,9,9,'#98988c');R(x+w*.72+3,F-h*.45+1,3,7,'#841c24');R(x+w*.72+1,F-h*.45+3,7,3,'#841c24')}else{R(x+w*.14,F-14,7,2,c[1]);disc(x+w*.76,F-9,3,'#3c1014')}}
 function camp(n){const C=[['#40462e','#2c3022'],['#584c36','#3c3424'],['#2c3a4c','#202836']];
- [[250,66,38,1],[870,70,42,0,1],[1000,56,32,2],[1738,62,34,1],[2056,56,30,0],[2240,74,42,1],[2360,66,36,0,1],[2980,70,40,0,1],[3100,56,32,1],[3190,76,44,0],[3300,60,34,2],[3420,70,40,1],[3520,66,36,0]].forEach(([x,w,h,c,cr])=>{if(x<n)tent(x,w,h,C[c],cr)})}
+ [[250,66,38,1],[870,70,42,0,1],[1000,56,32,2],[1738,62,34,1],[2056,56,30,0],[2240,74,42,1],[2360,66,36,0,1],[2890,70,40,0,1],[3100,56,32,1],[3190,76,44,0],[3300,60,34,2],[3520,66,36,0]].forEach(([x,w,h,c,cr])=>{if(x<n)tent(x,w,h,C[c],cr)})}
 // ---- what gets said ----
 function bayTalk(cm){if(!bay()||state!=='play')return;const two=S.length>1&&!S[0].out&&!S[1].out,a=S[0].out?1:0,z=two?1:a,
   say=(i,l)=>says((cur===i?p:S[i].p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8'),n=crashN;
@@ -4163,7 +4163,9 @@ function derelict(n){const F=FLOOR,q=(i,k)=>rnd(i*7+3,k);
  // overturned crates and fallen sheeting
  for(let i=0,x=420;x<n;i++,x+=640){g.save();g.translate(x,F-10);g.rotate(-.35);R(-12,-9,24,18,'#0c0a10');R(-11,-8,22,16,'#5c4a2c');R(-11,-1,22,2,'#3c3020');g.restore();
   poly([[x+30,F],[x+52,F-26],[x+86,F-18],[x+74,F]],'#3c424c');R(x+50,F-20,28,2,'#282c34')}
- for(let i=0,x=610;x<n;i++,x+=780)daub(x,i%4===2?F-22:F-34,["NOBODY CAME","NO HOPE LEFT","DON'T TRUST THEM","HELP US"][i%4],i%2?.04:-.035);
+ // the back wall sinks into the dark; only what was written on it in blood still stands out, on bare stretches between the planes
+ g.globalAlpha=.46;R(0,0,n,F,'#04050a');g.globalAlpha=1;
+ [[405,"NOBODY CAME"],[1310,"NO HOPE LEFT"],[2958,"HELP US"],[3400,"DON'T TRUST THEM"]].forEach(([x,s],i)=>{if(x<n)daub(x,F-34,s,i%2?.04:-.035)});
  R(0,F,n,40,'#34383f');R(0,F,n,3,'#6c7484');for(let x=0;x<n;x+=46)if((x/46)%3)R(x,F+18,24,3,'#8c7420');
  for(let x=20,i=0;x<n;x+=64,i++){crack(x+q(i,30),F+6+q(i*2,18),10+q(i,12),'#181a20');if(i%3===0)R(x+q(i,20),F+9,16+q(i,18),3,'#1c2430')}}
 function deepBack(cm){
