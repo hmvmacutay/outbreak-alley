@@ -927,8 +927,8 @@ function finaleStep(b){const d=b.dying,mid=b.x+24;
  if(d===FIN.drop){beep(60,1,20,'sawtooth');for(let i=0;i<4;i++)boom(mid-36+i*24,FLOOR-4)}
  if(d===FIN.drop+38){beep(90,.9,25,'sawtooth');splat(mid,FLOOR+6,44,['#ffe060','#ff8020','#e04010','#ffb030'])}
  if(d>=FIN.alarm&&d%40===0){beep(880,.3,440,'square');boom(cam+20+Math.random()*(W-40),FLOOR-110+Math.random()*50)}}
-const SUPPLY=30*60;let supplyN=0;
-// once the countermeasure is out, a drone brings more laser every 30s until he is dead
+const SUPPLY=10*60;let supplyN=0;
+// once the countermeasure is out, a drone brings more laser every 10s until he is dead
 const laserDue=()=>lab()&&healAt!==null&&t-healAt>=HEAL.drop&&boss.on&&boss.hp>0&&!boss.dying&&!boss.gone;
 function supply(){if(!laserDue()||cutscene())return;
  if(++supplyN>=SUPPLY){supplyN=0;sendDrones(false)}}
