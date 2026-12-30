@@ -1022,7 +1022,7 @@ function strain(b){b.y=FLOOR-BT();const q=nearest(b.x+24);if(!q)return;const gap
 // the Warden: a slow giant in broken riot plate who swings one chained arm. On the highway he has mutated and can leap
 function waves(b){for(const s of [-1,1])shots.push({x:b.x+24+s*26,y:FLOOR-6,vx:s*2,vy:0,bad:true});beep(60,.6,25,'sawtooth')}
 // he bowls grenades along the road: they roll, bounce off cars, and go off on a fuse or on whoever they reach
-function bowl(b,d,v){shots.push({x:b.x+24+d*22,y:b.y+52,vx:d*v,vy:-1.6,bad:true,k:'q',life:84+(Math.random()*14|0)});beep(420,.14,180,'triangle')}
+function bowl(b,d,v){shots.push({x:b.x+24+d*22,y:b.y+52,vx:d*v,vy:-1.6,bad:true,k:'q',life:90});beep(420,.14,180,'triangle')}
 function kaboom(x){boom(x,FLOOR-6);boom(x,FLOOR-18);beep(70,.45,30,'sawtooth');bangs.push({x,n:10});flash=Math.max(flash,3)}
 function rollShot(s){s.x+=s.vx;s.vy+=.25;s.y+=s.vy;
  if(s.y>=FLOOR-4){s.y=FLOOR-4;s.vy=s.vy>1.2?-s.vy*.45:0}
@@ -1064,8 +1064,13 @@ function warden(b){if(b.flash)b.flash--;
  const up=road()&&b.perch>=0;b.y=(up?plats[b.perch][1]:FLOOR)-96;
  const q=nearest(b.x+24);if(!q)return;const gap=q.x+9-(b.x+24),fast=b.hp<b.max/2,hurtBox=()=>each(()=>{if(touch(b.x+10,b.y+18,28,78))hurt()});
  if(!b.w){b.vx=gap<0?-1:1;if(Math.abs(gap)>58&&!up)b.x+=b.vx*(lab()?(fast?1.25:.9):fast?.85:.55);b.x=Math.max(cam+20,Math.min(END-60,b.x));
-  if(b.cool)b.cool-=lab()&&b.cool>1?2:1;if(!b.cool&&(up||Math.abs(gap)<=66||Math.random()<(road()?.03:.008))){b.volley=(b.volley||0)+1;
-   if(duct()&&b.volley%2===1||lab()&&b.volley%3===1){b.w=401;b.ax=q.x+9}else if(lab()&&b.volley%3===2){b.w=301}else if(road()&&(up||b.volley%2===0)){b.w=201;landing_(b,q)}else if(!station()&&(lab()?b.volley%3===0:b.volley%2===0)){b.w=201;b.sx=b.x;b.tx=Math.max(cam+8,Math.min(END-56,q.x-14))}else b.w=Math.abs(gap)>66||b.volley%3===0?101:1;beep(110,.4,60,'sawtooth')}}
+  if(b.cool)b.cool-=lab()&&b.cool>1?2:1;if(road()){if(!b.cool){const n=(b.volley|0)%3;
+    // from a roof he always jumps first; for the swing he closes in, but not for ever
+    if(up){b.w=181;landing_(b,q);beep(70,.4,300,'sawtooth')}
+    else if(n||Math.abs(gap)<=80||(b.wait=(b.wait|0)+1)>=120){b.wait=0;b.volley=(b.volley|0)+1;
+     if(n===0){b.w=1;beep(110,.4,60,'sawtooth')}else if(n===1){b.w=101;beep(220,.35,220,'square')}else{b.w=181;landing_(b,q);beep(70,.4,300,'sawtooth')}}}}
+   else if(!b.cool&&(Math.abs(gap)<=66||Math.random()<.008)){b.volley=(b.volley||0)+1;
+   if(duct()&&b.volley%2===1||lab()&&b.volley%3===1){b.w=401;b.ax=q.x+9}else if(lab()&&b.volley%3===2){b.w=301}else if(!station()&&(lab()?b.volley%3===0:b.volley%2===0)){b.w=201;b.sx=b.x;b.tx=Math.max(cam+8,Math.min(END-56,q.x-14))}else b.w=Math.abs(gap)>66||b.volley%3===0?101:1;beep(110,.4,60,'sawtooth')}}
  else if(b.w>400){b.w++;
   if(b.w<428||b.w>470&&b.w<488){const q2=nearest(b.x+24);if(q2)b.ax=Math.round(q2.x+9)}
   if(b.w===448||b.w===508){flash=4;beep(60,.5,30,'square');boom(b.ax,FLOOR-4);splat(b.ax,FLOOR-3,8,['#8c8490','#57505c','#c8b0a0','#38303c']);each(()=>{if(touch(b.ax-13,FLOOR-34,26,34))hurt()})}
@@ -1076,12 +1081,13 @@ function warden(b){if(b.flash)b.flash--;
   if(b.w<=260){b.x=b.sx+(b.tx-b.sx)*k;b.y=(road()?b.sy+(b.ty-b.sy)*k:FLOOR-96)-Math.sin(k*Math.PI)*(road()?54:lab()?44:84)}
   if(road()){if(b.w===260){b.perch=b.to;if(b.car>=0)smashCar(b.car);else beep(50,.6,25,'sawtooth')}if(b.w===268){bowl(b,-1,1.7);bowl(b,1,1.7)}}
   else if(b.w===261||lab()&&fast&&b.w===290)waves(b);
-  if(b.w>=296){b.w=0;b.cool=fast?36:60}}
+  if(b.w>=296){b.w=0;b.cool=road()?(fast?50:70):fast?36:60}}
+ else if(b.w>180)b.w++;
  else{b.w++;const d=b.vx;
   if(b.w===40)beep(200,.2,40,'sawtooth');
   if(b.w>=40&&b.w<=52)each(()=>{if(touch(d<0?b.x-40:b.x+40,FLOOR-48,48,28))hurt()});
-  if(road()){if(b.w===130)bowl(b,b.vx,2.4);if(b.w===152)bowl(b,b.vx,1.3);if(fast&&b.w===168)bowl(b,b.vx,1.9)}else if(b.w===140)waves(b);
-  if(b.w===70||b.w>=170){b.w=0;b.cool=fast?30:55}}
+  if(road()){if(b.w===140)bowl(b,b.vx,2.4);if(b.w===155)bowl(b,b.vx,1.3);if(fast&&b.w===168)bowl(b,b.vx,1.9)}else if(b.w===140)waves(b);
+  if(b.w===70||b.w>=170){b.w=0;b.cool=road()?(fast?50:70):fast?30:55}}
  hurtBox()}
 // the last of him never shoots. it slams, sweeps, leaps over you, drops off the ledges, and only spits if you hang back
 const PUDDLE=130,MOVES=[401,601,201,401,701,601],sweepTip=b=>b.x+24+b.vx*(24+Math.max(0,Math.min(1,(b.w-635)/30))*165);
@@ -1387,7 +1393,7 @@ function drawWarden(b,cm){if(station())return drawStrain(b,cm);
   blit('fallen1',300,116,s=>paintFallen(s,1),x+24+jx,FLOOR+4,true,b.reach<10&&!!(t&2));return}
  if(duct()||lab()){if(lab()&&b.dying>=BOOM)return stump(b,cm);return drawThirdFight(b,cm)}
  const d=b.vx<0,w=b.w|0,form=road()?1:duct()?2:lab()?3:0,m=form>0||city(),fl=!!(b.flash||(lab()&&b.dying&&(t>>2)&1)),jx=lab()&&b.dying?(t%3-1)*2:0;
- const pose=city()||!w?(t>>3)&1:w>300?w<322?2:3:w>200?w<=260?4:5:w<40?2:w<60?3:w<100?0:w<140?4:5;
+ const pose=city()||!w?(t>>3)&1:w>300?w<322?2:3:w>200?w<=260?4:5:w>180?5:w<40?2:w<60?3:w<100?0:w<140?4:5;
  const down=(station()||duct()||road())&&b.dying;
  // once he has toppled, he is drawn lying on his back with his head away from you
  if(down&&b.dying>=26){const x=b.x-cm+24,dir=d?1:-1,tw=b.dying>130&&b.dying<190&&(t&4)?1:0;
