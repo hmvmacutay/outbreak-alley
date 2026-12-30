@@ -3908,13 +3908,42 @@ function cargo(x,y,w,h){R(x,y,w,h,'#0c0a10');R(x+1,y+1,w-2,h-2,'#7c6438');R(x+1,
 function catwalk(x,y,w){if(x+w<-4||x>W+4)return;const C=lab()?['#788898','#e0f0f8','#38c8a0']:duct()?['#7c5434','#e0a860','#d0a818']:['#687080','#d8e0e8','#e0b020'];
  for(const k of [3,w-6]){R(x+k,44,3,y-44,'#0c0a10');R(x+k+1,44,1,y-44,C[0])}
  R(x-1,y-1,w+2,11,'#0c0a10');R(x,y,w,8,C[0]);R(x,y,w,2,C[1]);for(let k=3;k<w-4;k+=7)R(x+k,y+3,4,3,'#20242c');for(let k=0;k<w;k+=12)R(x+k,y+7,6,2,C[2])}
+// what was holding the hangar up, once the floor is gone: footings, snapped scaffolding, pipes and bare rebar
+function foundations(){const F=FLOOR,line=(x,y,u,v,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()},
+  tube=(x,y,u,v)=>{line(x,y,u,v,'#0c0a10',4);line(x,y,u,v,'#6c6458',2.2);line(x-.6,y-.6,u-.6,v-.6,'#a49c8c',.7)};
+ R(0,F-2,W,170,'#0e0b10');
+ // packed earth and old stones behind everything
+ for(let i=0;i<90;i++)R((rnd(i,41)*9+i*37)%W,F+6+rnd(i*3,89),2+rnd(i,4),1+rnd(i,2),i%3?'#1c161a':'#2a2224');
+ // the slab's torn edge, hanging on by its rebar
+ for(let i=0,x=0;x<W;i++,x+=16){const h=7+rnd(i*5,8);R(x,F+1,15,h,'#2c2c34');R(x,F+1,15,2,'#4c4c58');R(x+rnd(i,11),F+1+h,4,2+rnd(i,3),'#2c2c34');
+  if(i%2){line(x+8,F+h,x+8+rnd(i,7)-3,F+h+6+rnd(i*3,9),'#7c3c28',1.2)}}
+ // concrete footings running down into the dark
+ for(let x=26;x<W;x+=104){R(x,F+9,14,150,'#0c0a10');R(x+1,F+9,12,150,'#34343e');R(x+1,F+9,3,150,'#4c4c58');for(let y=F+24;y<F+150;y+=22)R(x+1,y,12,1,'#1c1c24');
+  crack(x+7,F+34+rnd(x,20),9,'#0c0a10');R(x+3,F+14,1,9+rnd(x,9),'#5c3424')}
+ // a service pipe, split where the floor took it
+ R(0,F+40,W*.44,5,'#0c0a10');R(0,F+41,W*.44,3,'#3c5450');R(0,F+41,W*.44,1,'#688880');line(W*.44,F+42,W*.44+14,F+52,'#3c5450',4);
+ for(let x=20;x<W*.44;x+=58)R(x,F+39,4,7,'#1c2c28');
+ // scaffolding: standards and ledgers, braces half torn away, some lengths snapped
+ for(let i=0,x=8;x<W;i++,x+=44){const cut=i%4===2?30:0;tube(x,F+8+cut,x+(cut?3:0),F+150);
+  if(i%5!==3)tube(x,F+27,x+44,F+27+(i%4===1?9:0));if(i%3)tube(x,F+52+(i%2)*3,x+(i%4===0?26:44),F+52);
+  if(i%2===0)tube(x,F+52,x+44,F+27);else if(i%3===0)tube(x,F+27,x+24,F+43);
+  R(x-2,F+25,5,5,'#8c6c20');if(i%3)R(x-2,F+50,5,5,'#8c6c20')}
+ // boards left on the lifts, one end dropped
+ for(const [x,y,w,drop] of [[54,27,40,0],[150,52,38,7],[238,27,34,12],[286,52,34,0]]){poly([[x,F+y-3],[x+w,F+y-3+drop],[x+w,F+y+drop],[x,F+y]],'#5c4428');line(x,F+y-3,x+w,F+y-3+drop,'#8c6c44',1)}
+ // a cable swinging loose, spitting, and grit still pouring off the edge
+ const sway=Math.sin(t/14)*5;line(118,F+6,112+sway,F+34,'#08060a',1.6);line(112+sway,F+34,121+sway*1.6,F+45,'#08060a',1.6);if((t&7)<2){R(120+sway*1.6,F+45,3,3,'#fff0a0');R(123+sway*1.6,F+48,1,2,'#ffc040')}
+ for(const x of [70,196,262])for(let k=0;k<7;k++){const y=(t*2+k*13+x)%90;R(x+rnd(k,4),F+8+y,1,2+(k&1),'#8c8478')}
+ // it gets darker the further down you look
+ for(let k=0;k<5;k++){g.globalAlpha=.22;R(0,F+34+k*13,W,170,'#000')}g.globalAlpha=1}
+// how far the camera tips down to take it in, as the hangar floor goes
+const plunge=()=>bay()&&!!boss&&boss.res>=HELP.fall&&(state==='exit'||state==='clear')?state==='clear'?56:Math.min(56,Math.round(ph*1.6)):0;
 // the hangar floor: split by his claws, then gone
 function hatch(cm){const b=boss;if(!b||!b.res)return;const gone=state==='exit'||state==='clear';
  if(!gone){HELP.slam.forEach((at,i)=>{if(b.res<at)return;const sx=Math.round(b.x-cm+24+(i&1?1:-1)*(52+i*12)),k=Math.min(1,(b.res-at)/20);R(sx-18,FLOOR-1,36,5,'#08060a');
    for(const d of [-1,1]){let x=sx;for(let j=0;j<10*k;j++){const nx=x+d*(8+(i+j)%5);R(Math.min(x,nx),FLOOR+2+((i*5+j*7)%16),Math.abs(nx-x)+1,2,'#08060a');x=nx}crack(sx+d*9,FLOOR+1,8+30*k,'#08060a')}});return}
- R(0,FLOOR-2,W,60,'#000');for(let i=0;i<=W/10;i++){const h=2+rnd(i,7);R(i*10,FLOOR-2,6,h,'#34383f');R(i*10,FLOOR-2,6,2,'#6c7484')}
+ foundations();for(let i=0;i<=W/10;i++){const h=2+rnd(i,7);R(i*10,FLOOR-2,6,h,'#34383f');R(i*10,FLOOR-2,6,2,'#6c7484')}
  // the slabs go down with them
- const u=state==='clear'?140:ph;for(let i=0;i<9;i++){const x=10+i*37+rnd(i,9),y=FLOOR-4+Math.max(0,u-rnd(i,14))**2*.035,a=(i&1?1:-1)*u*.02*(1+i%3*.4);if(y>FLOOR+80)continue;
+ const u=state==='clear'?140:ph;for(let i=0;i<9;i++){const x=10+i*37+rnd(i,9),y=FLOOR-4+Math.max(0,u-rnd(i,14))**2*.035,a=(i&1?1:-1)*u*.02*(1+i%3*.4);if(y>FLOOR+150)continue;
   g.save();g.translate(x,y);g.rotate(a);R(-17,-5,34,12,'#0c0a10');R(-16,-4,32,10,'#34383f');R(-16,-4,32,2,'#6c7484');R(-6,0,12,2,'#8c7420');g.restore()}}
 // hangar 6 as they find it: roof open to the night, lights hanging, wrecked planes, and what the people waiting left behind
 function derelict(n){const F=FLOOR,q=(i,k)=>rnd(i*7+3,k);
@@ -4578,6 +4607,7 @@ function draw(){
   g.imageSmoothingEnabled=false;
  const near=closeUp(cm);if(near){g.translate(0,FLOOR+(near.z-1)*24);g.scale(near.z,near.z);g.translate(-near.left,-FLOOR)}
  const scene=theme()+(ride()?10:0);if(scene!==painted){for(const k in LAY){LAY[k].width=0;delete LAY[k]}painted=scene}
+ const dip=plunge();g.translate(0,-dip);
  if(under())deepBack(cm);else if(ride())rideBack(cm);else if(station())stationBack(cm);else if(city()||road())cityBack(cm);else if(grave())yardBack(cm);else hoodBack(cm);
  if(ride()&&boss&&boss.dying&&state!=='title')hangar(170-(travel(WR.hit)-travel(boss.dying))/1.15);
  const up2=lift();g.translate(0,up2);
@@ -4721,6 +4751,7 @@ function draw(){
   for(const k of gore)R(k.x-cm,k.y-(k.y<FLOOR?0:1),k.y<FLOOR?k.s:k.s+2,k.y<FLOOR?k.s:2,k.c);
   for(const b of blasts){const r=4+b.n*1.6;g.globalAlpha=1-b.n/18;for(const [rr,col] of (b.goo?[[r*2.2,'#2c8c20'],[r*1.5,'#60d830'],[r*.6,'#e0ffa0']]:[[r,'#e06018'],[r*.65,'#ffe060'],[r*.3,'#fff']]))for(let y=-rr|0;y<=rr;y+=2){const w=Math.sqrt(Math.max(0,rr*rr-y*y));R(b.x-cm-w,b.y+y,w*2,2,col)}g.globalAlpha=1}
   ductWorld(cm);armsReach(cm);
+  g.translate(0,dip);
   if(state!=='title')darkness(cm,up2);
   alarmLight(cm);
   // how close he is to going down, lit or dark
