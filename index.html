@@ -184,6 +184,9 @@ TOWN[1].push(...[2440,2850,2912,3300,3660].map(x=>[x,30,1]));
 for(const h of TOWN[1])h[1]=Math.min(h[1],40);TOWN[2].length=0;
 LAMPS.splice(4,0,2500,2990,3430);
 for(const x of [470,1200,1940,2990])LAMPS.splice(LAMPS.indexOf(x),1); // four gas mains down there is plenty
+// and one more for the Warden to run into. it holds until he is caught under it
+const BAIT=2980;LAMPS.splice(LAMPS.indexOf(2500)+1,0,BAIT);
+const sealed=(wx,i)=>wx===BAIT&&ci<=3&&!(boss&&boss.on&&boss.mv===4&&boss.pin===i);
 // boxes of rubbish to shoot open. a few have something useful buried in them
 const TRASH=[[260,'0'],[430,'0'],[640,'S'],[800,'0'],[990,'0'],[1180,'0'],[1420,'0'],[1600,'M'],[1830,'0'],[2030,'0'],[2220,'0'],[2500,'0'],[2560,''],[2760,'0'],[2990,'0'],[3200,''],[3400,'0'],[3460,'0'],[3600,'S'],[3720,'0']];
 // the cleaner who was burning them, and the module still on him
@@ -416,7 +419,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){rigs=[];rigAt=700;rigN=0;droneAt=null;felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;opOut=[null,null,null];opIn=[0,0,0];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -774,9 +777,11 @@ function hitBoss(dmg,weak,fire,laser){if(city()&&boss.reach)return;if(weak){dmg*
   if(healAt===null){dmg*=2;if(boss.hp-dmg<=boss.max/2){boss.hp=boss.max/2;boss.max=HEAL.max;healAt=t;flash=6;beep(60,1.2,30,'sawtooth');return}}
   // healing, nothing lands. after it, only the countermeasure does, and it hits hard
   else{if(t-healAt<HEAL.drop||!laser){boss.flash=2;return}dmg*=3}}
+ if(city()&&boss.mv===5){boss.flash=3;clang();return}
+ if(city()&&boss.mv===2&&!fire){boss.hp-=dmg;boss.flash=4;clang();if(boss.hp<=0)floorHim();return}
  if(city()){boss.stag=Math.max(boss.stag||0,weak?Math.min(45,(boss.stag||0)+20):Math.min(14,(boss.stag||0)+7));boss.x-=(weak?6:2)*(boss.vx<0?-1:1);boss.hp-=dmg;
   // fire dazzles him: he stops and reels, though not again straight away
-  if(fire&&!boss.face){boss.face=240;boss.stag=90;beep(300,.6,80,'sawtooth')}if(boss.hp<=0)floorHim()}else if(!boss.rise)boss.hp-=dmg;boss.flash=4;clang()}
+  if(fire&&!boss.face){boss.mv=0;boss.cd=150;boss.face=240;boss.stag=90;beep(300,.6,80,'sawtooth')}if(boss.hp<=0)floorHim()}else if(!boss.rise)boss.hp-=dmg;boss.flash=4;clang()}
 const GUNS={P:{name:'PISTOL',cool:18},N:{name:'CARBINE',cool:5},S:{name:'SPREAD',cool:7,col:'#e8a020'},M:{name:'RAPID',col:'#2860d8'},L:{name:'LASER',cool:20,col:'#d83c48'},F:{name:'FLAME',cool:4,col:'#e06018'},H:{name:'HOMING',cool:7,col:'#8838c0'}};
 function nuke(){flash=14;beep(900,1,30,'sawtooth');
  const on=e=>e.x>cam-24&&e.x<cam+W;
@@ -1175,6 +1180,7 @@ const gap=q.x+9-(b.x+24),fast=b.hp<b.max/2,floor=FLOOR-96,
 // in the sewers he can't be killed: he breaks through the wall behind, shots only stagger him
 const CHASE=[700,1750,2700,3350];
 function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;if(Math.abs(b.vx)!==1)b.vx=1;
+ if(b.mv&&!b.reach){chargeMoves(b);return}
  // beaten: he stays where he dropped until you have left him behind
  if(b.reach){b.reach++;if(b.x<cam-130){b.on=false;b.reach=0}return}
  b.w++;if(b.face>0)b.face--;
@@ -1185,15 +1191,54 @@ function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;if(Math.abs(b.vx)!==1)b.vx=1
  if(q&&q.inv>60&&Math.abs(gap)<90&&!b.stag){const to=q.x+90-15;b.x+=Math.max(-2,Math.min(2,to-b.x));b.vx=q.x<b.x+15?-1:1}
  else if(b.stag)b.stag--;else{if(gap*b.vx<-24){b.vx=-b.vx;b.stag=18;beep(80,.4,45,'sawtooth')}
   else if(Math.abs(gap)>6)b.x+=b.vx*(b.x<cam-30?2.4:Math.min(1.55,1.05+b.w/900))}
+ // from the second time on he charges: a roar first, then straight at you
+ if(b.cd)b.cd--;else if(ci>=2&&!b.stag&&q&&!q.inv&&Math.abs(gap)>50&&Math.abs(gap)<190&&b.x>cam-8&&b.x<cam+W-44){b.mv=1;b.mt=0;b.vx=gap<0?-1:1;beep(130,.7,50,'sawtooth');beep(70,.6,30,'square')}
  if(b.w%90===1){beep(55,.5,30,'sawtooth')}
  each(()=>{if(touch(b.x+10,FLOOR-78,28,78))hurt()})}
+const WIND=42,DAZE=80,PINNED=150,NADE={grab:30,throw:56,fuse:60};
+let fin=0,toss=null;
+const rest_=b=>{b.mv=0;b.mt=0;b.cd=150};
+function chargeMoves(b){const n=b.mt=(b.mt|0)+1,contact=(top,h,x=10,w=28)=>each(()=>{if(touch(b.x+x,top,w,h))hurt()});
+ if(b.mv===1){contact(FLOOR-78,78);if(n%10===0)splat(b.x+24-b.vx*14,FLOOR-3,4,['#8c8490','#57505c','#c8b0a0']);if(n>=WIND){b.mv=2;b.mt=0;beep(220,.5,70,'sawtooth')}}
+ else if(b.mv===2){b.x+=b.vx*2.7;
+  // bent low behind his shoulder, so there is room to jump him
+  contact(FLOOR-26,26,14,20);if(n%5===0){splat(b.x+24-b.vx*20,FLOOR-3,3,['#8c8490','#57505c']);beep(45,.1,30,'square')}
+  // the third time, a gas main in his way stops him dead
+  if(ci===3&&pipesLive()){const i=LAMPS.findIndex((wx,i)=>wx<CAVE&&lamps[i]<=0&&inView(wx)&&(b.x+24-wx)*b.vx>=0&&(b.x+24-wx)*b.vx<4);
+   if(i>=0){b.x=LAMPS[i]-24;b.mv=4;b.mt=0;b.pin=i;flash=4;beep(90,.6,30,'sawtooth');splat(LAMPS[i],FLOOR-60,14,['#c88840','#8c5424','#585c68']);return}}
+  const wall=b.vx>0?cam+W-50:cam+2;
+  if((b.x-wall)*b.vx>=0||n>100){b.x=b.vx>0?Math.min(b.x,wall):Math.max(b.x,wall);b.mv=3;b.mt=0;flash=5;beep(50,.8,25,'sawtooth');beep(90,.5,40,'square');boom(b.x+24+b.vx*24,FLOOR-30);boom(b.x+24+b.vx*24,FLOOR-64)}}
+ else if(b.mv===3){if(n>=DAZE)rest_(b)}
+ else if(b.mv===4){if(n>=PINNED||lamps[b.pin]>=FUSE)rest_(b)}
+ else if(b.mv===5){if(n===1)beep(120,.6,60,'sawtooth');
+  if(n===NADE.throw){const q=nearest(b.x+24),x=b.x+24,tx=Math.max(cam+24,Math.min(cam+W-24,q?q.x+9:x+b.vx*110));toss={x,y:FLOOR-80,vx:(tx-x)/57,vy:-3,n:0};beep(420,.2,180,'triangle')}
+  if(n>NADE.throw+40)b.mt=NADE.throw+40}}
+// his last word down here: a grenade, and the roof comes in
+function lastThrow(){const b=boss;
+ if(!fin){fin=1;toss=null;shots=shots.filter(s=>!s.bad);
+  // wherever he was, he is up again and behind you
+  const x=b.on&&!b.reach&&b.x>cam-8&&b.x<cam+W-44?b.x:cam+6;
+  Object.assign(b,{on:true,x,y:FLOOR-96,reach:0,stag:0,face:0,flash:6,mv:5,mt:0,max:CHASE_HP[3],hp:CHASE_HP[3]});const q=nearest(x+24);b.vx=q&&q.x+9<x+24?-1:1;flash=4;return}
+ const g_=toss;if(!g_)return;
+ if(g_.y<FLOOR-4){g_.x+=g_.vx;g_.vy+=.15;g_.y=Math.min(FLOOR-4,g_.y+g_.vy);return}
+ if(++g_.n%(g_.n<36?12:6)===0)beep(1100+g_.n*10,.05,600,'square');
+ if(g_.n<NADE.fuse)return;
+ flash=14;shaken+=1;beep(60,1.2,24,'sawtooth');beep(40,1.4,30,'square');for(let i=0;i<6;i++)boom(g_.x+(i%3-1)*18,FLOOR-10-(i>>1)*24);
+ each(()=>{if(touch(g_.x-34,FLOOR-60,68,60))hurt()});toss=null;caveIn()}
+function drawToss(cm){if(!toss)return;const x=toss.x-cm,y=toss.y,lit=toss.n&&(toss.n<36?(toss.n>>3)&1:(toss.n>>2)&1);
+ disc(x,y,5,'#10140c');disc(x,y,4,lit?'#ff3020':'#5c7c3c');disc(x-1,y-1,1.5,lit?'#ffe060':'#94b864');R(x-2,y-7,4,3,'#a8acb8');R(x+1,y-6,3,1,'#f0c030')}
+// dazed: what goes round his head
+function daze(x,y){for(let i=0;i<3;i++){const a=t/9+i*2.1;disc(x+Math.cos(a)*16,y+Math.sin(a)*5,2,'#ffe060');disc(x+Math.cos(a)*16,y+Math.sin(a)*5,1,'#fff')}}
+function chaseTalk(cm){if(!city()||state!=='play'||climbed||climb||!boss.on)return;const me=S[0].out?1:0,col=me?'#d83c48':'#3c6cd8',say=l=>says(((me===cur?p:S[me].p)||p).x-cm+9,96,l,col);
+ if(boss.mv===4&&boss.mt<110&&lamps[boss.pin]<=0)say(['"THE PIPE!','SHOOT IT!"']);
+ else if(boss.mv===5&&toss)say(['"GRENADE!"'])}
 // how much each chase takes to stop him. a shot to the body counts 1, one to the heart 3
 const CHASE_HP=[24,32,40,48];
-function floorHim(){const b=boss;b.hp=1;b.reach=1;b.stag=0;b.face=0;flash=4;splat(b.x+24,FLOOR-40,34);beep(50,.9,25,'sawtooth');beep(90,.5,40,'square');
+function floorHim(){const b=boss;b.mv=0;b.hp=1;b.reach=1;b.stag=0;b.face=0;flash=4;splat(b.x+24,FLOOR-40,34);beep(50,.9,25,'sawtooth');beep(90,.5,40,'square');
  award(cur,2000);items.push({x:b.x+40,y:FLOOR-60,vy:-3,k:pickGun()})}
 // a gas main going off beside him takes most of the fight out of him
 function blastHim(x){const b=boss;if(!city()||!b.on||b.reach||Math.abs(b.x+24-x)>70)return;b.hp-=Math.ceil(b.max*.6);b.stag=75;b.flash=8;splat(b.x+24,FLOOR-45,30);if(b.hp<=0)floorHim()}
-function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,w:0,x:cam-24,vx:1,stag:45,hp:CHASE_HP[ci-1],max:CHASE_HP[ci-1],reach:0,face:0});
+function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,mv:0,cd:90,w:0,x:cam-24,vx:1,stag:45,hp:CHASE_HP[ci-1],max:CHASE_HP[ci-1],reach:0,face:0});
  flash=6;beep(70,1,200,'sawtooth');beep(45,.8,30,'square');for(let i=0;i<5;i++)boom(cam+8+i*7,FLOOR-20-i*19)}}
 // how each boss makes an entrance. intro counts down, and nothing can hurt either side until it is over
 function arrive(){const b=boss;b.on=true;if(bay()){Object.assign(b,{x:-999,w:150,hp:HOLD,max:HOLD,res:0});flash=8;beep(880,.5,440,'square');beep(660,1.4,330,'sawtooth')}if(duct()||lab()){b.intro=lab()?LAST.len:AGAIN.len;b.y=-300;foes=[];shots=[]}if(hood()){b.intro=SMASH.len;b.x=END-106;b.y=FLOOR-96;b.sx=b.x;foes=[];shots=[];birds=[]}else if(grave()){b.intro=FOUND.len;b.x=END-150;b.y=FLOOR+4;foes=[];shots=[];birds=[]}else if(station()){b.intro=CUT;b.x=OFFICER()-24;b.y=FLOOR-BT();b.face=1;b.mad=0;b.vx=-1;b.w=0;foes=[];shots=[];birds=[]}}
@@ -1451,8 +1496,13 @@ function drawWarden(b,cm){if(station())return drawStrain(b,cm);
  if(form===3){const fx0=b.x-cm+24,fy=b.y+96;g.translate(fx0,fy);g.scale(1.16,1.16);g.translate(-fx0,-fy)}
  if(form<2){const fx0=b.x-cm+24,fy=b.y+96;g.translate(fx0,fy);g.scale(.9,.9);g.translate(-fx0,-fy)}
  if(form<2){const q=road()&&nearest(b.x+24),stands=q&&(b.y<FLOOR-100||Math.abs(q.x+9-b.x-24)<=60),walking=!down&&(city()||!w&&!stands),
-  air=road()&&w>200&&w<296?w<230?6:w<260?7:w<280?5:0:pose,P=down?0:air,o=down?{ph:0,beat:0,sway:0}:jailerArt(P,walking);
-  const B=road()&&!riding&&!down?beltArt(b,w):BELT;
+  mv=city()&&!down?b.mv|0:0,
+  air=road()&&w>200&&w<296?w<230?6:w<260?7:w<280?5:0:pose,P=down?0:mv?[0,2,3,4,4,4][mv]:air,o=down?{ph:0,beat:0,sway:0}:jailerArt(P,walking&&!mv);
+  const cx=b.x-cm+24;
+  // he bunches up, then drops behind his shoulder and runs
+  if(mv===1)g.translate((t&2)-1,0);
+  if(mv===2){g.translate(cx,FLOOR);g.rotate(b.vx*.32);g.scale(1,.72);g.translate(-cx,-FLOOR)}
+  const B=road()&&!riding&&!down?beltArt(b,w):mv===5?throwArt(b.mt):BELT;
   blit('j'+P+o.ph+o.beat+B.key,280,240,s=>paintJailer(s,P,{...o,...B}),b.x-cm+24+jx,b.y+97,d,fl)}
  else blit('w'+form+(down?0:pose),280,240,s=>paintForm(s,form,down?0:pose,m),b.x-cm+24+jx,b.y+97,d,fl);
  g.restore()}
@@ -1881,7 +1931,7 @@ function step(){
  let lead=-1e9,tail=1e9;each(()=>{lead=Math.max(lead,p.x);tail=Math.min(tail,p.x)});
  penStep();
  if(lead>-1e9&&!ride()&&!opening()&&!penned()&&!(road()&&!riding&&boss&&boss.hp<=0))cam=Math.max(cam,Math.min(armsOut()?cam:duct()?cam+3:1e9,road()&&topside?cam+2:1e9,lead-125,S.length>1?tail-8:END,city()&&!climbed?CAVE:END,END-W,station()&&!sunk?SPLIT-W:1e9,grave()?[DIG,CATA_END,1e9][zone]:1e9));
- if(city()&&!climbed&&!climb&&cam>=CAVE)caveIn();
+ if(city()&&!climbed&&!climb&&cam>=CAVE)lastThrow();
  if(climb)climbStep();
  if(ride())rideStep();
  else if(city())ambush();
@@ -1979,7 +2029,7 @@ function step(){
   for(const c of crates)if(!s.done&&!c.open&&!s.seen.includes(c)&&at(...cbox(c))){strike(c);if(!theirs)crack_(c)}
   for(const r of rigs)if(!s.done&&!r.gone&&at(r.x+50,FLOOR-22,12,22)){s.done=1;if(!theirs)blowRig(r)}
   for(const r of falls)if(!s.done&&r.hp>0&&!s.seen.includes(r)&&at(r.x-r.r,r.y-r.r,r.r*2,r.r*2)){strike(r);if(!theirs)hitFall(r)}
-  if(pipesLive())LAMPS.forEach((wx,i)=>{if(!s.done&&wx<CAVE&&inView(wx)&&lamps[i]<=0&&at(wx-9,40,18,FLOOR-40)){s.done=1;if(!theirs)hitPipe(i)}});
+  if(pipesLive())LAMPS.forEach((wx,i)=>{const r=boss.on&&boss.mv===4&&boss.pin===i?30:9;if(!s.done&&wx<CAVE&&inView(wx)&&!sealed(wx,i)&&lamps[i]<=0&&at(wx-r,40,r*2,FLOOR-40)){s.done=1;if(!theirs)hitPipe(i)}});
   if(!s.done&&grave()&&boss.on&&boss.hp>0&&boss.arms)boss.arms.forEach((a,i)=>{if(!s.done&&a.hp>0&&!s.seen.includes(a)&&armPts(a,Math.min(1,Math.max(0,a.n)/60)).some(([x,y,r])=>y<FLOOR-4&&at(x-r,y-r,r*2,r*2))){strike(a);if(!theirs)hitArm(i,s.dmg)}});
   if(!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!(city()&&boss.reach)&&!s.seen.includes(boss)&&(at(boss.x,boss.y,hood()||grave()?60:48,BT())||grave()&&biting(at))){strike(boss);if(s.k==='L')s.spent=true;if(!theirs)hitBoss(s.dmg,atHeart(s),s.k==='F',s.k==='L')}
   const w=!s.done&&stopsAt(s);if(w){s.done=1;struck({...s,x:w[0],y:w[1]},theirs?1:0)}
@@ -2155,7 +2205,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
   for(let n=0;n<4;n++)add('brute#4c4434'+n,80,100,s=>paintBrute(s,{...FOLK[0],skin:'#a8806c',shirt:'#4c4434'},n),[true],[false,true]);
   add('straindown',180,70,paintStrainDown);add('officer',48,64,paintOfficer,[false])}
  if(ride())for(let n=0;n<2;n++)add('bikeZ'+n,108,76,s=>paintBike(s,n,RUST),[false]);
- if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
+ if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(const [arm,v] of [['grab',3],['hold',2],['up',2]])for(const beat of [0,1])add('j40'+beat+'n'+v+arm,280,240,s=>paintJailer(s,4,{ph:0,beat,sway:-1,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
  if(bay())for(const [n,m] of [[0,0],[1,0],[4,0],[4,1],[4,1.6],[4,2],[5,0]])for(const open of [true,false])add('abom'+n+(open?'o':'')+m+'s0',380,340,s=>paintAbom(s,n,open,m,0),[true,false]);
  if(duct()||lab()||road()||city()){if(lab())for(const n of [0,1,4,5])for(const open of [true,false])for(const v of n===5?[0]:[0,1,-1])add('abom'+n+(open?'o':'')+0+'s'+v,380,340,s=>paintAbom(s,n,open,0,v),[true,false]);const form=road()||city()?1:duct()?2:3;if(road()&&!city()){for(const [n,arm,v] of [[4,'grab',3],[4,'hold',2],[5,'up',2],[5,'grab',2],[5,'hold',1],[5,'up',1],[5,'grab',1],[5,'hold',0]])for(const beat of [0,1])add('j'+n+'0'+beat+'n'+v+arm,280,240,s=>paintJailer(s,n,{ph:0,beat,sway:n===4?-1:2,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
@@ -2654,6 +2704,7 @@ function beltArt(b,w){let nades=3,arm;
   for(const [from,lift,let_] of T)if(w>=from&&w<let_){arm=w<lift?'grab':'hold';if(arm==='hold')nades--}
   if(!arm&&w>=140&&w<148+(fast?20:12))arm=T.some(c=>w>=c[2]&&w<c[2]+6)?'up':undefined}
  return nades===3&&!arm?BELT:{nades,arm,key:'n'+nades+(arm||'')}}
+function throwArt(n){const arm=n<NADE.grab?'grab':n<NADE.throw?'hold':'up';return{nades:n<NADE.grab?3:2,arm,key:'n'+(n<NADE.grab?3:2)+arm}}
 function jailerArt(pose,walking){const ph=walking?(t/9|0)&3:0;return{ph,beat:t%36<6?1:0,sway:walking?[-2,-1,2,1][ph]:[0,0,-2,3,-1,2,-3,3][pose]}}
 function paintForm(S,form,pose,mut){if(form<2)return paintJailer(S,pose);paintWarden(S,pose,mut);if(form>1)paintGrown(S,form,pose)}
 // a hand stretched into a claw: broad knuckled palm, three jointed fingers and a thumb, hooked talons, veins standing up
@@ -4474,7 +4525,7 @@ function draw(){
   if(tomb&&climb)drawTomb(cm);
   if(wormDying())drawCorpse(boss,cm);
   else if(boss.on&&!boss.gone){const b=boss,bar=()=>{R(W/2-64,vy+10,128,6,'#000');R(W/2-63,vy+11,Math.max(0,b.hp)*126/b.max,4,'#d83c48')};
-   if(city())drawWarden(b,cm);
+   if(city()){drawWarden(b,cm);if(!b.reach&&(b.mv===3||b.mv===4))daze(b.x-cm+24,FLOOR-118)}
    else if(bay()){if(b.res)drawHelp(b,cm)}
    else if(station()||road()||duct()||lab()){if(!(station()&&b.intro>BURST))drawWarden(b,cm);if(!b.rise&&!b.dying&&!b.intro)bar()}
    else if(grave()){drawTentacles(b,cm);if(b.talk){drawWorm(b,cm);eruption(b,cm)}if(!b.intro)bar()}
@@ -4588,7 +4639,7 @@ function draw(){
  if(state==='play'&&grave()&&tremors===1&&tremor&&tremor<85&&!boss.on)says((cur?S[0].p:p).x-cam,96,['"WHAT THE HELL IS THAT?"'],'#3c6cd8');
  digTalk(cam);
  hoodTalk(cam);
- yardTalk(cam);sewerTalk(cm);quakeTalk(cm);surgeTalk(cm);findTalk(cm);armedTalk(cam);darkTalk(cam);upgradeTalk(cam);retroTalk(cam);nadeTalk(cam);
+ yardTalk(cam);sewerTalk(cm);quakeTalk(cm);chaseTalk(cm);drawToss(cm);surgeTalk(cm);findTalk(cm);armedTalk(cam);darkTalk(cam);upgradeTalk(cam);retroTalk(cam);nadeTalk(cam);
  wardenTalk(cam);pleadTalk(cam);highTalk(cam);farewellTalk(cm);rideTalk(cm);lullTalk(cm);crashTalk(cm);
  if(state==='play'&&station()&&cutscene()&&!briefing()){const n=boss.intro,x=OFFICER()-cam;if(n>TURN+10)says(x,78,['"THE OTHER SURVIVORS ARE AT','HANGAR 6. GET THERE. GO!"'],'#3c6cd8');
   else if(n>BURST+60&&n<TURN-20)says(x,70,['"NNGH... GET BACK!"'],'#d83c48')}
@@ -4792,7 +4843,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0]:0,l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n,b.goo|0]),dk:[power,opOut,felt,stung,fled,grabs,lockHits,gateAt,gateSeen,gateDown,gateClank,healAt],fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0,b.mv|0,b.mt|0,b.pin|0]:0,gd:[fin,toss],l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n,b.goo|0]),dk:[power,opOut,felt,stung,fled,grabs,lockHits,gateAt,gateSeen,gateDown,gateClank,healAt],fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
@@ -4809,7 +4860,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  haz=o.hz||[];hazCam=o.c;
  items=o.it.map(a=>({x:a[0],y:a[1],k:a[2],x2:!!a[3],age:a[4]|0}));
  shots=o.sh.filter(a=>!(a[8]===1&&!a[6]&&a[4]!=='H')).map(a=>({x:a[0],y:a[1],vx:a[2],vy:a[3],k:a[4],big:!!a[5],bad:!!a[6],life:a[7]}));
- boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16],vx:o.b[17],res:o.b[18],ax:o.b[19]}:boss;
+ boss=o.b?{x:o.b[0],y:o.b[1],hp:o.b[2],max:o.b[3],on:!!o.b[4],gone:!!o.b[5],dying:o.b[6],flash:o.b[7],w:o.b[8],rise:o.b[9],intro:o.b[10],marks:o.b[11]||undefined,arms:o.b[12]?o.b[12].map(([x,hp,n,dir,flash,off])=>({x,hp,n,dir,flash,off})):undefined,old:!!o.b[13],face:o.b[14],reach:o.b[15],talk:o.b[16],vx:o.b[17],res:o.b[18],ax:o.b[19],mv:o.b[20],mt:o.b[21],pin:o.b[22]}:boss;[fin,toss]=o.gd||[0,null];
  lamps=o.l||lamps;layout();op=o.op|0;
  [chips,chipBy]=o.ck||[0,0];first2=o.ck?.[2]??null;tomb=o.tb?{x:o.tb[0],n:o.tb[1],dir:o.tb[2],down:o.tb[3]}:null;falls=(o.fl2||[]).map(([id,x,y,r,hp,flash])=>({id,x,y,r,hp,flash,vy:0}));[sag,sunk,jam=0,shaken=0]=o.dn||[0,0,0,0];wrecked=o.wk|0;smashed=o.sm|0;sw=o.ld|0;power=o.dk?o.dk[0]:null;opOut=o.dk?o.dk[1]:[null,null,null];felt=o.dk&&o.dk[2]||[];stung=o.dk&&o.dk[3]||[];fled=o.dk&&o.dk[4]||[];grabs=o.dk&&o.dk[5]||[];if(o.dk){lockHits=o.dk[6]||0;gateAt=o.dk[7]??null;gateSeen=o.dk[8]??null;gateDown=o.dk[9]??null;gateClank=o.dk[10]||0;healAt=o.dk[11]??null}sniffAt=o.sn??null;modAt=o.md??null;blk=o.bk??null;cutAt=o.ct??null;cover=(o.cv||[]).map(([x,y,w,h,hp,max,k,wait])=>({x,y,w,h,hp,max,k,wait,vy:0}));fires=(o.fr||[]).map(([x,n,goo])=>({x,n,goo}));
  {const [n,m]=o.cr||[0,0];scan=n;if(road()&&!riding){if(!crates[0]?.road)crates=roadCrates();crates.forEach((c,i)=>c.open=!!(m>>i&1))}else if(!station()&&!city())crates=[];else{if(!crates.length)stock(),scan=n;crates.forEach((c,i)=>c.open=!!(m>>i&1))}}
@@ -4843,7 +4894,7 @@ function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.li
   for(const v of birds)land(2,v.id,v.x,v.y,21,12);
   for(const q of drones)land(3,q.id,q.x,q.y,29,18);
   crates.forEach((c,i)=>{if(!c.open)land(6,i,...cbox(c))});
-  if(pipesLive())LAMPS.forEach((wx,i)=>{if(wx<CAVE&&inView(wx)&&lamps[i]<=0)land(9,i,wx-9,40,18,FLOOR-40)});
+  if(pipesLive())LAMPS.forEach((wx,i)=>{if(wx<CAVE&&inView(wx)&&!sealed(wx,i)&&lamps[i]<=0)land(9,i,wx-9,40,18,FLOOR-40)});
   for(const r of rigs)if(!r.gone)land(11,r.id,r.x+50,FLOOR-22,12,22);
   for(const r of falls)land(10,r.id,r.x-r.r,r.y-r.r,r.r*2,r.r*2);
   if(grave()&&boss&&boss.on&&boss.hp>0&&boss.arms)boss.arms.forEach((a,i)=>{if(a.hp>0)for(const [x,y,r] of armPts(a,Math.min(1,Math.max(0,a.n)/60)))if(y<FLOOR-4&&land(5,i,x-r,y-r,r*2,r*2))break});
