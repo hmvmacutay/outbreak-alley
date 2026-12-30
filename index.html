@@ -992,7 +992,8 @@ function finaleMove(){const n=boss.dying,low=finLow(),tx=END-W+[228,258][cur],fr
 }
 // he goes to pieces, takes two pistols' worth of goodbye, and drops through the floor
 function finaleStep(b){const d=b.dying,mid=b.x+24,[hx,hy]=finHeart(b);b.vx=1;
- if(d===1){items=[];drones=[];fires=[];flash=10;for(let i=0;i<7;i++)splat(b.x+4+Math.random()*40,b.y+Math.random()*80,34)}
+ if(d===1){each(()=>{if(p.dead){p.dead=0;p.pit=false;p.on=false;p.y=Math.min(p.y,FLOOR-33);if(lives<1)lives=1}},true);
+  items=[];drones=[];fires=[];flash=10;for(let i=0;i<7;i++)splat(b.x+4+Math.random()*40,b.y+Math.random()*80,34)}
  // he drags himself across to where he will stop, then goes down
  if(b.y<FLOOR-96)b.y=Math.min(FLOOR-96,b.y+4);
  if(d<KNEEL.at){const gap=END-W+FINX-b.x,step=Math.max(.5+.9*Math.abs(Math.sin(d/9)),Math.abs(gap)/(KNEEL.at-d));b.x+=Math.max(-step,Math.min(step,gap));
@@ -1612,7 +1613,7 @@ function swarm(b){if(b.res){rescue(b);return}
 // frames of each entrance, and how many of them he stands there while you talk
 const AGAIN={len:270,hold:120},LAST={len:330,hold:180},BOOM=475;
 // the last of him, counted in boss.dying: bleeding out, pistols, the blast, the drop, the alarm, the run
-const FINX=116,FIN={walk:40,jump:160,say:230,say2:300,fire:380,drop:525,alarm:615,run:755,go:845},finale=()=>lab()&&!!boss&&boss.on&&boss.hp<=0&&state==='play';
+const FINX=116,FIN={walk:40,jump:160,say:235,fire:380,drop:525,alarm:615,run:755,go:845},finale=()=>lab()&&!!boss&&boss.on&&boss.hp<=0&&state==='play';
 // the hole he leaves in the lab's ceiling. it cracks, gives way, and stays broken with the rubble under it
 
 function dropIn(b){const hold=lab()?LAST.hold:AGAIN.hold,n=--b.intro-hold,x=b.x+24;
@@ -3628,8 +3629,7 @@ function finaleShow(cm){const b=boss;if(!lab()||!b||!b.on||b.hp>0||state!=='play
  g.save();g.translate(0,lift()-vy-g.getTransform().f/2);
  if(d<BOOM)for(let j=0;j<5;j++){const sx=x+[-16,12,-4,20,-22][j],sy=FLOOR-[78,66,46,88,58][j]*.8+kneel(d)*(finLow()?25:16),dir=j&1?1:-1;for(let i=0;i<9;i++){const k=(t*1.5+i*4+j*7)%36;R(sx+dir*k*(.8+j%3*.3),sy-k*1.6+k*k*.07,3,3,i&1?'#d81828':'#8c0c18')}}
  g.restore();
- if(d>=FIN.say&&d<FIN.say+55)say(me,['"SORRY, MY DANCE','CARD\'S FULL."']);
- if(d>=FIN.say2&&d<FIN.say2+45)two?say(1,['"...AND STAY DOWN."']):say(me,['"...AND STAY DOWN."']);
+ if(d>=FIN.say&&d<FIN.fire-10)say(me,['"SORRY BUDDY, BUT MY','DANCE CARD\'S','ALREADY FULL."']);
  if(d>=FIN.run)say(two?1:me,two?['"THE BOAT\'S OUTSIDE.','MOVE!"']:['"GOT TO GET OUT OF','HERE QUICK!"'])}
 // the whole level coming down, and the voice saying why
 function selfDestruct(){const b=boss;if(!lab()||!b||!b.on||b.hp>0||b.dying<FIN.alarm||state!=='play'&&state!=='exit')return;const d=b.dying;
@@ -5468,7 +5468,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
  while(S.length<o.p.length)S.push({keys:{l:0,r:0,u:0,d:0,a:0,b:0},prevA:0,p:{...newP(0),gen:-1},lives:3});S.length=o.p.length;
  if(S[0].keys===keys)S[0].keys={l:0,r:0,u:0,d:0,a:0,b:0};
  if(S[1])S[1].keys=keys;
- o.p.forEach((a,i)=>{use(i);if(!p)p=newP(0);const mine=i===1,keep=mine&&o.st==='play'&&p.gen===a[12]&&!a[6]&&!(o.ch>0)&&!caving()&&!cutscene();
+ o.p.forEach((a,i)=>{use(i);if(!p)p=newP(0);const mine=i===1,keep=mine&&o.st==='play'&&p.gen===a[12]&&!a[6]&&!(o.ch>0)&&!(o.b&&o.b[4]&&o.b[2]<=0)&&!caving()&&!cutscene();
   if(!keep)Object.assign(p,{x:a[0],y:a[1],vx:a[2],vy:0,dir:a[3],on:!!a[4],prone:!!a[5]});
   Object.assign(p,{dead:a[6],pit:!!a[7],inv:a[8],gen:a[12],gun:a[13],lvl:a[14],rapid:!!a[15]});if(!mine||o.b?.[18])p.kick=a[16];
   if(!mine){const m=a[9];Object.assign(K,{l:m&1,r:m>>1&1,u:m>>2&1,d:m>>3&1,b:m>>4&1})}lives=a[10];S[i].out=!!a[11]});use(0);
