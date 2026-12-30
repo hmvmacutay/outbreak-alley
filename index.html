@@ -1063,7 +1063,7 @@ function warden(b){if(b.flash)b.flash--;
  if(b.rise)return comeUp(b);
  if(lab())return lord(b);
  const up=road()&&b.perch>=0;b.y=(up?plats[b.perch][1]:FLOOR)-96;
- const q=nearest(b.x+24);if(!q)return;const gap=q.x+9-(b.x+24),fast=b.hp<b.max/2,hurtBox=()=>each(()=>{if(touch(b.x+10,b.y+18,28,78))hurt()});
+ let q=nearest(b.x+24);if(!q){if(!b.w)return;q={x:b.x+15,y:FLOOR-33}}const gap=q.x+9-(b.x+24),fast=b.hp<b.max/2,hurtBox=()=>each(()=>{if(touch(b.x+10,b.y+18,28,78))hurt()});
  if(!b.w){b.vx=gap<0?-1:1;if(Math.abs(gap)>58&&!up)b.x+=b.vx*(lab()?(fast?1.25:.9):fast?.85:.55);b.x=Math.max(cam+20,Math.min(END-60,b.x));
   if(b.cool)b.cool-=lab()&&b.cool>1?2:1;if(road()){const near=!up&&Math.abs(gap)<=80;if(near&&b.cool>30)b.cool=30;if(!b.cool){
     // on the road he only swings and leaps. grenades come from the ledge, and only from there
@@ -1076,7 +1076,7 @@ function warden(b){if(b.flash)b.flash--;
   if(b.w<428||b.w>470&&b.w<488){const q2=nearest(b.x+24);if(q2)b.ax=Math.round(q2.x+9)}
   if(b.w===448||b.w===508){flash=4;beep(60,.5,30,'square');boom(b.ax,FLOOR-4);splat(b.ax,FLOOR-3,8,['#8c8490','#57505c','#c8b0a0','#38303c']);each(()=>{if(touch(b.ax-13,FLOOR-34,26,34))hurt()})}
   if(b.w>=540){b.w=0;b.cool=fast?30:55}}
- else if(b.w>300){b.w++;if(b.w===322||b.w===348&&(fast||lab())){const q2=nearest(b.x+24),a=Math.atan2(q2.y+16-(b.y+20),q2.x+9-(b.x+24));const v=lab()?2.6:2;for(const o of lab()?[-.6,-.3,0,.3,.6]:[-.32,0,.32])shots.push({x:b.x+24,y:b.y+20,vx:Math.cos(a+o)*v,vy:Math.sin(a+o)*v,bad:true});beep(150,.25,300,'sawtooth')}
+ else if(b.w>300){b.w++;if(b.w===322||b.w===348&&(fast||lab())){const q2=nearest(b.x+24)||q,a=Math.atan2(q2.y+16-(b.y+20),q2.x+9-(b.x+24));const v=lab()?2.6:2;for(const o of lab()?[-.6,-.3,0,.3,.6]:[-.32,0,.32])shots.push({x:b.x+24,y:b.y+20,vx:Math.cos(a+o)*v,vy:Math.sin(a+o)*v,bad:true});beep(150,.25,300,'sawtooth')}
   if(b.w>=370){b.w=0;b.cool=fast?30:55}}
  else if(b.w>200){b.w++;const drop=road()&&b.ty-b.sy>10;if(drop&&b.w<258)b.w++;const k=Math.min(1,(b.w-202)/58);
   if(b.w<=260){b.x=b.sx+(b.tx-b.sx)*k;b.y=(road()?b.sy+(b.ty-b.sy)*(drop?k*k:k):FLOOR-96)-Math.sin(k*Math.PI)*(drop?14:road()?40:lab()?44:84)}
@@ -1092,7 +1092,7 @@ function warden(b){if(b.flash)b.flash--;
  hurtBox()}
 // the last of him never shoots. it slams, sweeps, leaps over you, drops off the ledges, and only spits if you hang back
 const PUDDLE=130,MOVES=[401,601,201,401,701,601],sweepTip=b=>b.x+24+b.vx*(24+Math.max(0,Math.min(1,(b.w-635)/30))*165);
-function lord(b){const q=nearest(b.x+24);if(!q)return;
+function lord(b){let q=nearest(b.x+24);if(!q){if(!b.w)return;q={x:b.x+15,y:FLOOR-33}}
  // he stands and roars while it knits back together
  if(healing()&&!b.w){b.y=FLOOR-96;b.cool=30;each(()=>{if(touch(b.x+10,b.y+18,28,78))hurt()});return}
 const gap=q.x+9-(b.x+24),fast=b.hp<b.max/2,floor=FLOOR-96,
@@ -1119,7 +1119,7 @@ const gap=q.x+9-(b.x+24),fast=b.hp<b.max/2,floor=FLOOR-96,
   if(b.w===448||b.w===508){flash=4;beep(60,.5,30,'square');boom(b.ax,FLOOR-4);splat(b.ax,FLOOR-3,8,['#8c8490','#57505c','#c8b0a0','#38303c']);each(()=>{if(touch(b.ax-13,FLOOR-34,26,34))hurt()})}
   if(b.w>=540)rest()}
  else if(b.w>300){b.w++;
-  if(b.w===330||fast&&b.w===352){const q2=nearest(b.x+24),x=b.x+24+b.vx*8,y=b.y+40,n=58;
+  if(b.w===330||fast&&b.w===352){const q2=nearest(b.x+24)||q,x=b.x+24+b.vx*8,y=b.y+40,n=58;
    shots.push({x,y,vx:(q2.x+9-x)/n,vy:(FLOOR-3-y-GRAV*n*(n-1)/2)/n,k:'G',bad:true});beep(150,.3,300,'sawtooth');beep(420,.2,60,'square')}
   if(b.w>=374)rest()}
  else if(b.w>200){b.w++;
