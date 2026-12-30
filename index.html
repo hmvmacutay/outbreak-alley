@@ -4568,9 +4568,13 @@ function pine(x,y,h,c,trunk){R(x-2,y-h*.2,4,h*.2,trunk);for(let i=0;i<3;i++){con
 function breakout(n){const two=S.length>1?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=i=>34+i*26,run=i=>n-leave(i)-OUT-8,
   at=i=>Math.min(PORT.edge,PORT.hatch+44+Math.max(0,run(i))*2.35),lands=i=>leave(i)+OUT+8+Math.ceil((PORT.edge-PORT.hatch-44)/2.35)+J;
  const cam=Math.max(0,Math.min(PORT.boat-W*.6,at(two-1)-W*.38)),sx=(v,k=1)=>Math.round(v-cam*k);
+ // a tree stood whole on any ground, at any size
+ const stand=(x,base,k,i)=>{g.save();g.translate(x,base);g.scale(k,k);g.translate(0,-FLOOR);tallTree(0,i);g.restore()};
  // far off: the facility they came from, small against the dawn, already burning
  // a far ridge for it to stand on, so it is not hanging in the sky over the water
  for(let i=0;i<W+4;i+=4){const v=i+cam*.12,h=Math.round(Math.sin(v/38)*4+Math.sin(v/13)*2);R(i,142-h,4,WY-142+h,'#5c3450')}
+ // the woods across the bay: small with distance, standing on the far ridge the whole width of the picture
+ g.globalAlpha=.5;for(let i=0;i<34;i++){const x=sx(i*15+rnd(i,9)-20,.2);if(x>-30&&x<W+30)stand(x,148,.3+rnd(i+5,8)/100,i+40)}g.globalAlpha=1;
  const fx=sx(150,.12);R(fx-30,118,60,32,'#2c2040');R(fx-18,104,14,16,'#2c2040');R(fx+10,96,6,24,'#2c2040');
  for(let i=0;i<8;i++)if(((t>>4)+i)&1)R(fx-26+i*7,124+(i&1)*7,3,3,'#f04830');
  for(let i=0;i<8;i++){const k=(n+i*19)%80;g.globalAlpha=.55*(1-k/80);disc(fx+13+k*.4+(i%3)*3,94-k*.45,3+k/9,'#584858');g.globalAlpha=1}
@@ -4579,10 +4583,9 @@ function breakout(n){const two=S.length>1?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=
  const sun=132-Math.min(36,n*.1),warm=Math.min(1,n/ENDING.sail);
  g.globalAlpha=.2+.3*warm;R(0,96,W,54,'#ffa040');g.globalAlpha=.2;disc(232,sun,38,'#ffc850');g.globalAlpha=.45;disc(232,sun,27,'#ffd860');g.globalAlpha=1;disc(232,sun,18,'#fff0a0');
  const shore=sx(PORT.pier+24);
- for(const [par,gap,off,alpha,drop] of [[.35,29,5,.5,-34],[.65,43,14,1,-26]]){const end=Math.round((PORT.pier+24)-cam)-6;if(end<=0)continue;
-  g.save();g.beginPath();g.rect(0,0,end,GY);g.clip();g.globalAlpha=alpha;g.translate(0,drop);
-  for(let i=0;i<30;i++){const x=sx(off+i*gap+rnd(i+off,17),par);if(x>-40&&x<W+40)tallTree(x,i+off)}
-  g.restore()}
+ // the woods on this side. both rows thin out in time to stop short of the water at every point of the pan, so none is ever sliced
+ g.globalAlpha=.55;for(let i=0;i<13;i++){const x=sx(12+i*31+rnd(i,11),.75);if(x>-60&&x<W+60)stand(x,GY-6,.55,i+43)}g.globalAlpha=1;
+ for(let i=0;i<11;i++){const x=sx(-6+i*46+rnd(i+14,13));if(x>-70&&x<W+70)stand(x,GY-2,.66+rnd(i,7)/100,i+14)}
  R(0,GY-12,Math.max(0,shore),12,'#14141c');
  // the land ends in a low bank, and the water lies below it
  if(shore<W){const from=Math.max(0,shore);R(from,WY,W-from,140,'#1c3454');R(from,WY,W-from,2,'#f0a850');
