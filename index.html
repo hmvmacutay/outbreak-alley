@@ -122,7 +122,7 @@ body.gp #d,body.gp #ab{visibility:hidden}
 <script>
 const c=document.getElementById('c');let g=c.getContext('2d');g.scale(2,2);
 let END=3800;
-const W=320,VH=192,NUKE=.02,DROPS=[200,700,1250,1800,2400,3000],FLOOR=200,keys={l:0,r:0,u:0,d:0,a:0,b:0};
+const W=320,VH=192,NUKE=.02,DROPS=[200,700,1250,1800,2400,3000],DUCT_DROPS=[200,900,1800],FLOOR=200,keys={l:0,r:0,u:0,d:0,a:0,b:0};
 // per stage: blocks [x,width,height], holes [x,width,deep], ledges [x,y,width]
 const theme=()=>(stage-1)%8,bay=()=>theme()===5,duct=()=>theme()===6,lab=()=>theme()===7,under=()=>theme()>=5,hood=()=>theme()===0,grave=()=>theme()===1,station=()=>theme()===2,city=()=>theme()===3&&!topside,road=()=>theme()===4||theme()===3&&topside,ride=()=>road()&&riding;
 let riding=false,owed=0,topside=false; // topside: stage 4 has come up onto the highway
@@ -324,7 +324,7 @@ const BOX_HITS=4;let dents={},dentAt={};
 const breakable=x=>!road()&&!ride()&&!(city()&&x>=CAVE)&&!(station()&&x>=SPLIT);
 const smashedBox=x=>breakable(x)&&dents[x]>=BOX_HITS;
 // one in eight of them, or of the empty crates, was hiding something. nothing before the gun wakes up in stage 3
-const HIDDEN=1/8,stash=(x,y)=>{if(hood()||grave()||Math.random()>=HIDDEN)return;const pool=GUN_POOL();items.push({x,y,vy:-3.4,k:pool[Math.random()*pool.length|0]});beep(900,.2,1800,'triangle')};
+const HIDDEN=1/8,stash=(x,y)=>{if(hood()||grave()||Math.random()>=HIDDEN*(!duct()?1:x<1150?1:x<2600?.5:0))return;const pool=GUN_POOL();items.push({x,y,vy:-3.4,k:pool[Math.random()*pool.length|0]});beep(900,.2,1800,'triangle')};
 // a hip shot has to be able to reach even the lowest of them
 const HIPTOP=22;
 // what they are made of
@@ -2202,8 +2202,10 @@ function step(){
  dig7();search();gateStep();brief();curtainStep();sewerStep();quakeStep();moduleStep();healStep();traps();fallStep();giveWay();coverStep();jamStep();
  for(const b of bangs){b.n--;each(()=>{if(touch(b.x-20,FLOOR-34,40,34))hurt()})}bangs=bangs.filter(b=>b.n>0);
  if(state!=='play')return;
- if(city()&&!climbed){while(dt<DROPS.length&&cam>=past(DROPS[dt]))dt++}else if(!ride()&&!hood()&&!grave()&&!station()&&!lab()&&dt<DROPS.length&&!(duct()&&DROPS[dt]>=END-W-260)&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
+ if(city()&&!climbed){while(dt<DROPS.length&&cam>=past(DROPS[dt]))dt++}else if(!ride()&&!hood()&&!grave()&&!station()&&!lab()&&dt<DROPS.length&&!duct()&&cam>=(city()?past(DROPS[dt]):DROPS[dt])){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
  supply();
+ // the deeper into the access route, the less there is to find: three drones, the last a little past halfway
+ if(duct()&&dt<DUCT_DROPS.length&&cam>=DUCT_DROPS[dt]){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
  for(const q of drones){q.age++;q.x+=ride()?RS+1.1:1.7;q.y=q.base+Math.sin(q.age/18)*18}
  for(const s of shots){
   if(s.k==='H'){let best,bd=160;for(const e of [...foes,...birds,...drones,...(boss.on&&boss.hp>0?grave()&&!boss.talk?(boss.arms||[]).filter(a=>a.hp>0&&a.n>=30).map(a=>({x:a.x-9,y:FLOOR-48})):[{x:boss.x+20,y:boss.y+35}]:[])]){const m=Math.hypot(e.x+9-s.x,e.y+8-s.y);if(m<bd){bd=m;best=e}}
