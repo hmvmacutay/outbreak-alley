@@ -1805,7 +1805,7 @@ function crashStep(){const n=boss.dying;
 function dyingX(n){const from=boss.rise,fall=60,at=m=>{const k=Math.min(1,m/fall);return from+(84-from)*k*(2-k)-Math.max(0,m-fall)*.08+Math.sin(m/9)*4};
  return n<=WR.down?at(n):at(WR.down)-(travel(n)-travel(WR.down))}
 function drawDying(cm){const n=boss.dying,x=Math.round(dyingX(n));if(x<-90)return;
- const down=Math.min(1,Math.max(0,n-WR.down+46)/52),k=down>0?4:(n/46|0)%3===2&&n%46<20?4:(n>>3)&3;
+ const down=Math.min(1,Math.max(0,n-WR.down+46)/52),k=down>0?4:(n/46|0)%3===2&&n%46<20?4:6+(n>>3)%6;
  const pool=Math.max(0,n-WR.down)*1.6;if(pool){const w=Math.min(52,pool);R(x-w,FLOOR-1,w*2,4,'#6c0810');R(x-w+8,FLOOR-3,w*2-16,7,'#8c0c18')}
  g.save();g.translate(x+(down?0:Math.sin(n*.9)*1.2),FLOOR+1);g.rotate(down*.07);g.scale(1,1-down*.42);blit('hound'+k,280,170,s=>paintHound(s,k),0,0,false,n<10&&(n&2));g.restore();
  if(n<WR.down)for(let i=0;i<5;i++){const m=(n+i*7)%20;R(x-30+i*16-m*1.5,FLOOR-24+m*1.2,2,3,'#c81c24')}}
@@ -1848,10 +1848,10 @@ const soldier=(x,y,C,pose,f,flash)=>blit('g'+C.kind+pose,64,80,s=>paintGhoul(s,C
 function drawCop(f,x){const flip=f.vx<0,low=shielded(f),pose=f.gunner&&Math.abs(f.vx)<1?low?4:5:(t>>3)&3;
  soldier(x,f.y,station()&&f.gunner?ARMED:COP,pose,flip,f.flash);
  if(f.gunner&&f.charge&&f.charge<44&&f.charge>24&&(f.charge+2)%6<3){const d=flip?-1:1,mx=x+9+d*17;R(mx-3,FLOOR-23,6,6,'#e06018');R(mx-2,FLOOR-22,4,4,'#ffe060');R(mx-1,FLOOR-21,2,2,'#fff')}}
-function drawDog(f,x){const flip=f.vx<0,pose=(t>>2)&3;
- if(f.hound){const k=f.charge===2?5:f.charge===1||!HARD&&f.charge>=4?4:pose;
+function drawDog(f,x){const flip=f.vx<0,pose=(t>>2)&3,run=6+((t>>2)%6);
+ if(f.hound){const k=f.charge===2?5:f.charge===1||!HARD&&f.charge>=4?4:run;
   if(f.charge===2){g.globalAlpha=.45;const w=18+((t>>2)&1)*3;R(boss.rise-w,FLOOR-2,w*2,4,'#ff3828');R(boss.rise-w+4,FLOOR-4,w*2-8,8,'#ff3828');g.globalAlpha=1}
-  blit('hound'+k,280,170,s=>paintHound(s,k),x+35,f.y+tall(f)+1,!!f.crawl,f.flash&&(f.flash>>1)&1)}
+  blit('hound'+k,280,170,s=>paintHound(s,k),x+35,f.y+tall(f)+1-(k>=6?[4,0,0,6,0,0][k-6]:0),!!f.crawl,f.flash&&(f.flash>>1)&1)}
  else blit('dog'+pose,72,48,s=>paintDog(s,pose,1,'#6c5040'),x+13,f.y+22,flip,f.flash)}
 // swollen veins: a dark raised cord with a lit edge, kinking as it goes and throwing off side branches
 function veins(S,paths){for(const q of paths)for(let i=1;i<q.length;i++){const [a,b]=q[i-1],[c,d]=q[i],mx=(a+c)/2+(i&1?2:-2),my=(b+d)/2+(i&1?-1:1.5);
@@ -2895,23 +2895,32 @@ function paintDog(S,pose,k,fur){S.k=k;const gy=46,ph=pose/4*Math.PI*2,f=Math.sin
  limb(24,-.2+f*.7,.5+f*.8,fur);limb(44,.5-h*.7,0-h*.8,fur)}
 // W280 H170: the big one, facing right. poses 0-3 galloping, 4 crouched and snarling, 5 stretched out in a leap.
 // soft shading so it reads as one lumpy animal: swollen shoulders, flayed flank, a tail that is only spine
-function paintHound(S,pose){S.soft=true;const gy=166,crouch=pose===4,leap=pose===5,ph=pose/4*Math.PI*2,sw=crouch||leap?0:Math.sin(ph),sw2=crouch||leap?0:Math.cos(ph);
- const d=crouch?16:leap?-6:(pose&1)*3,flesh='#7c3038',lit='#a44a4c',dark='#4a1620',hide='#5c4044',bone='#e4d6b4',old='#a8946c',claw='#d8ccb0',gum='#8c1420';
- const hx=92,hy=102+d,sx=160,sy=88+d;
+// a gallop in six frames: gathered, hind legs strike, push off, stretched in the air, fore legs strike, pull through
+const GALLOP={body:[-6,4,0,-8,3,6],rump:[7,3,-2,-6,-2,4],neck:[1,0,-2,-3,2,4],tail:[5,3,2,3,6,7],
+ // fore leg: elbow x,y and paw x from the shoulder, then how high the paw is
+ fore:[[16,30,-8,24],[24,26,30,30],[30,20,60,26],[34,20,68,14],[14,32,30,0],[-12,34,-18,0]],
+ // hind leg: knee x,y from the hip, paw x, paw height, then where the hock sits from the paw
+ hind:[[30,16,40,16,-20,-8],[30,24,30,0,-14,-16],[8,30,-18,0,-6,-22],[-18,22,-56,24,16,-12],[-8,26,-40,34,10,-16],[22,20,8,30,-16,-10]]};
+function paintHound(S,pose){S.soft=true;const run=pose>=6,fr=run?pose-6:0;const gy=166,crouch=pose===4,leap=pose===5,ph=fr/6*Math.PI*2,sw=run?Math.sin(ph):0,sw2=run?Math.cos(ph):0;
+ const d=crouch?16:leap?-6:run?GALLOP.body[fr]:0,flesh='#7c3038',lit='#a44a4c',dark='#4a1620',hide='#5c4044',bone='#e4d6b4',old='#a8946c',claw='#d8ccb0',gum='#8c1420';
+ const hx=92+(run?GALLOP.rump[fr]:0),hy=102+d,sx=160,sy=88+d;
  // a limb: thick at the root, knotted at the joint, three hooked claws
  const limb=(x,y,k,f,r,col)=>{S.cap(x,y,r,k[0],k[1],r*.55,col);S.ell(k[0],k[1],r*.62,r*.62,col);S.cap(k[0],k[1],r*.5,f[0],f[1],r*.34,col);
   S.ell(f[0]+3,f[1],r*.6,r*.34,col);for(let i=0;i<3;i++){const cx=f[0]+4+i*4;S.cap(cx,f[1]-1,2,cx+6,f[1]+4,.5,claw)}};
  const front=(o,col,r)=>{const s=o?-sw:sw,c=o?-sw2:sw2,x=sx+(o?16:2);
+  if(run){const [kx,ky,px,up]=GALLOP.fore[(fr+(o?5:0))%6],y=sy+6;limb(x,y,[x+kx,Math.min(y+ky,gy-12-up)],[x+px,gy-6-up],r,col);return}
   if(leap)limb(x,sy+6,[x+32,sy+18],[x+62,sy+12+o*8],r,col);else if(crouch)limb(x,sy+4,[x-12,gy-32],[x+16+o*6,gy-6],r,col);
   else limb(x,sy+6,[x+s*18-4,sy+36],[x+s*40+4,gy-6-Math.max(0,c)*18],r,col)};
  const hind=(o,col,r)=>{const s=o?sw:-sw,c=o?-sw2:sw2,x=hx+(o?10:-6);
+  if(run){const [kx,ky,px,up,ox,oy]=GALLOP.hind[(fr+(o?5:0))%6],fx=x+px,fy=gy-6-up,k=[x+kx,hy+ky],hk=[fx+ox,fy+oy];
+   limb(x,hy+2,k,hk,r,col);S.cap(hk[0],hk[1],r*.34,fx,fy,r*.3,col);S.ell(fx+3,fy,r*.55,r*.3,col);for(let i=0;i<3;i++)S.cap(fx+4+i*4,fy-1,1.8,fx+9+i*4,fy+4,.5,claw);return}
   if(leap){limb(x,hy+2,[x-22,hy+24],[x-52,hy+24+o*8],r,col);return}
   const fx=crouch?x-6+o*8:x+s*30-8,fy=gy-6-(crouch?0:Math.max(0,c)*16),k=[x+(crouch?22:14+s*10),hy+(crouch?22:24)];
   limb(x,hy+2,k,[fx-10,fy-18],r,col);S.cap(fx-10,fy-18,r*.34,fx,fy,r*.3,col);S.ell(fx+3,fy,r*.55,r*.3,col);for(let i=0;i<3;i++)S.cap(fx+4+i*4,fy-1,1.8,fx+9+i*4,fy+4,.5,claw)};
  // the far legs sit back in shadow
  front(1,dark,14);hind(1,dark,13);
  // the tail: a bare backbone curling up over the rump, every knuckle of it barbed, ending in a hook
- {const wag=crouch?Math.sin(1)*6:leap?-4:sw*7;const P=[[hx-14,hy-8],[hx-36,hy-18],[hx-56,hy-34+wag*.4],[hx-66,hy-58+wag],[hx-58,hy-80+wag],[hx-38,hy-88+wag*1.3]];
+ {const wag=crouch?Math.sin(1)*6:leap?-4:run?GALLOP.tail[fr]:0;const P=[[hx-14,hy-8],[hx-36,hy-18],[hx-56,hy-34+wag*.4],[hx-66,hy-58+wag],[hx-58,hy-80+wag],[hx-38,hy-88+wag*1.3]];
   const pts=[];for(let i=1;i<P.length;i++)for(let j=0;j<3;j++){const u=j/3;pts.push([P[i-1][0]+(P[i][0]-P[i-1][0])*u,P[i-1][1]+(P[i][1]-P[i-1][1])*u])}pts.push(P[P.length-1]);
   for(let i=1;i<pts.length;i++)S.cap(...pts[i-1],2.6,...pts[i],2.4,dark);
   S.cap(hx-10,hy-8,9,hx-28,hy-15,4,flesh);
@@ -2932,7 +2941,7 @@ function paintHound(S,pose){S.soft=true;const gy=166,crouch=pose===4,leap=pose==
  for(const [x,y,r] of [[sx-14,sy-30,6],[sx+14,sy-26,4.5],[hx-4,hy-14,5],[sx-24,sy+6,3.5]]){S.ell(x,y,r,r,'#b0686c');S.ell(x-1,y-1,r*.45,r*.45,'#e0b070')}
  veins(S,[[[sx+22,sy-6],[sx+6,sy-12],[sx-10,sy-4],[sx-18,sy+12]],[[hx-12,hy-4],[hx,hy+6],[hx+10,hy+12]]]);
  // neck: raw muscle in bands
- const nx=198,ny=(crouch?sy+18:leap?sy-2:sy+4)+(crouch?0:(pose&1)*2),open=crouch||leap?14:5+(pose&2)*3;
+ const nx=198,ny=(crouch?sy+18:leap?sy-2:sy+4)+(run?GALLOP.neck[fr]:0),open=crouch||leap?14:[9,6,7,12,11,9][fr];
  S.cap(sx+16,sy-4,19,nx-4,ny,13,flesh);for(let i=0;i<3;i++)S.line(sx+18+i*7,sy-18+i*4,sx+12+i*8,sy+14+i*3,dark,2);
  // head: skin gone from the muzzle, a jaw split in two, teeth every which way
  S.ell(nx+4,ny-2,17,15,hide);S.poly([[nx-8,ny-12],[nx-16,ny-34],[nx+4,ny-16]],dark);S.poly([[nx+2,ny-15],[nx+4,ny-30],[nx+13,ny-12]],flesh);
