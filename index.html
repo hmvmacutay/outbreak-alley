@@ -1659,7 +1659,11 @@ function loreDesk(X){const n=loreN(2),out=n>=640;
  else{for(let i=0;i<5;i++)R(X+118,129+i*8,20+(i*23)%38,2,i===2?'#ff7060':'#2c8c58');if(t&16)R(X+118,169,4,2,'#70f0a0')}
  loreBox(X+188,164,26,18,'#0a0e14','#3c4650');R(X+192,170,8,5,'#04060a');
  // the drive: in the port while it copies, gone into a pocket after
- if(n>=575&&n<750){if(out){g.globalAlpha=.3;disc(X+206,172,15,'#58f070');g.globalAlpha=1}loreDrive(X+206-(out?0:6),172,.9)}}
+ if(n>=575&&n<750){if(out){g.globalAlpha=.3;disc(X+206,172,15,'#58f070');g.globalAlpha=1}loreDrive(X+206-(out?0:6),172,.9)}
+ // the memo, big on the wall
+ if(n>=20&&n<572){loreBox(X+40,98,180,66,'#8494a0','#04140c');R(X+40,98,180,11,'#c8a838');loreText('DEFENSE BUREAU - EYES ONLY',X+130,107,'#100c04',8);
+  ["PROJECT: 'ALPHA' (IMPROVED STRAIN)",'FIELD TRIALS ......... APPROVED','TEST POPULATION ...... RESIDENTS','BUYERS ... 3 ARMED CELLS, ABROAD','PAYMENT ON DELIVERY'].forEach((l,k)=>{if(n>30+k*16)loreText(l,X+48,120+k*9,k===2||k===3?'#ff7060':'#70f0a0',7,'left')});
+  if(n>125){g.save();g.translate(X+196,153);g.rotate(-.22);g.strokeStyle='#e02830';g.lineWidth=1.5;g.strokeRect(-22,-8,44,14);loreText('SIGNED',0,3,'#e02830',8);g.restore();g.lineWidth=1}}}
 function lorePurge(X){const n=loreN(3),locked=n>=100;
  loreBox(X+108,96,104,74,'#8494a0','#2a3440');loreBox(X+114,102,92,44,'#08060c',locked?'#300408':'#04140c');
  if(locked){loreText('! PURGE LOCKED !',X+160,114,'#ff5048',8);loreText('LIVE SPECIMEN IN',X+160,128,'#ffc0b8',7);loreText('CONTAINMENT',X+160,138,'#ffc0b8',7)}
@@ -1677,14 +1681,11 @@ function loreShow(cm){if(!reading()||state!=='play')return;const i=loreNext-1,n=
   if(two)say(1,165,285,['"EVERY PLACE WE\'VE','BEEN THROUGH..."']);else say(me,165,285,['"THEY DID THIS','ON PURPOSE."']);
   if(two)say(1,TEAR+10,LORE[1].len-10,['"LOOK OUT!"']);else say(me,TEAR+10,LORE[1].len-10,['"NOT ANOTHER ONE!"'])}
  else if(i===2){
-  if(two){say(0,150,275,['"THEY\'RE SELLING \'ALPHA\'.','TO TERRORISTS."']);say(1,285,420,['"THE WORLD NEEDS TO','KNOW ABOUT THIS."']);say(0,432,570,['"THEN WE GET OUT ALIVE.','BUT FIRST, WE BURN','THIS PLACE."'])}
+  if(two){say(0,150,275,['"THEY\'RE SELLING \'ALPHA\'.','TO TERRORISTS."']);say(1,285,420,['"THE WORLD NEEDS TO','KNOW ABOUT THIS."']);say(0,432,570,['"THEN WE GET OUT ALIVE.','BUT FIRST, WE BURN IT."'])}
   else{say(me,150,275,['"THE GOVERNMENT\'S','IN ON \'ALPHA\'..."']);say(me,285,420,['"THE WORLD NEEDS','TO KNOW."']);say(me,432,570,['"BUT FIRST, THIS','PLACE BURNS."'])}}
  else{say(me,130,240,['"LIVE SPECIMEN?','...IT\'S HIM."']);
   if(two)say(1,250,335,['"THEN WE FINISH HIM.','FOR GOOD."']);else say(me,250,335,['"THEN I FINISH HIM.','FOR GOOD."'])}
  g.save();g.translate(0,-vy-g.getTransform().f/2);
- if(i===2&&n>=20&&n<572){loreBox(70,102,180,80,'#8494a0','#04140c');R(70,102,180,12,'#c8a838');loreText('DEFENSE BUREAU - EYES ONLY',160,111,'#100c04',8);
-  ["PROJECT: 'ALPHA' (IMPROVED STRAIN)",'FIELD TRIALS ......... APPROVED','TEST POPULATION ...... RESIDENTS','BUYERS ... 3 ARMED CELLS, ABROAD','PAYMENT ON DELIVERY OF SAMPLES'].forEach((l,k)=>{if(n>30+k*16)loreText(l,78,125+k*10,k===2||k===3?'#ff7060':'#70f0a0',7,'left')});
-  if(n>125){g.save();g.translate(226,173);g.rotate(-.22);g.strokeStyle='#e02830';g.lineWidth=1.5;g.strokeRect(-22,-8,44,14);loreText('SIGNED',0,3,'#e02830',8);g.restore();g.lineWidth=1}}
  if(i===2&&n>=645&&n<750){loreBox(228,80,76,52,'#f0e060','#100c18');g.globalAlpha=.25;disc(266,104,20,'#58f070');g.globalAlpha=1;loreDrive(264,104,2.4);loreText('DATA DRIVE',266,128,'#f0e060',8);
   loreBox(40,70,150,15,'#f0e060','#100c18');loreText('EVIDENCE SECURED',115,81,'#f0e060',9)}
  if(i===3&&n>=100){g.globalAlpha=.1+.05*Math.sin(t/6);R(0,0,W,330,'#e00808');g.globalAlpha=1}
