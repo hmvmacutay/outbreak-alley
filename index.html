@@ -966,23 +966,45 @@ const atHeart=s=>(city()||road()||(duct()||lab())&&eyesOpen())&&!!boss&&s.vx*(bo
 // the one thing made to end it. healAt is the frame he started healing
 let healAt=null;
 // walk over to the left ledge, leap up onto it, then turn round to face what is left of him
-function finaleMove(){const n=boss.dying,tx=END-W+[86,56][cur],from=END-W+[140,160][cur],low_=FLOOR-33,top=(tankGone(0)?FLOOR-8:146)-33,leap=n-FIN.jump-cur*10;
- p.gen=++gen;S[cur].pos=null;p.prone=false;p.vx=0;p.vy=0; // the host moves both, so the guest must take it
- if(n<FIN.jump){const d=from-p.x;p.dir=1;if(n>=FIN.walk&&Math.abs(d)>.5){p.dir=Math.sign(d);p.x+=p.dir*Math.min(Math.abs(d),Math.max(1.5,Math.abs(d)/(FIN.jump-n)));p.vx=p.dir*1.4}else if(n>=FIN.walk)p.dir=-1;p.y=Math.min(low_,p.y+4);p.on=p.y>=low_;return}
- const u=Math.max(0,Math.min(1,leap/30));p.dir=leap<46?-1:1;p.x=from+(tx-from)*u;
- if(u<1){p.y=low_+(top-low_)*u-34*Math.sin(Math.PI*u);p.on=u===0;p.vy=u===0?0:u<.6?-3:3}else{p.y=top;p.on=true}
+// the end of him: he staggers clear, drops to his knees and stays there. whoever finishes it stands where their
+// pistol is level with his heart: up on the short tank, or if that is gone, on the floor with him doubled over
+const KNEEL={at:110,for:40,hip:163},finLow=()=>tankGone(1),kneel=d=>Math.max(0,Math.min(1,(d-KNEEL.at)/KNEEL.for));
+function finHeart(b){const k=kneel(b.dying),hip=KNEEL.hip+k*(finLow()?25:16),a=finLow()?1.1*k:0;return [b.x+24+30*Math.sin(a),hip-30*Math.cos(a)]}
+// seen from the front: thighs down to two knees planted apart, the shins folded away and only the feet showing
+function kneeLegs(x,k){const by=FLOOR-4,hy=KNEEL.hip+k*(finLow()?25:16);for(const [side,seed] of [[-1,3],[1,6]]){const hx=x+side*8,kx=x+side*19,ex=hx+(kx-hx)*k,ey=hy+(by-hy)*k;
+  muscle(ex+side*4,by+1,ex+side*17,by+2,[6,7,5,4],seed,0);muscle(hx,hy,ex,ey,[9,11,10,7],seed+2,0);disc(ex,ey,6,'#0b080e');disc(ex,ey,4.5,'#8c648c');disc(ex-1,ey-1,2,'#b494b4')}
+ R(x-12,hy-4,24,6,'#1c2c5c');R(x-12,hy-4,24,2,'#2c4488');R(x-2,hy-4,4,4,'#c8a040')}
+function drawFallingToKnees(b,x,fl,d){const k=kneel(d),low=finLow(),hip=KNEEL.hip+k*(low?25:16),feet=b.y+97,z=LORD.size,
+  moving=d<KNEEL.at&&Math.abs(b.x-(cam+FINX))>1,lurch=moving?Math.sin(d/9):0;
+ // what he is leaving on the floor
+ g.globalAlpha=.85;R(x-12-24*Math.min(1,d/160),FLOOR-1,24+48*Math.min(1,d/160),4,'#5c0a10');g.globalAlpha=1;
+ g.save();
+ if(low&&k>0){ // pitched right over: only what is above the belt tips forward
+  g.translate(x,hip);g.rotate(1.1*k);g.translate(-x,-hip);g.translate(0,k*25);g.beginPath();g.rect(x-130,0,260,KNEEL.hip+4);g.clip()}
+ else{g.beginPath();g.rect(x-130,0,260,FLOOR+2);g.clip();g.translate(0,k*16-Math.abs(lurch)*3)}
+ g.translate(x,feet);g.rotate(lurch*.07+(moving?.06:0));g.scale(z,z);g.translate(-x,-feet);third(x,feet,moving?(d>>4)&1:0,false,fl,THIRD,d%70<40?1:0);g.restore();
+ if(k>0){g.globalAlpha=Math.min(1,k*2);kneeLegs(x,k);g.globalAlpha=1}}
+function finaleMove(){const n=boss.dying,low=finLow(),tx=END-W+[228,258][cur],from=low?tx:END-W+[196,206][cur],low_=FLOOR-33,top=low?low_:168-33,leap=n-FIN.jump-cur*10;
+ p.vx=0;p.vy=0;p.prone=false;p.kick=p.kick||0;
+ if(n<FIN.jump){const d=from-p.x;if(n>=FIN.walk&&Math.abs(d)>.5){p.dir=Math.sign(d);p.x+=p.dir*Math.min(Math.abs(d),Math.max(1.5,Math.abs(d)/(FIN.jump-n)));p.vx=p.dir*1.4}else p.dir=n>=FIN.walk?-1:1;p.y=Math.min(low_,p.y+4);p.on=p.y>=low_;return}
+ const u=Math.max(0,Math.min(1,leap/30));p.dir=leap<30&&!low?1:-1;p.x=from+(tx-from)*u;
+ if(u<1&&!low){p.y=low_+(top-low_)*u-34*Math.sin(Math.PI*u);p.on=u===0;p.vy=u===0?0:u<.6?-3:3}else{p.y=top;p.on=true}
 }
 // he goes to pieces, takes two pistols' worth of goodbye, and drops through the floor
-function finaleStep(b){const d=b.dying,mid=b.x+24;
+function finaleStep(b){const d=b.dying,mid=b.x+24,[hx,hy]=finHeart(b);b.vx=1;
  if(d===1){items=[];drones=[];fires=[];flash=10;for(let i=0;i<7;i++)splat(b.x+4+Math.random()*40,b.y+Math.random()*80,34)}
- if(d<FIN.walk+40)b.x+=Math.max(-3,Math.min(3,END-W+200-b.x));
+ // he drags himself across to where he will stop, then goes down
+ if(b.y<FLOOR-96)b.y=Math.min(FLOOR-96,b.y+4);
+ if(d<KNEEL.at){const gap=END-W+FINX-b.x,step=Math.max(.5+.9*Math.abs(Math.sin(d/9)),Math.abs(gap)/(KNEEL.at-d));b.x+=Math.max(-step,Math.min(step,gap));
+  if(d%9===0&&Math.abs(gap)>1){splat(b.x+10+Math.random()*28,FLOOR-3,5);beep(60,.12,35,'square')}}
+ if(d===KNEEL.at+KNEEL.for){beep(50,.6,30,'square');splat(b.x+40,FLOOR-3,22);flash=3}
  if(d<FIN.fire&&d%5===0){splat(b.x+6+Math.random()*36,b.y+8+Math.random()*70,16);if(d%20===0){boom(b.x+8+Math.random()*32,b.y+20+Math.random()*50);beep(70+d%90,.18,35,'square')}}
  if(d===FIN.walk)each(()=>{p.gun='P';p.lvl=1;p.rapid=false},true);
  // up on the ledge, real pistol rounds, every one of them into his heart
  if(d===FIN.jump||d===FIN.jump+10&&S.length>1)beep(200,.12,500);
- if(d>=FIN.fire&&d<BOOM){let i=0;each(()=>{const a=d-FIN.fire-i++*9,dx=mid-p.x-22,dy=FIN.heart-p.y-13.5,far=Math.hypot(dx,dy),fly_=Math.round(far/5);
-  if(a>=0&&a%18===0&&a+fly_<BOOM-FIN.fire){const n=shots.length;fire();for(const e of shots.slice(n))Object.assign(e,{x:p.x+22,y:p.y+13.5,vx:dx/far*5,vy:dy/far*5,life:fly_+1})}
-  if(a>=fly_&&(a-fly_)%18===0){splat(mid-3+Math.random()*6,FIN.heart-3+Math.random()*6,14);beep(110,.08,50,'square')}})}
+ if(d>=FIN.fire&&d<BOOM){let i=0;each(()=>{const a=d-FIN.fire-i++*9,mx=p.x+9+p.dir*13,dx=hx-mx,dy=hy-p.y-13.5,far=Math.hypot(dx,dy),fly_=Math.round(far/5);
+  if(a>=0&&a%18===0&&a+fly_<BOOM-FIN.fire){const n=shots.length;fire();for(const e of shots.slice(n))Object.assign(e,{x:mx,y:p.y+13.5,vx:dx/far*5,vy:dy/far*5,life:fly_+1})}
+  if(a>=fly_&&(a-fly_)%18===0){splat(hx-3+Math.random()*6,hy-3+Math.random()*6,14);beep(110,.08,50,'square')}})}
  if(d===BOOM){flash=12;beep(50,1.6,25,'sawtooth');beep(120,1.2,30,'square');for(let i=0;i<6;i++)boom(b.x+4+(i%3)*20,b.y+4+(i>>1)*16);for(let i=0;i<8;i++)splat(mid,b.y+30,44)}
  if(d>BOOM&&d<BOOM+50&&d%5===0)splat(cam+20+Math.random()*(W-40),FLOOR-90+Math.random()*60,10);
  if(d===FIN.drop){beep(60,1,20,'sawtooth');for(let i=0;i<4;i++)boom(mid-36+i*24,FLOOR-4)}
@@ -1590,7 +1612,7 @@ function swarm(b){if(b.res){rescue(b);return}
 // frames of each entrance, and how many of them he stands there while you talk
 const AGAIN={len:270,hold:120},LAST={len:330,hold:180},BOOM=475;
 // the last of him, counted in boss.dying: bleeding out, pistols, the blast, the drop, the alarm, the run
-const FIN={walk:40,jump:160,say:230,say2:300,fire:380,drop:525,alarm:615,run:755,go:845,heart:132},finale=()=>lab()&&!!boss&&boss.on&&boss.hp<=0&&state==='play';
+const FINX=116,FIN={walk:40,jump:160,say:230,say2:300,fire:380,drop:525,alarm:615,run:755,go:845},finale=()=>lab()&&!!boss&&boss.on&&boss.hp<=0&&state==='play';
 // the hole he leaves in the lab's ceiling. it cracks, gives way, and stays broken with the rubble under it
 
 function dropIn(b){const hold=lab()?LAST.hold:AGAIN.hold,n=--b.intro-hold,x=b.x+24;
@@ -1817,6 +1839,7 @@ function drawThirdFight(b,cm){const d=b.vx<0,w=b.w|0,feet=b.y+97,last=lab(),x=b.
  if(b.dying>=26&&!last){const dir=d?1:-1;R(x+dir*24-78,FLOOR-1,156,4,'#4c040c');const cx=x+dir*24;
   reach(cx-dir*10,FLOOR-14,cx-92,FLOOR+9,18);reach(cx+dir*6,FLOOR-16,cx+98,FLOOR+8,22);g.save();g.translate(cx,FLOOR+4);g.scale(1.2,1.2);g.translate(-cx,-FLOOR-4);blit('fallen1',300,116,s=>paintFallen(s,1),cx,FLOOR+4,!d,false);g.restore();
   return}
+ if(last&&b.dying){drawFallingToKnees(b,b.x-cm+24,false,b.dying);return}
  const fl=!!b.flash&&!b.dying&&(!last||(t&31)<3);g.save();if(b.dying&&!last){const k=Math.min(1,b.dying/26);g.translate(x,FLOOR-k*10);g.rotate((d?1:-1)*k*k*1.25);g.translate(-x,-FLOOR)}
  const hop=last?CYC.up.map(u=>w-u).find(k=>k>-22&&k<=CYC.hop):undefined,arm=last?[CYC.L,CYC.R,CYC.B].findIndex(a=>w>=a&&w<a+SLAM.back):-1,
   pose=b.dying?0:last&&healAt!==null&&t<healAt?(healAt-t>HEAL.jump-HEAL.crouch?2:4):last?(hop!==undefined?hop<=0?2:4:arm>=0?arm===1?7:6:(t>>3)&1):w>300&&w<400?1:w>400?(w>=440&&w<470?6:w>=500&&w<530?7:4):!w?(t>>3)&1:w>200&&w<300?(w<=260?4:5):w<40&&w>0?2:w<60?3:w<100?0:w<140?4:5;
@@ -1827,14 +1850,14 @@ function drawThirdFight(b,cm){const d=b.vx<0,w=b.w|0,feet=b.y+97,last=lab(),x=b.
  if(last&&!b.dying&&!b.intro){lordArms(b,cm,x,feet,fl);drawLodged(b,cm)}
  g.restore();}
 // what is left of him in the lab: hips and legs, and the rest of him all over the room
-function stump(b,cm){const x=Math.round(b.x-cm+24),top=FLOOR-46,d=b.dying,sink=d<FIN.drop?0:Math.min(100,(d-FIN.drop)*(d-FIN.drop)/44);
+function stump(b,cm){const low=finLow(),sat=low?22:16,x=Math.round(b.x-cm+24),top=FLOOR-46+sat,d=b.dying,sink=d<FIN.drop?0:Math.min(100,(d-FIN.drop)*(d-FIN.drop)/44);
  if(d>=FIN.drop)lavaPit(x);
  for(let i=0;i<34;i++){const px=(i*97+13)%(W+20)-10,py=i%3?FLOOR+2+(i*11)%30:60+(i*53)%120,w=3+i%5*2;R(px,py,w,2+i%3,i&1?'#8c0c18':'#b81828');if(!(i%3))R(px+1,py+2,1,3+i%7,'#8c0c18')}
  if(d<FIN.drop){R(x-44,FLOOR-1,92,6,'#70080f');R(x-30,FLOOR+5,64,4,'#8c0c18')}
  if(sink>=100)return;
  g.save();if(sink){g.beginPath();g.rect(x-60,0,120,FLOOR+15);g.clip();g.translate(x,FLOOR+sink);g.rotate(Math.min(.5,sink/90));g.translate(-x,-FLOOR)}
  g.translate(x,b.y+97);g.scale(LORD.size,LORD.size);g.translate(-x,-b.y-97);
- g.save();g.beginPath();g.rect(x-44,top,88,FLOOR+40-top);g.clip();third(x,b.y+97,8,b.vx<0,false);g.restore();
+ g.save();g.beginPath();g.rect(x-44,top,88,FLOOR+2-top);g.clip();g.translate(0,sat);third(x,b.y+97,8,false,false);g.restore();kneeLegs(x,1);
  // the torn waist: raw meat, broken spine and ribs
  R(x-22,top-3,44,7,'#14030a');R(x-20,top-2,40,5,'#a81422');for(let k=-18;k<18;k+=5){const h=3+(k*7+90)%9;R(x+k,top-h,4,h,'#8c0c18');R(x+k+1,top-h,1,h,'#e05058')}
  R(x-3,top-17,5,16,'#e8dcc0');for(let j=0;j<4;j++)R(x-5,top-15+j*4,9,1,'#a89878');R(x+10,top-10,3,9,'#e8dcc0');R(x-15,top-8,3,7,'#e8dcc0');
@@ -3603,9 +3626,9 @@ function spareBikes(cm,dy=0,front=true){const k=bikeRoll();if(k>0!==front)return
 function finaleShow(cm){const b=boss;if(!lab()||!b||!b.on||b.hp>0||state!=='play'&&state!=='exit')return;const d=b.dying,x=Math.round(b.x-cm+24),two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,54,l,i?'#d83c48':'#3c6cd8');
  // drawn in world height
  g.save();g.translate(0,lift()-vy-g.getTransform().f/2);
- if(d<BOOM)for(let j=0;j<5;j++){const sx=x+[-16,12,-4,20,-22][j],sy=FLOOR-[78,66,46,88,58][j],dir=j&1?1:-1;for(let i=0;i<9;i++){const k=(t*1.5+i*4+j*7)%36;R(sx+dir*k*(.8+j%3*.3),sy-k*1.6+k*k*.07,3,3,i&1?'#d81828':'#8c0c18')}}
+ if(d<BOOM)for(let j=0;j<5;j++){const sx=x+[-16,12,-4,20,-22][j],sy=FLOOR-[78,66,46,88,58][j]*.8+kneel(d)*(finLow()?25:16),dir=j&1?1:-1;for(let i=0;i<9;i++){const k=(t*1.5+i*4+j*7)%36;R(sx+dir*k*(.8+j%3*.3),sy-k*1.6+k*k*.07,3,3,i&1?'#d81828':'#8c0c18')}}
  g.restore();
- if(d>=FIN.say&&d<FIN.say+55)say(me,['"HASTA LUEGO..."']);
+ if(d>=FIN.say&&d<FIN.say+55)say(me,['"SORRY, MY DANCE','CARD\'S FULL."']);
  if(d>=FIN.say2&&d<FIN.say2+45)two?say(1,['"...AND STAY DOWN."']):say(me,['"...AND STAY DOWN."']);
  if(d>=FIN.run)say(two?1:me,two?['"THE BOAT\'S OUTSIDE.','MOVE!"']:['"GOT TO GET OUT OF','HERE QUICK!"'])}
 // the whole level coming down, and the voice saying why
