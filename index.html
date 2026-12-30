@@ -5510,10 +5510,10 @@ function draw(){
   if(flash){g.globalAlpha=flash/30;R(0,0,W,240,'#fff');g.globalAlpha=1}
   // heard, not shown. watched here so that player two hears it on their own device as well
   let up=false;each(n=>{if(state==='play'&&lives>hadLives[n])up=true;hadLives[n]=lives},true);if(up)oneUp();
-  if(!letter&&(state==='play'||state==='pause'||state==='exit'))each(n=>{for(let k=0;k<Math.min(lives-1,4);k++)herb(n?W-63+k*15:6+k*15,4,n?'#d83c48':'#3c6cd8',12);},true);
+  if(!demo&&!letter&&(state==='play'||state==='pause'||state==='exit'))each(n=>{for(let k=0;k<Math.min(lives-1,4);k++)herb(n?W-63+k*15:6+k*15,4,n?'#d83c48':'#3c6cd8',12);},true);
   if(role&&mate&&(state==='play'||state==='pause')){const s=readout();g.font='bold 7px monospace';g.textAlign='center';g.fillStyle='rgba(0,0,0,.65)';g.fillRect(W/2-84,182,168,10);g.fillStyle='#fff';g.fillText(s,W/2,190)}
   // a player with nothing left says so in their own corner and colour while the other fights on
-  if(!letter&&(state==='play'||state==='pause'||state==='exit'))S.forEach((q,n)=>{if(!q.out)return;g.font='bold 11px monospace';g.textAlign='center';for(const [word,y] of [['GAME',12],['OVER',23]]){const x=n?W-20:20;g.fillStyle='#000';g.fillText(word,x+1,y+1);g.fillStyle=n?'#f04854':'#5c8cf8';g.fillText(word,x,y)}
+  if(!letter&&(state==='play'||state==='pause'||state==='exit'))S.forEach((q,n)=>{if(!q.out&&!demo)return;g.font='bold 11px monospace';g.textAlign='center';for(const [word,y] of [['GAME',12],['OVER',23]]){const x=n?W-20:20;g.fillStyle='#000';g.fillText(word,x+1,y+1);g.fillStyle=n?'#f04854':'#5c8cf8';g.fillText(word,x,y)}
    if(state==='play'&&q.lives<1&&spare(n)>=0&&(t>>4)&1){const x=n?W-20:20;g.font='bold 8px monospace';g.fillStyle='#000';g.fillText('PRESS A',x+1,33);g.fillStyle='#fff';g.fillText('PRESS A',x,32)}});
  }
  g.setTransform(2,0,0,2,0,-60);
