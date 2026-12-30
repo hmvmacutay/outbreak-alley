@@ -58,6 +58,20 @@ body.gp #d,body.gp #ab{visibility:hidden}
 @media (orientation:portrait) and (min-width:700px){:root{--cell:96px;--btn:136px}#pad{max-width:none}}
 /* phones: a short side under 500px. the tablet sizes above would cover far too much of the picture */
 @media (orientation:landscape) and (max-height:500px){:root{--cell:clamp(44px,14vh,60px);--btn:clamp(60px,19vh,82px)}#d i{font-size:20px}#a,#b{font-size:23px}}
+/* phones held sideways play like a Game Boy Micro: screen in the middle, a pad either side of it, nothing on the picture */
+@media (orientation:landscape) and (max-height:500px){
+ :root{--cell:clamp(42px,13vh,56px);--btn:clamp(58px,18vh,76px);
+  --gl:max(8px,calc(env(safe-area-inset-left,0px) - 10px));--gr:max(8px,calc(env(safe-area-inset-right,0px) - 10px));
+  --side:calc(var(--cell) * 3 + 6px + max(var(--gl),var(--gr)))}
+ body::before{content:"";position:fixed;inset:3px;border-radius:30px;pointer-events:none;background:linear-gradient(#45406a,#2b2844 45%,#1f1d33);box-shadow:inset 0 2px 0 #6c66a0,inset 0 -3px 0 #100e1c}
+ #app{position:relative}
+ body:not(.gp) canvas{top:calc(50% - 20px);width:min(calc(100vw - var(--side) * 2 - 16px),calc((100vh - 68px) * 5 / 3));width:min(calc(100vw - var(--side) * 2 - 16px),calc((100dvh - 68px) * 5 / 3));
+  border:7px solid #0a0912;border-radius:12px;box-shadow:0 2px 0 #6c66a0}
+ #pad{top:0;bottom:0;align-items:center;padding:0 var(--gr) 0 var(--gl)}
+ #d,#ab{opacity:1}
+ .row{gap:4px}
+ #d i{background:#14121f}#d i.on{background:#55507c}
+ #pause{position:fixed;left:50%;top:auto;bottom:8px;transform:translateX(-50%);margin:0;opacity:.9;height:30px}}
 @media (orientation:portrait) and (max-width:500px){:root{--cell:min(56px,13.5vw);--btn:min(78px,18.5vw)}}
 #join{position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.75);display:flex;justify-content:center;align-items:flex-start;padding:16px}
 #join[hidden]{display:none}
