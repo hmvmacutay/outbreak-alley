@@ -1063,7 +1063,7 @@ function landing_(b,q){const seen=x=>x>PEN.lo+10&&x<PEN.hi-10&&x>cam+4&&x<cam+W-
  const roofs=plats.map(([x,y,w],i)=>({x:x+w/2,perch:i,y})).filter(c=>seen(c.x)).sort((a,c)=>near(a.x,c.x));
  // no guessing: up to the ledge nearest you, then down onto the car nearest you (or you, if there is none close)
  const car=cars[0]&&Math.abs(cars[0].x-q.x)<70?cars[0]:null,to=(b.perch>=0?car:roofs[0])||{x:q.x+9};
- b.sx=b.x;b.sy=b.y;b.tx=inPen(to.x-24,32,80); // no jump ends out by the edgesb.ty=(to.perch===undefined?FLOOR:to.y)-96;
+ /* no jump ends out by the edges */b.sx=b.x;b.sy=b.y;b.tx=inPen(to.x-24,32,80);b.ty=(to.perch===undefined?FLOOR:to.y)-96;
  b.to=to.perch===undefined?-1:to.perch;b.car=to.car===undefined?-1:to.car;b.perch=-1}
 function smashCar(i){const [x,w]=blocks[i];crushed|=1<<i;SURF=[];layout();flash=8;beep(60,.8,25,'sawtooth');beep(100,.5,40,'square');
  boom(x+8,FLOOR-10);boom(x+w-8,FLOOR-14);bangs.push({x:x+w/2,n:10});splat(x+w/2,FLOOR-12,30,['#a83838','#f0a040','#8c8898','#181418']);scars.push([x+w/2,0])}
@@ -1108,7 +1108,7 @@ function warden(b){if(b.flash)b.flash--;
  else if(b.w>300){b.w++;if(b.w===322||b.w===348&&(fast||lab())){const q2=nearest(b.x+24)||q,a=Math.atan2(q2.y+16-(b.y+20),q2.x+9-(b.x+24));const v=lab()?2.6:2;for(const o of lab()?[-.6,-.3,0,.3,.6]:[-.32,0,.32])shots.push({x:b.x+24,y:b.y+20,vx:Math.cos(a+o)*v,vy:Math.sin(a+o)*v,bad:true});beep(150,.25,300,'sawtooth')}
   if(b.w>=370){b.w=0;b.cool=fast?30:55}}
  else if(b.w>200){b.w++;const drop=road()&&b.ty-b.sy>10;if(drop&&b.w<258)b.w++;const k=Math.min(1,(b.w-202)/58);
-  if(b.w<=260){b.x=b.sx+(b.tx-b.sx)*k;b.y=(road()?b.sy+(b.ty-b.sy)*(drop?k*k:k):FLOOR-96)-Math.sin(k*Math.PI)*(drop?14:road()?60:lab()?44:84)}
+  if(b.w<=260){b.x=b.sx+(b.tx-b.sx)*k;b.y=(road()?b.sy+(b.ty-b.sy)*(drop?k*k:k):FLOOR-96)-Math.sin(k*Math.PI)*(drop?14:road()?16:lab()?44:84)}
   if(road()){if(b.w===260){b.perch=b.to;if(b.car>=0)smashCar(b.car);else{beep(50,.6,25,'sawtooth');flash=Math.max(flash,3);for(const d of [-22,22])splat(b.x+24+d,b.y+95,7,['#8c8490','#57505c','#c8b0a0'])}}}
   else if(b.w===261||lab()&&fast&&b.w===290)waves(b);
   if(b.w>=296){b.w=0;b.cool=road()?(b.perch>=0?40:fast?50:70):fast?36:60}}
