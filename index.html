@@ -925,7 +925,7 @@ function touch(x,y,w,h,f=0){
  if(f===3&&!p.on)y+=10;
  if(f===1&&low()||f===2&&hidden())return false;
  return hit(...box(),x,y,w,h)}
-function hurt(){if(demo||p.inv||p.safe||p.dead||state!=='play')return;lives--;p.dead=1;p.vy=-3.6;p.prone=false;beep(520,.7,40,'sawtooth')}
+function hurt(){if(p.inv||p.safe||p.dead||state!=='play')return;lives--;p.dead=1;p.vy=-3.6;p.prone=false;beep(520,.7,40,'sawtooth')}
 function respawn(){if(lives<1){S[cur].out=true;S[cur].was=true;if(S.every(q=>q.out))end('over');return}if(climb){const l=lift(),spots=[...LEDGES,...l<30?[[CAVE+10,FLOOR,80]]:[]].filter(([x,y])=>y+l>80&&y+l<=232);
   const [x,y]=spots.sort((a,b)=>Math.abs(a[1]+l-190)-Math.abs(b[1]+l-190))[0]||[CAVE+30,FLOOR-l];p=newP(x+20);p.y=y-33;p.on=true;
   foes=foes.filter(f=>Math.abs(f.y+tall(f)-y)>2);return}
@@ -5909,7 +5909,7 @@ function tick(){sent++;pollPad();
  guestA=keys.a;
  if(role==='host'){hostTick();if(lost)return;step();if(role==='host'&&sent%2===0)room.presence({role:'host',s:pack(),...stamp()}).catch(()=>{})}else step()}
 // ---- left alone on the start screen, the game shows itself off: two computer players, three short pieces ----
-const DEMO={wait:900,len:1200,clips:[{stage:1,cam:520,guns:['P','P']},{stage:2,cam:60,guns:['N','N']},{stage:3,cam:240,guns:['S','N']}]};
+const DEMO={wait:900,len:1200,every:480,blind:150,lapse:[180,420],clips:[{stage:1,cam:520,guns:['P','P']},{stage:2,cam:60,guns:['N','N']},{stage:3,cam:240,guns:['S','N']}]};
 function demoClip(i){const c=DEMO.clips[i];demo=null;toTitle();duo=true;reset();stage=c.stage;begin();demo={i,n:0};
  op=0;scan=0;cam=c.cam;go('play');
  S.forEach((q,j)=>{q.keys={l:0,r:0,u:0,d:0,a:0,b:0,n:0};use(j);lives=30;Object.assign(p,{gun:c.guns[j],x:cam+56+j*34,y:FLOOR-33,vx:0,vy:0,on:true,dir:1,inv:0,last:null})});use(0);K=S[0].keys;spawn=1}
@@ -5925,6 +5925,11 @@ function demoBot(){each(j=>{const k=K,me=p.x+9,sx=p.x-cam;k.l=k.r=k.u=k.d=k.a=k.
  if(!p.on||pit){k.r=1;p.dir=1}
  else if(sx<lead&&(!near||best>70||sx<40)){k.r=1;p.dir=1;p.last=p.x}
  else if(near&&near.crawl&&best<120)k.d=1;
+ // now and then each one drops their guard and strolls straight into it, or nobody would ever die
+ const off=(demo.n+DEMO.lapse[j])%DEMO.every;
+ if(off<DEMO.blind){
+  // and something is coming the other way to meet them
+  if(off===0)foes.push({x:cam+W+4,y:FLOOR-33,hp:5,wait:40,vx:-1.1,flash:0});k.b=k.u=k.d=0;if(p.on){k.r=1;k.l=0;p.dir=1}return}
  // held on the way up, or it is only a hop and never clears the edge of a hole
  if(p.on&&(pit||stuck||near&&!near.crawl&&best<26)&&t%2||!p.on&&p.vy<0)k.a=1},true)}
 function demoTick(){
