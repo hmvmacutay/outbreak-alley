@@ -197,8 +197,8 @@ let blocks=YARD[0],holes=YARD[1],plats=YARD[2],SURF=[],lamps=[];
 // a car that has blown up is a burnt shell you go straight through
 // on the highway, a car he has landed on is gone (one bit each), and the road keeps the marks
 let crushed=0,scars=[],lurk=0,walkFrom=0,mounted=0; // mounted: one bit per player on a bike
-const farewell=()=>road()&&!riding&&boss&&boss.on&&boss.hp<=0,bikeAt=i=>cam+W-58-i*48;
-const standing=()=>road()&&!riding?blocks.filter((e,i)=>!(crushed>>i&1)):station()?blocks.filter(([x])=>!crates.some(c=>c.k==='c'&&c.open&&c.x===x)):blocks;
+const farewell=()=>road()&&!riding&&boss&&boss.on&&boss.hp<=0,bikeAt=i=>PEN.cam+W-58-i*48;
+const standing=()=>road()&&!riding?[]:station()?blocks.filter(([x])=>!crates.some(c=>c.k==='c'&&c.open&&c.x===x)):blocks;
 function layout(){END=ride()?1e6:station()?SPLIT+1500:road()?520:city()?4140+STRETCH:bay()?3600:lab()?4760:duct()?3400:grave()?4800:3800;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;
  SURF=[...plats,...standing().map(([x,w,h])=>[x,FLOOR-h,w]),...climb?[...LEDGES,TOP_FLOOR]:[]]}
 const wide=f=>f.rider?30:f.win?28:f.hound?70:f.dog?26:f.big?26:f.crawl?24:18,tall=f=>f.win?28:f.hound?44:f.dog?21:f.big?46:f.crawl?15:33,worth=f=>f.rider?500:f.win?400:f.hound?5000:f.gunner?400:f.dog?250:f.big?500:f.swat?600:f.crawl?300:200;
@@ -443,7 +443,7 @@ function surface(){const off=cam;topside=true;climbed=false;climb=null;tomb=null
  items=[];crates=roadCrates();const hp=BOSS_HP[4];bangs=[];
  // a quiet stretch of road to walk before he finds you again
  boss={x:-999,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:1,cool:60,flash:0,w:0,rise:0,on:false};lurk=1;
- each(()=>{p.x=Math.max(0,Math.min(60-cur*24,p.x-off));const on=HWAY[0].find(([x,w])=>p.x+15>x&&p.x+3<x+w);p.y=FLOOR-33-(on?on[2]:0);p.vy=0;p.on=true;p.prone=false;p.inv=Math.max(p.inv,90);p.gen=++gen;S[cur].pos=null},true);
+ each(()=>{p.x=Math.max(0,Math.min(60-cur*24,p.x-off));p.y=FLOOR-33;p.vy=0;p.on=true;p.prone=false;p.inv=Math.max(p.inv,90);p.gen=++gen;S[cur].pos=null},true);
  beep(70,1.2,25,'sawtooth')}
 function toTitle(){dropped=[];use(0);S=[{keys,prevA:1}];K=keys;prevA=1;cam=0;stage=1;go('title')}
 function choose(i){if(i===0&&tries>0){tries--;retry()}else toTitle()}
@@ -1865,7 +1865,7 @@ function step(){
  if(state!=='play')return;
  let lead=-1e9,tail=1e9;each(()=>{lead=Math.max(lead,p.x);tail=Math.min(tail,p.x)});
  penStep();
- if(lead>-1e9&&!ride()&&!opening()&&!penned())cam=Math.max(cam,Math.min(armsOut()?cam:duct()?cam+3:1e9,road()&&topside?cam+2:1e9,lead-125,S.length>1?tail-8:END,city()&&!climbed?CAVE:END,END-W,station()&&!sunk?SPLIT-W:1e9,grave()?[DIG,CATA_END,1e9][zone]:1e9));
+ if(lead>-1e9&&!ride()&&!opening()&&!penned()&&!(road()&&!riding&&boss&&boss.hp<=0))cam=Math.max(cam,Math.min(armsOut()?cam:duct()?cam+3:1e9,road()&&topside?cam+2:1e9,lead-125,S.length>1?tail-8:END,city()&&!climbed?CAVE:END,END-W,station()&&!sunk?SPLIT-W:1e9,grave()?[DIG,CATA_END,1e9][zone]:1e9));
  if(city()&&!climbed&&!climb&&cam>=CAVE)caveIn();
  if(climb)climbStep();
  if(ride())rideStep();
@@ -2999,16 +2999,15 @@ function sewerBack(cm){
    for(let i=0,x=70;x<n;i++,x+=131){g.globalAlpha=.85;R(x,FLOOR,18+rnd(i,20),3,'#6c0c0c');R(x+5,FLOOR+3,8+rnd(i*3,10),2,'#5c0808');g.globalAlpha=1}},0,d)})}
 function ledgeBar(x,y,w,s){R(x,y,w,8,s?'#43584c':'#4c4450');R(x,y,w,2,s?'#90a898':'#98808c');for(let k=4;k<w;k+=8)R(x+k,y+3,3,4,s?'#0c1210':(k>>3)&1?'#a86018':'#18141c')}
 // the highway as you will find it, dy below (or above) its usual place: road, ledges and parked cars
-function roadAhead(dy){highway(0,dy);spareBikes(0,dy,false);for(const c of roadCrates())armoury(c.x,c.y+dy);for(const [x,y,w] of HWAY[2])ledgeBar(x,y+dy,w,true);for(const [x,w,h] of HWAY[0])car(x,FLOOR-h+dy,w,h,x/20|0)}
-// the bikes wait in the shade at the back of the road, right where you will find them, and come up once he is down
+function roadAhead(dy){highway(0,dy);for(const c of roadCrates())armoury(c.x,c.y+dy);for(const [x,y,w] of HWAY[2])ledgeBar(x,y+dy,w,true);for(const [x,w,h] of HWAY[0])car(x,FLOOR-h+dy,w,h,x/20|0);spareBikes(0,dy,false)}
+// the bikes wait in the shade, right where you will find them, and light up once he is down
 const bikeRoll=()=>road()&&!riding&&boss&&boss.hp<=0?Math.max(0,Math.min(1,(boss.dying-40)/70)):0;
 function shadedBike(PAL){const key='bikeD'+PAL.t;let c=PAINT.get(key);
  if(!c){const lit=art('bike'+PAL.t+0,108,76,s=>paintBike(s,0,PAL),false,false);c=document.createElement('canvas');c.width=108;c.height=76;const x=c.getContext('2d');
   x.drawImage(lit,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(14,10,40,.55)';x.fillRect(0,0,108,76);PAINT.set(key,c)}
  return c}
 function spareBikes(cm,dy=0,front=true){const k=bikeRoll();if(k>0!==front)return;
- S.forEach((q,i)=>{if(q.out||mounted>>i&1)return;const PAL=i?HP2:HP,from=PEN.cam+W-47-i*48,
-  x=Math.round((from+(bikeAt(i)+11-from)*k-cm)*2)/2,feet=FLOOR-6+8*k+dy;
+ S.forEach((q,i)=>{if(q.out||mounted>>i&1)return;const PAL=i?HP2:HP,x=Math.round((bikeAt(i)+11-cm)*2)/2,feet=FLOOR+2+dy;
   g.drawImage(shadedBike(PAL),x-27,feet-38,54,38);
   if(k){g.globalAlpha=k;blit('bike'+PAL.t+0,108,76,s=>paintBike(s,0,PAL),x,feet,false,false);g.globalAlpha=1}})}
 function finaleShow(cm){const b=boss;if(!lab()||!b||!b.on||b.hp>0||state!=='play'&&state!=='exit')return;const d=b.dying,x=Math.round(b.x-cm+24),two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,54,l,i?'#d83c48':'#3c6cd8');
@@ -3043,7 +3042,7 @@ function rideTalk(cm){if(state==='intro'||state==='title')chased={};if(!ride()||
  const can=at('can',()=>seen>=(two?270:130)&&rigs.some(r=>r.gone));
  if(can>=0&&can<110)say(me,two?['"AIM FOR THE RED CANS!"']:['"THOSE CANS PACK','A PUNCH."'])}
 function cityBack(cm){
- if(road()){highSky(cm);highway(cm,0);if(!riding)spareBikes(cm,0,false)}
+ if(road()){highSky(cm);highway(cm,0);}
  else if(climbed){highSky(0);roadAhead(0)}
  else{sewerBack(cm);sewerLamps(cm);
   // climbing: the road and the burning skyline come into view from above
@@ -4318,6 +4317,7 @@ function draw(){
    if(hood()||road()){if(w>30)car(x,y,w,h,bx/20|0);else bin(x,y,w,h);continue}
    R(x,y+3,w,h-3,'#14141c');R(x+2,y,w-4,4,'#14141c');R(x+1,y+4,w-2,h-4,'#6c7488');R(x+3,y+1,w-6,4,'#6c7488');R(x+3,y+1,w-6,1,'#b0b8c8');R(x+1,y+4,2,h-4,'#9098ac');R(x+w-4,y+4,3,h-4,'#4c5266');
    R(x+w/2-1,y+5,3,10,'#30323c');R(x+w/2-4,y+8,9,3,'#30323c');R(x+1,y+h-4,w-2,4,'#2c6c30');R(x+3,y+h-6,3,2,'#38983c')}
+  if(road()&&!riding)spareBikes(cm,0,false);
   for(const [hx,w,deep] of climbed?[]:holes){const x=hx-cm;if(x+w<-30||x>W+8)continue;const h=deep?40:20;if(city()){if(hx<CAVE)sludge(x,w);else manhole(x,w);continue}
    if(grave()){pit(x,w,hx,deep,hx>=CATA?FLAG:SOD);continue}
    if(station()){crater(x,w,deep);continue}
