@@ -56,6 +56,9 @@ body.gp #d,body.gp #ab{visibility:hidden}
  /* sized from the screen height, so the pads stay thumb-sized on any phone or tablet */
  :root{--cell:clamp(52px,20vh,104px);--btn:clamp(76px,28vh,150px)}}
 @media (orientation:portrait) and (min-width:700px){:root{--cell:96px;--btn:136px}#pad{max-width:none}}
+/* phones: a short side under 500px. the tablet sizes above would cover far too much of the picture */
+@media (orientation:landscape) and (max-height:500px){:root{--cell:clamp(44px,14vh,60px);--btn:clamp(60px,19vh,82px)}#d i{font-size:20px}#a,#b{font-size:23px}}
+@media (orientation:portrait) and (max-width:500px){:root{--cell:min(56px,13.5vw);--btn:min(78px,18.5vw)}}
 #join{position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.75);display:flex;justify-content:center;align-items:flex-start;padding:16px}
 #join[hidden]{display:none}
 #join>div{width:100%;max-width:320px;background:var(--bg);border:3px solid var(--shell);border-radius:12px;padding:14px;text-align:center}
