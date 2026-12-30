@@ -627,7 +627,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){loreNext=0;loreAt=null;loreDue=null;rigs=[];rigAt=700;rigN=0;droneAt=null;chute=0;tankHits=[0,0];lodged=[];crashN=-1;panelN=0;vigilN=-1;SURF=[];felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;burst7=[];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){loreNext=0;loreAt=null;loreDue=null;rigs=[];rigAt=700;rigN=0;yard=null;droneAt=null;chute=0;tankHits=[0,0];lodged=[];crashN=-1;panelN=0;vigilN=-1;SURF=[];felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;burst7=[];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -949,7 +949,7 @@ function ring(to){const c=to||ac;if(!c)return;const n=c.currentTime,o=c.createOs
 // for the host: heard here and passed on. a spread of pellets landing at once rings only once
 function clang(){if(t>=clangAt&&t-clangAt<4)return;clangAt=t;ring();fx.push([++fxId,7])}
 function hitFoe(f,dmg,who){if(dmg<90&&f.hp>0){if(f.full===undefined)f.full=f.hp+(f.shield||0);if(f.full>=4)clang()}if(f.lard){if(dmg<90)dmg=1;if(f.hp<1)return}if(f.shield>0){if(dmg<90){f.flash=5;f.shield--;
-  if(f.shield){splat(f.x+9+(f.vx<0?-9:9),f.y+14,4,['#c8d0e0','#8c9cbc','#ffe060'])}else{splat(f.x+9+(f.vx<0?-9:9),f.y+14,18,['#8c9cbc','#5c6884','#242a38','#c8d0e0']);beep(240,.3,60,'square')}return}f.shield=0}const had=f.hp;f.hp-=dmg;f.flash=5;if(f.rider&&f.hp<1&&had>0){bikeDown(f.x+15,f.y+20);fx.push([++fxId,3,f.x+15|0,f.y+20|0])}if(f.swat&&had>2){if(f.hp>2)beep(1100,.05,700);else if(f.hp>0){splat(f.x+9,f.y+12,14,['#48546c','#5c6884','#8c9cbc','#242a38']);beep(300,.2,80,'square')}}if(f.hp<1&&f.lard){award(who,worth(f));lardBurst(f,who)}else if(f.hp<1){splat(f.x+(wide(f)/2),f.y+(f.crawl?8:14),f.big?44:22,city()&&f.crawl?['#60d830','#2c8c20','#a0f060','#185810']:undefined);award(who,worth(f));beep(120,.15,40,'sawtooth');if(f.big&&under())for(const a of [-2.7,-2.1,-1,-.45])shots.push({x:f.x+13,y:f.y+20,vx:Math.cos(a)*1.7,vy:Math.sin(a)*1.7,bad:true})}}
+  if(f.shield){splat(f.x+9+(f.vx<0?-9:9),f.y+14,4,['#c8d0e0','#8c9cbc','#ffe060'])}else{splat(f.x+9+(f.vx<0?-9:9),f.y+14,18,['#8c9cbc','#5c6884','#242a38','#c8d0e0']);beep(240,.3,60,'square')}return}f.shield=0}const had=f.hp;f.hp-=dmg;if(f.hound)f.hp=Math.max(f.hp,dogKeep());f.flash=5;if(f.rider&&f.hp<1&&had>0){bikeDown(f.x+15,f.y+20);fx.push([++fxId,3,f.x+15|0,f.y+20|0])}if(f.swat&&had>2){if(f.hp>2)beep(1100,.05,700);else if(f.hp>0){splat(f.x+9,f.y+12,14,['#48546c','#5c6884','#8c9cbc','#242a38']);beep(300,.2,80,'square')}}if(f.hp<1&&f.lard){award(who,worth(f));lardBurst(f,who)}else if(f.hp<1){splat(f.x+(wide(f)/2),f.y+(f.crawl?8:14),f.big?44:22,city()&&f.crawl?['#60d830','#2c8c20','#a0f060','#185810']:undefined);award(who,worth(f));beep(120,.15,40,'sawtooth');if(f.big&&under())for(const a of [-2.7,-2.1,-1,-.45])shots.push({x:f.x+13,y:f.y+20,vx:Math.cos(a)*1.7,vy:Math.sin(a)*1.7,bad:true})}}
 // the bike goes straight through a gunman and sends him cartwheeling
 function thrown(x,y){wrecks.push({x,y,at:t,man:1});beep(75,.3,45,'square')}
 function runOver(f){f.hp=0;splat(f.x+9,f.y+14,20);thrown(f.x+9,f.y+16);fx.push([++fxId,4,f.x+9|0,f.y+16|0]);award(cur,worth(f))}
@@ -1074,7 +1074,7 @@ function hitBoss(dmg,weak,fire,laser){if(city()&&boss.reach)return;if(weak){dmg*
 const GUNS={P:{name:'PISTOL',cool:18},N:{name:'CARBINE',cool:5},S:{name:'SPREAD',cool:7,col:'#e8a020'},M:{name:'RAPID',col:'#2860d8'},L:{name:'LASER',cool:20,col:'#d83c48'},F:{name:'FLAME',cool:4,col:'#e06018'},H:{name:'HOMING',cool:7,col:'#8838c0'}};
 function nuke(){flash=14;beep(900,1,30,'sawtooth');
  const on=e=>e.x>cam-24&&e.x<cam+W;
- for(const f of foes)if(on(f)){f.hp=f.hound?f.hp-8:0;splat(f.x+9,f.y+10);if(f.hp<=0)award(cur,worth(f))}
+ for(const f of foes)if(on(f)){f.hp=f.hound?Math.max(f.hp-8,dogKeep()):0;splat(f.x+9,f.y+10);if(f.hp<=0)award(cur,worth(f))}
  for(const v of birds)if(on(v)){v.done=1;splat(v.x+10,v.y+6,12);award(cur,400)}
  for(const q of drones)if(on(q)){q.done=1;boom(q.x+12,q.y+9)}
  foes=foes.filter(f=>f.hp>0);birds=birds.filter(v=>!v.done);drones=drones.filter(q=>!q.done);shots=shots.filter(s=>!s.bad);
@@ -1756,7 +1756,7 @@ function turning(f,left){if(!f.turn)return false;f.turn--;const n=PIVOT-f.turn;i
 function clearSpot(rel){const xs=[];each(()=>{if(!p.dead)xs.push(p.x-cam+9)});if(!xs.length)return rel;
  const room=90,a=Math.min(...xs)-room,b=Math.max(...xs)+room,ok=[a,b].filter(v=>v>=24&&v<=W-24);
  return ok.length?ok.sort((u,v)=>Math.abs(u-rel)-Math.abs(v-rel))[0]:a>W-b?Math.max(8,a):Math.min(W-8,b)}
-function hounding(f){const fast=HARD&&boss.hp<boss.max/2,was=f.rel;f.tick=(f.tick||0)+1;f.st=f.st|0;
+function hounding(f){if(f.st===5)return;const fast=HARD&&boss.hp<boss.max/2,was=f.rel;f.tick=(f.tick||0)+1;f.st=f.st|0;
  const [dir,leaps]=HARD?HOUND[(f.go|0)%4]:[f.side||1,(f.go|0)%3===2?1:0],next=d=>{f.st=0;f.tick=0;f.go=(f.go|0)+1;f.side=-d};let y=FLOOR-44;
  if(f.st===4){if(f.turn===undefined)f.turn=PIVOT;if(!turning(f,true)){f.charge=0;f.crawl=true;f.rel-=4.5;if(f.rel<-80)next(-1),f.go=0,f.turn=0}}
  else if(!f.st){const wait=HARD?fast?48:68:100,warn=HARD?42:74,peek=HARD?0:Math.max(0,Math.min(1,(f.tick-wait+warn)/24))*52;
@@ -1783,7 +1783,7 @@ function marker(f){if(f.charge!==4&&f.charge!==5||(t>>(HARD?2:3))&1)return;const
 const dogHp=()=>HARD?110:S.filter(q=>!q.out).length>1?65:40;let rigs=[],rigAt=700,rigN=0,wrecks=[],bombGiven=false,homeGiven=false;
 // one shot takes the can, the car goes with it, and so does anyone close by
 function blowRig(r){if(r.gone)return;r.gone=1;flash=4;for(const [dx,dy] of [[55,-12],[30,-18],[8,-10],[40,-44],[66,-30]])boom(r.x+dx,FLOOR+dy);beep(45,.9,22,'sawtooth');
- for(const f of foes)if(f.hp>0&&Math.abs(f.x+wide(f)/2-r.x-40)<85){if(f.hound){f.hp-=15;f.flash=12;splat(f.x+30,f.y+16,30);if(f.hp<=0)award(cur,worth(f))}else hitFoe(f,99,cur)}}
+ for(const f of foes)if(f.hp>0&&Math.abs(f.x+wide(f)/2-r.x-40)<85){if(f.hound){f.hp=Math.max(f.hp-15,dogKeep());f.flash=12;splat(f.x+30,f.y+16,30);if(f.hp<=0)award(cur,worth(f))}else hitFoe(f,99,cur)}}
 function riding_(f){if(breather()){f.st=f.charge=0;f.x+=RS-2.6;return} // they peel off and drop back
  const q=nearest(f.x);f.st=f.st|0;f.tick=(f.tick|0)+1;f.charge=f.st;
  if(!f.st){const d=q?q.x-44-34*Math.max(0,foes.filter(e=>e.rider).indexOf(f))-f.x:0;f.x+=RS+Math.max(-1.6,Math.min(1.3,d*.05));if(Math.abs(d)<6&&f.tick>55){f.st=1;f.tick=0;beep(120,.4,60,'sawtooth')}}
@@ -1832,6 +1832,58 @@ function drawLoose(cm){const n=boss.dying;if(n<WR.bail||n>=WR.hit)return;const u
 function crashTalk(cm){if(!crashing()||state!=='play')return;const n=boss.dying,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  if(n>WR.talk&&n<WR.talk+95)say(me,two?['"THERE GOES OUR RIDE."']:['"THERE GOES MY RIDE."']);
  else if(n>WR.talk+110&&n<WR.end(two)-8)say(two?1:me,two?['"HANGAR 6 IS RIGHT THERE.','ON FOOT, THEN."']:['"THERE\'S HANGAR 6.','GUESS I\'M WALKING."'])}
+// the gate of the Hangar 6 compound, met once the hound is down to a fifth of its health. that last fifth
+// holds until it has come through the gate behind you
+let yard=null;
+const dogKeep=()=>ride()&&boss&&boss.w&&!(yard&&yard.dog)?Math.ceil(boss.max*.2):0;
+function compoundStep(){const h=foes.find(f=>f.hound);
+ if(!yard&&boss.w&&!boss.dying&&h&&h.hp<=dogKeep()){yard={x:cam+W+430,cam0:cam,n:0,bike:0,dog:0};beep(520,.5,200,'square')}
+ if(!yard)return;yard.n++;const x=yard.x-cam;
+ rigs=rigs.filter(r=>Math.abs(r.x-yard.x+10)>190);
+ if(h&&!yard.dog&&h.st===0){h.tick=0;h.charge=0} // no new attack is called while the gate is coming
+ // it drops in behind for the gate (once it is back on the ground), harmless while it follows
+ if(h&&!yard.dog&&x<W+150&&!pouncing(h.charge)){if(h.st!==5){h.st=5;h.turn=0;if(h.rel>W+40||h.rel<-80)h.rel=-80}
+  const was=h.rel;h.rel+=Math.max(-5,Math.min(5,46-h.rel));h.charge=12;h.crawl=h.rel>50;h.vx=RS+h.rel-was;h.x=cam+h.rel-35;h.y=FLOOR-44}
+ const smash=big=>{flash=big?7:4;beep(big?70:55,.6,big?40:30,'sawtooth');beep(900,.2,500,'square');boom(yard.x+6,FLOOR-24)};
+ if(!yard.bike){let front=0;each(()=>{if(!p.dead)front=Math.max(front,p.x-cam+34)},true);if(front&&x<=front){yard.bike=yard.n;smash(true)}}
+ // through it, then it lopes clear and is there to be finished
+ if(yard.bike&&!yard.dog&&h&&h.st===5&&x<=h.rel+52){yard.dog=yard.n;smash(false);h.st=3;h.tick=7;h.crawl=false;h.flash=0;beep(90,.9,40,'sawtooth')}}
+// chain link fencing between two screen x positions
+function chainlink(a,b,top,col){a=Math.max(-8,a);b=Math.min(W+8,b);if(b<=a)return;g.save();g.beginPath();g.rect(a,top,b-a,FLOOR-4-top);g.clip();g.strokeStyle=col;g.lineWidth=.7;g.beginPath();
+ const off=((-cam%8)+8)%8;for(let x=Math.floor((a-60)/8)*8+off;x<b+60;x+=8){g.moveTo(x,top);g.lineTo(x+FLOOR-top,FLOOR);g.moveTo(x,top);g.lineTo(x-FLOOR+top,FLOOR)}g.stroke();g.restore()}
+function compoundBack(cm){if(!yard)return;const x=yard.x-cm,from=x-380;
+ // inside the wire: hangars, parked trucks, a tower
+ if(x<W+200){g.save();g.beginPath();g.rect(Math.max(0,x),-HIGH,W+HIGH,FLOOR-4+HIGH);g.clip();
+  g.fillStyle='#24163a';g.fillRect(0,FLOOR-44,W,40);
+  const o=-((cm*.45)%260);for(let i=-1;i<3;i++){const X=o+i*260;
+   R(X+10,FLOOR-52,130,52,'#2c3040');g.fillStyle='#3c4254';g.beginPath();g.ellipse(X+75,FLOOR-52,65,30,0,Math.PI,0);g.fill();
+   for(let k=14;k<140;k+=9)R(X+k,FLOOR-50,1,46,'#20242f');R(X+40,FLOOR-40,70,36,'#0c0e16');R(X+38,FLOOR-44,74,4,'#c8a020');g.fillStyle='#f0c030';g.font='bold 9px monospace';g.textAlign='center';g.fillText('HANGAR '+(i&1?'5':'4'),X+75,FLOOR-56);
+   R(X+182,FLOOR-84,4,84,'#181c28');R(X+212,FLOOR-84,4,84,'#181c28');R(X+174,FLOOR-102,50,20,'#20242f');R(X+180,FLOOR-97,38,8,'#ffe090');R(X+170,FLOOR-106,58,5,'#10121a')}
+  const o2=-((cm*.75)%190);for(let i=-1;i<3;i++){const X=o2+i*190;R(X+20,FLOOR-30,46,22,'#3c4a30');for(let k=22;k<64;k+=8)R(X+k,FLOOR-30,2,22,'#2c3822');R(X+66,FLOOR-24,18,16,'#4c5a3c');R(X+70,FLOOR-21,10,6,'#8ca0b0');for(const w of [28,52,76])disc(X+w,FLOOR-8,5,'#0c0c10')}
+  R(0,FLOOR-10,W,6,'#4c4858');for(let k=-((cm)%20);k<W;k+=20){R(k,FLOOR-10,10,6,'#c8a020')}
+  g.restore()}
+ // outside it: the perimeter fence, floodlights and a warning
+ const a=Math.max(0,from),b=Math.min(W,x);
+ if(b>a){chainlink(a,b,FLOOR-48,'#8c90a8');R(a,FLOOR-49,b-a,2,'#a8acc0');for(let k=a-((cm%14)+14)%14;k<b;k+=14){disc(k+4,FLOOR-52,3,'#00000000');R(k,FLOOR-54,8,1,'#c8ccdc');R(k+3,FLOOR-56,1,5,'#c8ccdc')}
+  for(let px=Math.ceil(from/1);px<x;px+=64)if(px>-6&&px<W+6)R(px,FLOOR-56,3,52,'#585c70')}
+ for(const fx of [x-300,x-130,x+150])if(fx>-40&&fx<W+40){R(fx,FLOOR-92,3,88,'#20222c');R(fx-9,FLOOR-96,21,7,'#383c4c');for(let k=0;k<3;k++)R(fx-7+k*6,FLOOR-94,4,3,'#fffbe0');
+  g.globalAlpha=.13;g.fillStyle='#fff6c0';g.beginPath();g.moveTo(fx-6,FLOOR-90);g.lineTo(fx+9,FLOOR-90);g.lineTo(fx+40,FLOOR-4);g.lineTo(fx-36,FLOOR-4);g.fill();g.globalAlpha=1}
+ const sx=x-250;if(sx>-110&&sx<W+10){R(sx+10,FLOOR-44,3,40,'#585464');R(sx+88,FLOOR-44,3,40,'#585464');R(sx,FLOOR-72,101,32,'#e8e0d0');R(sx+2,FLOOR-70,97,28,'#a01c24');g.textAlign='center';g.fillStyle='#fff';g.font='bold 9px monospace';g.fillText('RESTRICTED AREA',sx+50,FLOOR-59);g.fillStyle='#ffe060';g.fillText('HANGAR 6  500 M',sx+50,FLOOR-47)}
+ // the gate across the road
+ if(x>-90&&x<W+90){
+  R(x+22,FLOOR-44,34,40,'#3c4254');R(x+20,FLOOR-48,38,5,'#20222c');R(x+27,FLOOR-36,24,13,yard.bike?'#10121a':'#ffe090'); // guard booth
+  R(x+12,FLOOR-70,7,66,'#2c2e3a');R(x+12,FLOOR-70,7,3,'#8c90a8');
+  if(!yard.bike){g.save();g.globalAlpha=.9;chainlink(x-6,x+12,FLOOR-62,'#c8ccdc');g.restore();R(x-7,FLOOR-63,20,3,'#a8acc0');R(x-7,FLOOR-6,20,3,'#a8acc0');R(x-7,FLOOR-63,3,59,'#a8acc0');
+   for(let k=0;k<5;k++)R(x-7+k*4,FLOOR-38,4,9,k&1?'#14141c':'#f0c030');g.fillStyle='#fff';R(x-8,FLOOR-56,22,9,'#a01c24');g.fillStyle='#fff';g.font='bold 7px monospace';g.textAlign='center';g.fillText('STOP',x+3,FLOOR-49)}
+  else{R(x+2,FLOOR-64,12,3,'#a8acc0');g.strokeStyle='#c8ccdc';g.lineWidth=1;g.beginPath();g.moveTo(x+12,FLOOR-62);g.lineTo(x+2,FLOOR-44);g.lineTo(x+9,FLOOR-38);g.moveTo(x+12,FLOOR-50);g.lineTo(x+4,FLOOR-52);g.stroke();
+   if(!yard.dog){R(x-4,FLOOR-30,10,3,'#f0c030');R(x+2,FLOOR-28,3,24,'#a8acc0')}}}}
+function compoundFront(cm){if(!yard)return;
+ for(const [hit,big] of [[yard.bike,1],[yard.dog,0]]){if(!hit)continue;const age=yard.n-hit;
+  for(let i=0;i<(big?14:9);i++){const r=j=>((i*73+j*131+big*29)%97)/97,vx=2+r(1)*4.5,vy=-1-r(2)*4,y0=FLOOR-12-r(3)*44,
+    land=(-vy+Math.sqrt(vy*vy+.44*(FLOOR-3-y0)))/.22,a=Math.min(age,land),x=yard.x+4+vx*a-cm;if(x<-20||x>W+20)continue;
+   const w=6+r(4)*12,k=i%3;g.save();g.translate(x,y0+vy*a+.11*a*a);g.rotate(r(5)*6+(r(6)-.5)*.5*a);
+   if(k===2){R(-w/2,-2,w/2,4,'#f0c030');R(0,-2,w/2,4,'#14141c')}else{R(-w/2,-1,w,2,'#c8ccdc');if(k)for(let j=0;j<w;j+=4)R(-w/2+j,-4,1,7,'#8c90a8')}g.restore()}}
+ if(yard.n>6&&yard.n<80&&!yard.bike){let who=null;each(()=>{if(who===null&&!p.dead)who=p.x-cm+9},true);if(who!==null)says(who,92,['"THERE\'S THE COMPOUND.','ALMOST THERE!"'],'#3c6cd8')}}
 function rideStep(){
  if(!boss.w&&!boss.intro&&cam>=RIDE_END){boss.intro=LULL;shots=shots.filter(s=>!s.bad)}
  if(breather()){const n=LULL-(--boss.intro);
@@ -1839,7 +1891,7 @@ function rideStep(){
   if(n===280)foes.push({x:cam-115,rel:-80,y:FLOOR-44,hound:1,st:0,charge:0,hp:dogHp(),vx:RS,flash:0,intro:1});
   const h=foes.find(f=>f.hound);if(h){const was=h.rel;h.rel=Math.min(64,h.rel+3.4);h.charge=0;h.crawl=false;h.vx=RS+h.rel-was;h.x=cam+h.rel-35;if(n===330)beep(90,.9,40,'sawtooth')}
   if(!boss.intro){boss.w=1;boss.hp=boss.max=h?h.hp:dogHp();if(h){h.st=4;h.intro=0;h.tick=0}}}
- rigs=rigs.filter(r=>r.x>cam-90);if(boss.dying)crashStep();
+ rigs=rigs.filter(r=>r.x>cam-90);if(boss.dying)crashStep();compoundStep();
  // they keep coming even once the dog is loose: the cans are the best thing to hit it with
  if(!boss.dying&&cam+W+30>=rigAt){const x=rigAt+(BARS.some(b=>Math.abs(b-rigAt-30)<50)?110:0);rigs.push({id:++nid,x,gone:0});if(!boss.w&&cam<RIDE_END-600&&rigN%4===1)foes.push({x:x+10,y:FLOOR-49,leap:1,hp:2,vx:0,flash:0});rigN++;rigAt+=boss.w?420:560}
  // tuned for a pistol: a couple on you at a time, and only one of them shooting (one more of each with two riders)
@@ -2229,6 +2281,9 @@ function stationBack(cm){
 function tile(key,w,off,paint,dy=0){let c=LAY[key];if(!c){c=LAY[key]=document.createElement('canvas');c.width=w;c.height=240;const keep=g;g=c.getContext('2d');paint(w);g=keep}
  for(let x=-(Math.round(off)%w);x<W;x+=w)g.drawImage(c,x,dy)}
 // the chase road: every layer is painted once, then only slid along. the nearer it is, the faster it goes by
+function roadSigns(cm){const off=cm*.7;
+ for(const [x0,w,label] of [[250,62,'HANGAR 6 ▶'],[730,46,'EXIT 9']])for(let x=((x0-off)%960+960)%960-960;x<W;x+=960){if(x+w<0||yard&&x+(cm-yard.cam0)*.7>=W)continue;
+  R(x+6,FLOOR-52,3,35,'#585464');R(x+w-9,FLOOR-52,3,35,'#585464');R(x,FLOOR-58,w,19,'#e8f0e8');R(x+1,FLOOR-57,w-2,17,'#14603c');g.fillStyle='#fff';g.font='bold 8px monospace';g.textAlign='center';g.fillText(label,x+w/2,FLOOR-45)}}
 function rideBack(cm){
  dusk();
  tile('r1',640,cm*.12,n=>towers(n,'#2c1c48','#f0a040',40,40));
@@ -2239,8 +2294,8 @@ function rideBack(cm){
  // the roadside: trees, lamp posts, signs and the barrier wall
  tile('r3',960,cm*.7,n=>{for(let x=30;x<n;x+=96){disc(x,FLOOR-36,11,'#141028');disc(x+9,FLOOR-30,9,'#141028');disc(x-8,FLOOR-28,8,'#141028');R(x-1,FLOOR-30,3,30,'#141028')}
    for(let x=70;x<n;x+=160){R(x,FLOOR-66,3,66,'#181420');R(x-14,FLOOR-66,17,3,'#181420');R(x-14,FLOOR-63,6,3,'#ffe090');g.globalAlpha=.14;disc(x-11,FLOOR-58,9,'#ffe090');g.globalAlpha=1}
-   for(const [x,w,label] of [[250,62,'HANGAR 6 ▶'],[730,46,'EXIT 9']]){R(x+6,FLOOR-52,3,52,'#585464');R(x+w-9,FLOOR-52,3,52,'#585464');R(x,FLOOR-58,w,19,'#e8f0e8');R(x+1,FLOOR-57,w-2,17,'#14603c');g.fillStyle='#fff';g.font='bold 8px monospace';g.textAlign='center';g.fillText(label,x+w/2,FLOOR-45)}
    R(0,FLOOR-17,n,13,'#3c3448');R(0,FLOOR-17,n,2,'#6c647c');for(let x=0;x<n;x+=32)R(x,FLOOR-15,1,11,'#282034')});
+ roadSigns(cm);
  // the road itself, its paint and scuffs drawn out into streaks
  tile('r4',640,cm,n=>{R(0,FLOOR-4,n,4,'#585060');for(let x=0;x<n;x+=16)R(x,FLOOR-4,8,1,'#8c8490');R(0,FLOOR,n,40,'#1c181c');R(0,FLOOR,n,2,'#8c8490');
    for(let i=0;i<70;i++)R((i*97)%(n-30),FLOOR+4+(i*13)%34,10+(i*7)%20,1,i%3?'#2c262e':'#3c3440');for(let x=0;x<n;x+=80){R(x,FLOOR+19,38,3,'#c8a020');R(x+38,FLOOR+20,8,1,'#6c5810')}});
@@ -5267,7 +5322,7 @@ function draw(){
  const near=closeUp(cm);if(near){g.translate(0,FLOOR+(near.z-1)*24);g.scale(near.z,near.z);g.translate(-near.left,-FLOOR)}
  const scene=theme()+(ride()?10:0);if(scene!==painted){for(const k in LAY){LAY[k].width=0;delete LAY[k]}painted=scene}
  const dip=plunge();g.translate(0,-dip);const off=chuteOff();g.translate(0,off);
- if(under())deepBack(cm);else if(ride())rideBack(cm);else if(station())stationBack(cm);else if(city()||road())cityBack(cm);else if(grave())yardBack(cm);else hoodBack(cm);
+ if(under())deepBack(cm);else if(ride()){rideBack(cm);compoundBack(cm)}else if(station())stationBack(cm);else if(city()||road())cityBack(cm);else if(grave())yardBack(cm);else hoodBack(cm);
  if(ride()&&boss&&boss.dying&&state!=='title')hangar(170-(travel(WR.hit)-travel(boss.dying))/1.15);
  const up2=lift();g.translate(0,up2);
  if(state!=='title'){
@@ -5344,7 +5399,7 @@ function draw(){
    if(f.charge&&f.spit){const m=x+(flip?3:13),n=f.charge>10?(42-f.charge)/8|0:0;R(m,f.y+10,3,3+n,'#80f040');if(n>1)R(m+1,f.y+15+n,2,2,'#80f040')}}
   
   if(station())for(const f of foes)if(f.dog)drawDog(f,Math.round(f.x-cm));
-  if(ride())for(const f of foes)if(f.hound)marker(f);
+  if(ride()){for(const f of foes)if(f.hound)marker(f);compoundFront(cm)}
   if(ride()&&boss.w&&!boss.dying){R(W/2-64,vy+10,128,6,'#000');R(W/2-63,vy+11,Math.max(0,boss.hp)*126/boss.max,4,'#d83c48')}
   if(tomb&&climb)drawTomb(cm);
   if(wormDying())drawCorpse(boss,cm);
@@ -5661,7 +5716,7 @@ const n0=v=>Math.round(v);
 function pack(){if(state==='title')return{g:mate,st:'title'};
  const all=S.map((q,i)=>{const live=[];use(i);live.push(n0(p.x),n0(p.y),+p.vx.toFixed(1),p.dir,+p.on,+p.prone,p.dead,+!!p.pit,p.inv,K.l|K.r<<1|K.u<<2|K.d<<3|K.b<<4,lives,+!!q.out,p.gen,p.gun,p.lvl,+p.rapid,p.kick|0);return live});use(0);
  const b=boss;fx=fx.slice(-18);
- const o={g:mate,st:state,lr:[loreNext,loreAt===null?null:t-loreAt],ch:chute,tk:tankHits,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,cs:crushed,sc2:scars,rg:rigs.map(r=>[r.id,r.x,r.gone]),mt:mounted,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),br:burst7,fl:flash,sc:S.map(q=>q.score||0),p:all,
+ const o={g:mate,st:state,lr:[loreNext,loreAt===null?null:t-loreAt],ch:chute,tk:tankHits,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,cs:crushed,sc2:scars,rg:rigs.map(r=>[r.id,r.x,r.gone]),yd:yard?[n0(yard.x),n0(yard.cam0),yard.n,yard.bike,yard.dog]:0,mt:mounted,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),br:burst7,fl:flash,sc:S.map(q=>q.score||0),p:all,
   f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,f.win==='s'?10:f.win==='b'?11:f.nade?9:f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.rider?13:f.leap?14:f.shield>0?16:f.swat?(f.hp>2?5:6):f.lard?17:f.tough?7:f.suit?12:f.op!==undefined?15:f.cop?18:0,idOf(f),f.shield?f.shield:f.op|0]),hz:haz,
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
@@ -5679,7 +5734,7 @@ function unpack(o){if(o.st==='title'){state='title';return}
   Object.assign(p,{dead:a[6],pit:!!a[7],inv:a[8],gen:a[12],gun:a[13],lvl:a[14],rapid:!!a[15]});if(!mine||o.b?.[18])p.kick=a[16];
   if(!mine){const m=a[9];Object.assign(K,{l:m&1,r:m>>1&1,u:m>>2&1,d:m>>3&1,b:m>>4&1})}lives=a[10];S[i].out=!!a[11]});use(0);
  if(o.ch>=CHUTE.land&&chute>0&&chute<CHUTE.land)beep(70,.4,30,'square');chute=o.ch|0;if(String(o.tk)!==String(tankHits)){tankHits=[...o.tk||[0,0]];SURF=[]}
- state=o.st;[zone,trip]=o.zn||[0,0];[tremor,tremors]=o.tm||[0,0];SINK.length=0;SINK.push(...o.tm&&o.tm[2]||[]);cracks=o.tm&&o.tm[3]||[];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;topside=!!o.ts;if(crushed!==(o.cs|0)){crushed=o.cs|0;SURF=[]}scars=o.sc2||[];rigs=(o.rg||[]).map(([id,x,gone])=>({id,x,gone}));mounted=o.mt|0;riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
+ state=o.st;[zone,trip]=o.zn||[0,0];[tremor,tremors]=o.tm||[0,0];SINK.length=0;SINK.push(...o.tm&&o.tm[2]||[]);cracks=o.tm&&o.tm[3]||[];climb=o.cl?{lift:o.cl[0],n:o.cl[1],high:[]}:null;climbed=!!o.cd;topside=!!o.ts;if(crushed!==(o.cs|0)){crushed=o.cs|0;SURF=[]}scars=o.sc2||[];rigs=(o.rg||[]).map(([id,x,gone])=>({id,x,gone}));yard=o.yd?{x:o.yd[0],cam0:o.yd[1],n:o.yd[2],bike:o.yd[3],dog:o.yd[4]}:null;mounted=o.mt|0;riding=!!o.rd;ph=o.ph;sel=o.sl;tries=o.tr;stage=o.sg;cam=o.c;flash=o.fl;o.sc.forEach((v,i)=>{if(S[i])S[i].score=v});
  foes=o.f.map(a=>({x:a[0],y:a[1],crawl:!!a[2],vx:a[3],flash:a[4],vy:a[5]?1:undefined,big:!!a[6],charge:a[7],gunner:a[8]===1,dog:a[8]===2,hound:a[8]===3,runner:a[8]===4,rider:a[8]===13,leap:a[8]===14,nade:a[8]===9,win:a[8]===10?'s':a[8]===11?'b':undefined,swat:a[8]===5||a[8]===6||a[8]===9||a[8]===16,shield:a[8]===16?a[10]:0,lard:a[8]===17,tough:a[8]===7,cop:a[8]===18,suit:a[8]===12,id:a[9],op:a[8]===15?a[10]:undefined,hp:a[8]===5||a[8]===16?6:2,spit:(city()||lab())&&a[7]>0}));
  birds=o.v.map(a=>({x:a[0],y:a[1],vx:a[2],age:a[3],id:a[4]}));drones=o.q.map(a=>({x:a[0],y:a[1],age:a[2],id:a[3]}));
  haz=o.hz||[];hazCam=o.c;
