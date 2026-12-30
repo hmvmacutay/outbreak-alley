@@ -198,8 +198,12 @@ let blocks=YARD[0],holes=YARD[1],plats=YARD[2],SURF=[],lamps=[];
 // on the highway, a car he has landed on is gone (one bit each), and the road keeps the marks
 let crushed=0,scars=[],lurk=0,walkFrom=0,mounted=0; // mounted: one bit per player on a bike
 const farewell=()=>road()&&!riding&&boss&&boss.on&&boss.hp<=0,bikeAt=i=>PEN.cam+W-58-i*48;
+// how far each trailer roof has given: whole, dented, caved in, flattened
+const ROOF_SAG=[0,3,8,8];
 const standing=()=>road()&&!riding?[]:station()?blocks.filter(([x])=>!crates.some(c=>c.k==='c'&&c.open&&c.x===x)):blocks;
 function layout(){END=ride()?1e6:station()?SPLIT+1500:road()?520:city()?4140+STRETCH:bay()?3600:lab()?4760:duct()?3400:grave()?4800:3800;const set=bay()?BAY:duct()?DUCT:lab()?LABS:ride()?ROAD:road()?HWAY:station()?STATION:city()?TOWN:grave()?YARD:HOOD;if(blocks===set[0]&&SURF.length&&surfUp===!!climb)return;[blocks,holes,plats]=set;surfUp=!!climb;
+ // a battered roof sits lower, so whoever is on it stands down in the dent
+ if(set===HWAY)plats=set[2].map(([x,y,w],i)=>[x,y+ROOF_SAG[hits(i)],w]);
  SURF=[...plats.filter((e,i)=>!broken(i)),...standing().map(([x,w,h])=>[x,FLOOR-h,w]),...climb?[...LEDGES,TOP_FLOOR]:[]]}
 const wide=f=>f.rider?30:f.win?28:f.hound?70:f.dog?26:f.big?26:f.crawl?24:18,tall=f=>f.win?28:f.hound?44:f.dog?21:f.big?46:f.crawl?15:33,worth=f=>f.rider?500:f.win?400:f.hound?5000:f.gunner?400:f.dog?250:f.big?500:f.swat?600:f.crawl?300:200;
 const lean=n=>Math.min(1,Math.pow(Math.max(0,n-30)/26,2))*Math.PI/2;
@@ -3047,13 +3051,15 @@ function trailerArt(i,d,w,H){return baked('trailer'+i+d,w+40,H+12,()=>{const X=4
  box=(a,b,c,e,col)=>{R(a-1,b-1,c+2,e+2,ink);R(a,b,c,e,col)},wheel=cx=>{disc(cx,F-5,6,ink);disc(cx,F-5,4,'#343440');disc(cx,F-5,1.8,'#8c90a4')},
  bowl=(k,at,half,depth)=>depth*Math.max(0,1-((k-at)/half)**2),
  // how far the roof has sunk at each step along it: smooth hollows where he came down
- sag=k=>Math.round(d===1?bowl(k,w*.4,w*.3,4):d===2?Math.max(bowl(k,w*.4,w*.42,9),bowl(k,w*.75,w*.22,5)):d===3?H-24+Math.sin(k*.45+i)*3+bowl(k,w*.5,w*.4,6):0);
+ sag=k=>Math.round(d===1?ROOF_SAG[1]+bowl(k,w*.4,w*.3,1.4):d===2?ROOF_SAG[2]+Math.max(bowl(k,w*.4,w*.42,2),bowl(k,w*.75,w*.22,1.4)):d===3?H-24+Math.sin(k*.45+i)*3+bowl(k,w*.5,w*.4,6):0);
  // the one at the back is still hitched to its cab, facing the way out
  if(!i){const top=y+(d===3?24:16);box(X+w+3,top,19,F-8-top,'#b83830');R(X+w+22,y+32,5,F-40-y,'#b83830');R(X+w+8,top+4,11,11,d===3?'#2c3450':'#8cc0d8');R(X+w+8,top+4,11,2,'#d8f0f8');R(X+w,F-13,10,3,ink)}
  else{R(X+w-10,F-9,3,8,'#585464');R(X+w-12,F-2,7,2,ink)}
  for(let k=-1;k<=w;k++){const q=Math.min(w-1,Math.max(0,k)),top=y+sag(q),bot=F-13;R(X+k,top-1,1,bot-top+2,ink);if(k<0||k>=w)continue;
   R(X+k,top,1,bot-top,d===3?'#8c887c':k%8===7?'#a8a498':'#d8d4c8');R(X+k,top,1,Math.min(3,bot-top),d===3?'#b0aca0':'#f8f4e8');
   const a=Math.max(top+3,y+18),b=Math.min(bot,y+25);if(b>a)R(X+k,a,1,b-a,'#c84838')}
+ if(d===2)for(const [at,out] of [[1,-1],[w-2,1]]){const bent=[[at,sag(at)+1],[at+out*2,1],[at-out*3,-3]];
+  for(const [width,col] of [[3,ink],[1.4,'#b0aca0']]){g.strokeStyle=col;g.lineWidth=width;g.beginPath();bent.forEach(([a,b],n)=>g[n?'lineTo':'moveTo'](X+a,y+b));g.stroke()}}
  R(X,F-13,w,4,'#282430');R(X,F-16,2,4,'#e83c30');wheel(X+9);wheel(X+22);if(!i)wheel(X+w+17);
  if(!d)return;
  g.strokeStyle='#5c586c';g.lineWidth=1;for(const [a,b,c,e] of [[.3,.26,.44,.52],[.5,.24,.4,.44],[.72,.2,.82,.46],[.1,.4,.3,.7]].slice(0,d+1)){g.beginPath();g.moveTo(X+w*a,y+H*b);g.lineTo(X+w*c,y+H*e);g.stroke()}
@@ -3061,11 +3067,11 @@ function trailerArt(i,d,w,H){return baked('trailer'+i+d,w+40,H+12,()=>{const X=4
  if(d===3)for(let k=0;k<7;k++){const a=X+rnd(k*7,w+8)-4,q=3+rnd(k*3,4);R(a-1,F-q-1,9,q+2,ink);R(a,F-q,7,q,k&1?'#d8d4c8':'#c84838')}})}
 function trailer(x,y,w,i,floor=FLOOR){const d=hits(i),H=floor-y,X=Math.round(x*2)/2;
  g.drawImage(trailerArt(i?1:0,d,w,H),X-4,y-8,w+40,H+12);
- if(d===2)blaze(X+w*.45,y+10,w*.4,2+i);else if(d===3)blaze(X+3,floor-14,w-6,2+i)}
+ if(d===2)blaze(X+w*.45,y+15,w*.4,2+i);else if(d===3)blaze(X+3,floor-14,w-6,2+i)}
 // he comes down on a roof. the third time, it gives way under him
-function batter(b){const i=b.to;crushed+=1<<i*2;beep(70,.6,30,'sawtooth');splat(b.x+24,b.y+96,14,['#d8d4c8','#8c8878','#c84838','#181418']);
- if(hits(i)<3){const [x,y,w]=plats[i];each(()=>{if(p.on&&Math.abs(p.y+33-y)<2&&p.x+15>x&&p.x+3<x+w){p.on=false;p.drop=y;p.vy=-2.5;p.safe=Math.max(p.safe,45)}});return}
- SURF=[];layout();flash=8;beep(55,1.1,25,'sawtooth');beep(110,.8,40,'square');const [x,y,w]=plats[i];
+function batter(b){const i=b.to;crushed+=1<<i*2;const [x,y,w]=plats[i];SURF=[];layout();beep(70,.6,30,'sawtooth');splat(b.x+24,b.y+96,14,['#d8d4c8','#8c8878','#c84838','#181418']);
+ if(hits(i)<3){const now=plats[i][1];each(()=>{if(p.on&&Math.abs(p.y+33-y)<2&&p.x+15>x&&p.x+3<x+w){p.on=false;p.drop=now;p.vy=-2.5;p.safe=Math.max(p.safe,45)}});return}
+ flash=8;beep(55,1.1,25,'sawtooth');beep(110,.8,40,'square');
  // it comes down on anyone underneath, from one end to the other
  bangs.push({x:x+20,n:8},{x:x+w-20,n:8});for(let k=0;k<4;k++)boom(x+6+k*15,FLOOR-12);scars.push([x+w/2,0]);
  b.perch=-1;b.sx=b.x;b.sy=b.y;b.tx=b.x;b.ty=FLOOR-96;b.to=-1;b.w=201}
@@ -3147,7 +3153,7 @@ function cityBack(cm){
   // climbing: the road and the burning skyline come into view from above
   if(climb){const edge=FLOOR-HIGH+lift();if(edge>vy-8){g.save();g.beginPath();g.rect(0,vy-8,W,edge-vy+8);g.clip();highSky(0);g.restore()}roadAhead(lift()-HIGH)}}
  ruin(cm);
- if(!climbed)plats.forEach(([x,y,w],i)=>road()&&!riding?trailer(x-cm,y,w,i):ledgeBar(x-cm,y,w,x<CAVE))}
+ if(!climbed)plats.forEach(([x,y,w],i)=>road()&&!riding?trailer(x-cm,HWAY[2][i][1],w,i):ledgeBar(x-cm,y,w,x<CAVE))}
 // a stone sarcophagus, its lid knocked askew
 function coffin(x,y,w,h){R(x-1,y+3,w+2,h-3,'#0c0a10');R(x,y+4,w,h-4,'#6c6478');for(let k=4;k<w-4;k+=8){R(x+k,y+7,4,h-10,'#4c4458');R(x+k,y+7,4,1,'#2c2834')}
  R(x-2,y-1,w+3,6,'#0c0a10');R(x-1,y,w+1,4,'#a49cb0');R(x-1,y,w+1,1,'#d0c8d8');R(x+w-7,y+1,4,2,'#38703c')}
