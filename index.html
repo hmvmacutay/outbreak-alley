@@ -45,34 +45,39 @@ button:focus-visible{outline:3px solid var(--ink)}
 small{color:var(--dim)}
 /* touch pads step aside while a controller is in use; any tap brings them back */
 body.gp #d,body.gp #ab{visibility:hidden}
-@media (orientation:landscape){
+:root{--vw:1vw;--vh:1vh;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+@supports (height:1dvh){:root{--vw:1dvw;--vh:1dvh}}
+@media (orientation:landscape),(orientation:portrait) and (pointer:coarse){
+ html,body{background:#000}
  #app{padding:0;gap:0}
  canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border:0;height:auto;aspect-ratio:320/192;
-  width:min(100vw,calc(100vh * 5 / 3));width:min(100vw,calc(100dvh * 5 / 3))}
- #pad{position:fixed;left:0;right:0;width:auto;bottom:max(12px,4vh);max-width:none;box-sizing:border-box;padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));pointer-events:none}
+  width:min(calc(var(--vw) * 100),calc(var(--vh) * 500 / 3))}
+ #pad{position:fixed;left:0;right:0;width:auto;bottom:max(12px,calc(var(--vh) * 4));max-width:none;box-sizing:border-box;padding:0 max(14px,var(--sr)) 0 max(14px,var(--sl));pointer-events:none}
  #d,#ab{pointer-events:auto;opacity:.5}
  #pause{position:static;transform:none;align-self:flex-end;margin-bottom:6px;opacity:.55}
  small{display:none}
  /* sized from the screen height, so the pads stay thumb-sized on any phone or tablet */
- :root{--cell:clamp(52px,20vh,104px);--btn:clamp(76px,28vh,150px)}}
-@media (orientation:portrait) and (min-width:700px){:root{--cell:96px;--btn:136px}#pad{max-width:none}}
+ :root{--cell:clamp(52px,calc(var(--vh) * 20),104px);--btn:clamp(76px,calc(var(--vh) * 28),150px)}}
 /* phones: a short side under 500px. the tablet sizes above would cover far too much of the picture */
-@media (orientation:landscape) and (max-height:500px){:root{--cell:clamp(44px,14vh,60px);--btn:clamp(60px,19vh,82px)}#d i{font-size:20px}#a,#b{font-size:23px}}
+@media (orientation:landscape) and (max-height:500px),(orientation:portrait) and (pointer:coarse) and (max-width:500px){:root{--cell:clamp(44px,calc(var(--vh) * 14),60px);--btn:clamp(60px,calc(var(--vh) * 19),82px)}#d i{font-size:20px}#a,#b{font-size:23px}}
 /* phones held sideways play like a Game Boy Micro: screen in the middle, a pad either side of it, nothing on the picture */
-@media (orientation:landscape) and (max-height:500px){
- :root{--cell:clamp(42px,13vh,56px);--btn:clamp(58px,18vh,76px);
-  --gl:max(8px,calc(env(safe-area-inset-left,0px) - 10px));--gr:max(8px,calc(env(safe-area-inset-right,0px) - 10px));
+@media (orientation:landscape) and (max-height:500px),(orientation:portrait) and (pointer:coarse) and (max-width:500px){
+ :root{--cell:clamp(42px,calc(var(--vh) * 13),56px);--btn:clamp(58px,calc(var(--vh) * 18),76px);
+  --gl:max(8px,calc(var(--sl) - 10px));--gr:max(8px,calc(var(--sr) - 10px));
   --side:calc(var(--cell) * 3 + 6px + max(var(--gl),var(--gr)))}
- body::before{content:"";position:fixed;inset:3px;border-radius:30px;pointer-events:none;background:linear-gradient(#45406a,#2b2844 45%,#1f1d33);box-shadow:inset 0 2px 0 #6c66a0,inset 0 -3px 0 #100e1c}
  #app{position:relative}
- body:not(.gp) canvas{top:calc(50% - 20px);width:min(calc(100vw - var(--side) * 2 - 16px),calc((100vh - 68px) * 5 / 3));width:min(calc(100vw - var(--side) * 2 - 16px),calc((100dvh - 68px) * 5 / 3));
-  border:7px solid #0a0912;border-radius:12px;box-shadow:0 2px 0 #6c66a0}
+ body:not(.gp) canvas{top:calc(50% - 20px);width:min(calc(var(--vw) * 100 - var(--side) * 2 - 16px),calc((var(--vh) * 100 - 56px) * 5 / 3));border:0}
  #pad{top:0;bottom:0;align-items:center;padding:0 var(--gr) 0 var(--gl)}
  #d,#ab{opacity:1}
  .row{gap:4px}
- #d i{background:#14121f}#d i.on{background:#55507c}
- #pause{position:fixed;left:50%;top:auto;bottom:8px;transform:translateX(-50%);margin:0;opacity:.9;height:30px}}
-@media (orientation:portrait) and (max-width:500px){:root{--cell:min(56px,13.5vw);--btn:min(78px,18.5vw)}}
+ #d i{background:#2a2a30}#d i.on{background:#5a5a66}
+ #pause{position:fixed;left:50%;top:auto;bottom:8px;transform:translateX(-50%);margin:0;opacity:.9;height:30px;background:#26262c}}
+/* held upright, the game turns itself a quarter turn: a web page cannot lock the screen's orientation.
+   the body becomes a landscape box, so left is now the top of the device and right is its bottom */
+@media (orientation:portrait) and (pointer:coarse){
+ :root{--vw:1vh;--vh:1vw;--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}
+ @supports (height:1dvh){:root{--vw:1dvh;--vh:1dvw}}
+ body{position:fixed;top:0;left:0;width:calc(var(--vw) * 100);height:calc(var(--vh) * 100);transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}}
 #join{position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.75);display:flex;justify-content:center;align-items:flex-start;padding:16px}
 #join[hidden]{display:none}
 #join>div{width:100%;max-width:320px;background:var(--bg);border:3px solid var(--shell);border-radius:12px;padding:14px;text-align:center}
@@ -4320,7 +4325,9 @@ const MENU=[134,164];
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
 const pad=document.getElementById('d');let padId=null;
 function lit(){for(const [q,k] of [['.u','u'],['.dn','d'],['.l','l'],['.r','r']])pad.querySelector(q).classList.toggle('on',!!keys[k])}
-function aim(e){const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,m=Math.hypot(x,y),on=m>b.width*.09,cx=on?x/m:0,cy=on?y/m:0;
+function aim(e){const b=pad.getBoundingClientRect(),sx=e.clientX-b.left-b.width/2,sy=e.clientY-b.top-b.height/2,
+  // on a turned screen the finger has to be turned back before it means a direction
+  turned=matchMedia('(orientation:portrait) and (pointer:coarse)').matches,x=turned?sy:sx,y=turned?-sx:sy,m=Math.hypot(x,y),on=m>b.width*.09,cx=on?x/m:0,cy=on?y/m:0;
  keys.l=cx<-.4?1:0;keys.r=cx>.4?1:0;keys.u=cy<-.4?1:0;keys.d=cy>.4?1:0;
  lit()}
 function release(e){if(e.pointerId!==padId)return;padId=null;keys.l=keys.r=keys.u=keys.d=0;lit()}
