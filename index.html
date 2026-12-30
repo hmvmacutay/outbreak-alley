@@ -3279,6 +3279,17 @@ const PIECE=512;
 function piece(key,i,w,paint){const id=key+'#'+i;let c=LAY[id];
  if(!c){c=LAY[id]=document.createElement('canvas');c.width=Math.min(PIECE,w-i*PIECE);c.height=240;const keep=g;g=c.getContext('2d');g.translate(-i*PIECE,0);paint(w);g=keep}
  return c}
+function sideDoor(x){const F=FLOOR;R(x-31,F-68,62,68,'#0c100c');R(x-28,F-65,56,65,'#48504c');R(x-1,F-65,2,65,'#0c100c');
+ for(const d of [-18,10]){R(x+d,F-54,8,12,'#0c100c');R(x+d+1,F-53,6,10,'#1c2c2c')}
+ R(x-28,F-24,56,3,'#8c7420');R(x+35,F-40,9,13,'#0c100c');R(x+37,F-38,5,4,'#60f0a0');R(x+37,F-32,5,2,'#30342c')}
+function lookout(x){R(x-42,74,84,40,'#0c100c');R(x-39,77,78,34,'#162c24');g.globalAlpha=.5;R(x-39,95,78,16,'#24483c');g.globalAlpha=1;
+ // benches and a monitor left on behind the glass, and a crack across it
+ R(x-30,99,20,12,'#0a1410');R(x-24,90,10,8,'#0a1410');R(x-22,92,6,4,'#60f0a0');R(x+8,101,26,10,'#0a1410');
+ for(const d of [-13,13])R(x+d,77,3,34,'#343c38');g.globalAlpha=.18;poly([[x-36,111],[x-14,77],[x-6,77],[x-28,111]],'#c8e8e0');g.globalAlpha=1;
+ for(const [a,b,c,d] of [[20,82,31,96],[31,96,26,108],[31,96,38,101]])for(let m=0;m<10;m++)R(x+a+(c-a)*m/10|0,b+(d-b)*m/10|0,1,2,'#8ca8a0');R(x-44,114,88,4,'#343c38')}
+function landingDoor(x){const F=FLOOR;R(x-24,76,40,48,'#0c100c');R(x-21,79,34,45,'#3c4440');R(x-15,88,8,6,'#60f0a0');R(x+7,100,3,8,'#0c100c');
+ R(x-46,124,106,5,'#0c0a0c');R(x-45,125,104,3,'#585c54');for(let k=-44;k<60;k+=17)R(x+k,110,2,14,'#484c44');R(x-45,109,104,2,'#585c54');R(x-24,110,40,14,'#3c4440');
+ for(const d of [38,52])R(x+d,129,3,F-129,'#484c44');for(let y=135;y<F;y+=9)R(x+38,y,17,2,'#585c54')}
 function layer(key,par,cm,paint,dx=0,dy=0){const w=W+Math.ceil((END-W)*par)+8,sx=Math.max(0,Math.round(cm*par)),end=Math.min(w,sx+W+4),first=sx/PIECE|0,last=(end-1)/PIECE|0;
  for(let i=first;i<=last;i++){const c=piece(key,i,w,paint),a=Math.max(sx,i*PIECE),n=Math.min(end,i*PIECE+c.width)-a;if(n>0)g.drawImage(c,a-i*PIECE,0,n,240,dx+a-sx,dy,n,240)}
  // none are left to be painted while you walk
@@ -4180,7 +4191,8 @@ function deepBack(cm){
   R(0,0,n,240,'#1c201c');for(let x=0;x<n;x+=56){R(x,44,10,FLOOR-44,'#343c38');R(x+2,44,2,FLOOR-44,'#586058');for(let y=60;y<FLOOR;y+=24)R(x+4,y,3,3,'#0c100c')}
   R(0,0,n,46,'#0e120e');for(const [y,c] of [[50,'#8c5c2c'],[60,'#4c6c74'],[138,'#585858']]){R(0,y,n,6,'#0c0a0c');R(0,y+1,n,4,c);for(let x=20;x<n;x+=90)R(x,y-1,6,8,'#30302c')}
   for(let x=0;x<n;x+=12){R(x,FLOOR-14,6,6,'#d0a818');R(x+6,FLOOR-14,6,6,'#14140c')}
-  for(let i=0,x=200;x<n;i++,x+=340){R(x-32,82,64,54,'#0c100c');R(x-29,85,58,51,'#48504c');R(x-1,85,2,51,'#0c100c');R(x-20,96,10,8,'#60f0a0');}
+  // ways off this corridor, all of them shut: one you could walk up to, a window onto it from above, a door off a catwalk
+  [[200,0],[540,1],[945,2],[1140,1],[1310,0],[1770,2],[2250,1],[2715,0]].forEach(([x,k])=>{if(x<n)[sideDoor,lookout,landingDoor][k](x)});
   R(0,FLOOR,n,40,'#343a34');R(0,FLOOR,n,3,'#7c8478');for(let x=0;x<n;x+=16){R(x,FLOOR+4,2,36,'#1c201c');R(x+4,FLOOR+10+(x%3)*8,8,1,'#586058')}});
  if(lab()){layer('l1',1,cm,labRoom);
   TANKS.forEach((tx,i)=>tankDraw(Math.round(tx-cm),i,tx<=cam+W-TANK_AT))}
