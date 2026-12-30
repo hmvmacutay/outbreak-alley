@@ -1124,7 +1124,8 @@ function spitting(f){if(!f.spit)return false;const live=[];each(()=>live.push(p)
 // Stage 4 (police station) and Stage 5 (bike chase) — all original art
 // HARD is the meaner Stage 5, kept for a harder setting: road barriers and the old hound
 const HARD=false,RS=3.8,RIDE_END=12560,GUNMEN=[...long([640,1120,1650,2150,2540,3150]),SPLIT+480,SPLIT+960],BARS=HARD?[900,1650,2350,3100,3800,4500,5150,5850,6500,7200,7900,8600,9300,10000,10650,11350,12000]:[];
-const shielded=f=>(f.gunner&&!f.charge&&!ride())||(f.win&&!f.charge);
+const behind=f=>{const m=f.x+9,d=Math.sign(f.vx)||-1;return station()&&bags().some(b=>m>=b&&m<=b+BAG_W)||standing().some(([bx,w,h])=>h>=14&&(bx+w/2-m)*d>w/2&&(bx+w/2-m)*d<w/2+22)};
+const shielded=f=>(f.gunner&&!f.charge&&!ride()&&behind(f))||(f.win&&!f.charge);
 // windows along the upper floor: [x, sniper or bomber]. shut until something leans out
 const WINDOWS=[...[4900,5130,5360].map(x=>[x,'s']),...[5540,5650,5760,5870,5980,6090,6200,6310,6420].map(x=>[x,'b'])],WIN_Y=FLOOR-122;
 let wi=0,fires=[],cover=[],wrecked=0; // wrecked: one bit for each window blown out
@@ -2148,7 +2149,7 @@ function step(){
  if(upstairs)while(wi<WINDOWS.length&&WINDOWS[wi][0]<cam)wi++;
  if(!over&&station()&&!sunk&&upstairs&&wi<WINDOWS.length&&cam+W+6>=WINDOWS[wi][0]){const [x,k]=WINDOWS[wi++];foes.push({x:x+4,y:WIN_Y+3,win:k,hp:3,wait:20,charge:0,vx:0,flash:0})}
  if(!over&&station()&&!sunk&&ni<NADE_AT.length&&cam+W+6>=NADE_AT[ni])foes.push({x:NADE_AT[ni++],y:FLOOR-33,nade:true,swat:true,wait:30,hp:4,vx:-.1,flash:0});
- if(!ride()&&!road()&&!dropping()&&!briefing()&&!opening()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&!arriving()&&!waking()&&!breaking()&&!(bay()&&(cam>1450&&cam<2070||cam>2700))&&!(duct()&&!DUCT_WARDEN&&cam>=END-W-40)&&--spawn<=0){
+ if(!ride()&&!road()&&!dropping()&&!briefing()&&!opening()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&!arriving()&&!waking()&&!breaking()&&!(bay()&&(cam>1450&&cam<2070||cam>2700))&&!(duct()&&!DUCT_WARDEN&&cam>=END-W-260)&&--spawn<=0){
   // 1 and 2: walkers. 3: cops and dogs. 4 (sewers): spitters and spiders, busier the closer you get
   const near=Math.min(1,cam/(END-W)),cap=bay()?2:duct()||lab()?6:city()?3:station()&&!sunk&&cam>3000?1:3;
   if(foes.filter(f=>f.ledge===undefined&&!f.gunner&&!f.win&&f.op===undefined).length<(duct()?alerted()?5:2:cap)){
@@ -4570,12 +4571,12 @@ function gateWorld(cm){const sx=Math.round(END-232-cm),dx=Math.round(DX()-cm),to
    for(let v=10;v<100;v+=26){R(x+6,y+v,w-12,18,'#6c7480');R(x+6,y+v,w-12,3,'#a8b0bc')}
    for(let v=8;v<112;v+=20)R(x+w/2-1,y+v,2,2,'#343c44')}
   // damage walks out from the lock
-  if(n<0){if(dmg>.2)crack(dx+14,FLOOR-56,14,'#14101a');if(dmg>.45){crack(dx+30,FLOOR-74,20,'#14101a');crack(dx+22,FLOOR-30,16,'#14101a')}if(dmg>.7){crack(dx+55,FLOOR-60,30,'#14101a');R(dx+59,top+2,2,114,'#07090f')}}}
+  if(n<0){if(dmg>.2)crack(dx+34,FLOOR-56,14,'#14101a');if(dmg>.45){crack(dx+82,FLOOR-74,20,'#14101a');crack(dx+30,FLOOR-30,16,'#14101a')}if(dmg>.7){crack(dx+88,FLOOR-44,30,'#14101a');R(dx+59,top+2,2,114,'#07090f')}}}
  if(n>=0)gateBlast(dx,n);
  // the lock: no card, a red light, and a housing with its cover already sprung
- if(n<0){const y=FLOOR-GATE.hi+4,j=dmg>.7?((t>>2)&1):0,x=dx-6+j,glow=.5+.5*Math.sin(t/12);
+ if(n<0){const y=FLOOR-GATE.hi+4,j=dmg>.7?((t>>2)&1):0,x=dx+LOCK+j,glow=.5+.5*Math.sin(t/12);
   // an orange glow that swells and fades, spilling onto the wall and the door
-  g.globalAlpha=.1+.22*glow;disc(dx+5,y+14,22+glow*5,'#ff8818');g.globalAlpha=.12+.2*glow;disc(dx+5,y+14,16,'#ffb030');g.globalAlpha=1;
+  g.globalAlpha=.1+.22*glow;disc(dx+LOCK+11,y+14,22+glow*5,'#ff8818');g.globalAlpha=.12+.2*glow;disc(dx+LOCK+11,y+14,16,'#ffb030');g.globalAlpha=1;
   // the box itself is a block of glass in a steel rim, lit from inside
   R(x,y,22,28,'#0c0a10');R(x+1,y+1,20,26,'#8890a0');R(x+3,y+3,16,22,'#5a2408');
   g.globalAlpha=.35+.65*glow;R(x+3,y+3,16,22,'#ff8a18');g.globalAlpha=.25+.6*glow;R(x+6,y+7,10,14,'#ffc040');R(x+9,y+10,4,8,'#fff0b0');g.globalAlpha=1;
@@ -4584,7 +4585,7 @@ function gateWorld(cm){const sx=Math.round(END-232-cm),dx=Math.round(DX()-cm),to
   for(const [a,b] of [[1,1],[19,1],[1,25],[19,25]])R(x+a,y+b,2,2,'#e8ecf4');
   // the glass gives way as the rounds add up
   if(dmg>.15)crack(x+12,y+8,8,'#fff4e0');if(dmg>.4){crack(x+7,y+4,14,'#fff4e0');crack(x+15,y+12,11,'#3c1404')}if(dmg>.7){crack(x+10,y+2,22,'#3c1404');poly([[x+14,y+3],[x+19,y+3],[x+19,y+11]],'#1c0c08')}
-  if(dmg>0&&t%11<3)for(let i=0;i<4;i++)R(dx+2-((t*3+i*5)%11),y+12+((t+i*7)%13),2,2,i&1?'#ffe060':'#f4f0e0');
+  if(dmg>0&&t%11<3)for(let i=0;i<4;i++)R(dx+LOCK+8-((t*3+i*5)%11),y+12+((t+i*7)%13),2,2,i&1?'#ffe060':'#f4f0e0');
   R(dx-18,FLOOR-38,9,15,'#0c0a10');R(dx-17,FLOOR-37,7,13,'#343c44');R(dx-16,FLOOR-35,5,3,(t&16)?'#ff4030':'#601810');R(dx-16,FLOOR-29,5,1,'#8890a0')}}
 // the door going: a fireball, plate flying every way, and what is left of it on the floor
 function gateBlast(dx,n){const top=FLOOR-118;
@@ -4621,7 +4622,7 @@ const floored=(i,j)=>i===SPOTS.length-1&&j===0,rootY=(i,j)=>floored(i,j)?FLOOR+1
 // enough rounds into an arm and he snatches it back
 const REPEL=20,SPAN=150;let felt=[],stung=[],fled=[],grabs=[];
 // the way into the lab: Fedora Pharmaceuticals. no card, so they shoot out the lock
-const DX=()=>END-130,INSIDE=()=>DX()+56,GATE={hp:64,talk:610,fall:40,go:165,lo:34,hi:70};
+const DX=()=>END-130,INSIDE=()=>DX()+56,LOCK=49,GATE={hp:64,talk:610,fall:40,go:165,lo:34,hi:70};
 let lockHits=0,gateAt=null,gateSeen=null,gateDown=null,gateClank=0,gateHeard=false;
 const gateShut=()=>duct()&&(gateDown===null||t-gateDown<GATE.fall),gateBlown=()=>duct()&&gateDown!==null&&(state==='play'||state==='exit'),gateTalking=()=>duct()&&state==='play'&&gateSeen!==null&&t-gateSeen<(gateHeard?90:GATE.talk);
 // a pair spreads out from between its two tears, a left and a right. a lone one reaches back toward you
@@ -4650,11 +4651,11 @@ function gateStep(){if(!duct()||state!=='play')return;
  if(gateDown!==null){const n=t-gateDown;if(n<GATE.fall&&n%7===0){boom(DX()+10+(n*13)%100,FLOOR-10-(n*11)%90);beep(60,.4,30,'square')}
   if(n>=GATE.go){state='exit';ph=0;shots=[];foes=[];each(()=>p.inv=0,true)}}}
 // every round stops at the door. only the ones that find the lock housing do anything
-function gateShot(q){if(!gateShut()||q.x<DX())return false;q.done=true;if(gateDown!==null||q.bad)return true;
- const h=FLOOR-q.y;if(gateSeen!==null&&!gateTalking()&&h>=GATE.lo&&h<=GATE.hi){lockHits++;splat(DX(),q.y,7,['#ffe060','#ff9030','#f4f0e0']);beep(520,.05,200,'square');
+function gateShot(q){if(!gateShut()||q.x<DX()+LOCK+1)return false;q.done=true;if(gateDown!==null||q.bad)return true;
+ const h=FLOOR-q.y;if(gateSeen!==null&&!gateTalking()&&h>=GATE.lo&&h<=GATE.hi){lockHits++;splat(DX()+LOCK+2,q.y,7,['#ffe060','#ff9030','#f4f0e0']);beep(520,.05,200,'square');
   if(lockHits>=GATE.hp){gateDown=t;flash=8;beep(45,1.3,22,'sawtooth');beep(90,1,40,'square');beep(700,.4,60,'sawtooth');
-   for(let i=0;i<10;i++)boom(DX()+8+(i*37)%104,FLOOR-12-(i*29)%92);splat(DX()+4,FLOOR-52,30,['#ff8a18','#ffc040','#fff0b0','#8890a0']);splat(DX()+60,FLOOR-50,40,['#8c94a0','#6c7480','#c8b0a0','#38303c'])}}
- else{gateClank++;splat(DX()-1,q.y,3,['#f4f0e0','#9c98a4']);beep(900,.03,600,'triangle')}
+   for(let i=0;i<10;i++)boom(DX()+8+(i*37)%104,FLOOR-12-(i*29)%92);splat(DX()+LOCK+11,FLOOR-52,30,['#ff8a18','#ffc040','#fff0b0','#8890a0']);splat(DX()+60,FLOOR-50,40,['#8c94a0','#6c7480','#c8b0a0','#38303c'])}}
+ else{gateClank++;splat(DX()+LOCK,q.y,3,['#f4f0e0','#9c98a4']);beep(900,.03,600,'triangle')}
  return true}
 function search(){if(!duct())return;
  SPOTS.forEach((sp,i)=>{if(felt[i]==null){if(state==='play'&&!waking()&&!breaking()&&(sp.n<2||alerted())&&!armsOut()&&cam>=sp.at){felt[i]=t;beep(55,.9,30,'sawtooth')}return}
