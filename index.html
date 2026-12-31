@@ -1897,9 +1897,9 @@ function compoundBack(cm){if(!yard)return;const x=yard.x-cm,from=x-380;
  // inside the wire: hangars, parked trucks, a tower
  if(x<W+200){g.save();g.beginPath();g.rect(Math.max(0,x),-HIGH,W+HIGH,FLOOR-4+HIGH);g.clip();
   g.fillStyle='#24163a';g.fillRect(0,FLOOR-44,W,40);
-  const o=-((cm*.45)%260);for(let i=-1;i<3;i++){const X=o+i*260;
+  const o=-((cm*.45)%260),from5=Math.floor(cm*.45/260);for(let i=-1;i<3;i++){const X=o+i*260;
    R(X+10,FLOOR-52,130,52,'#2c3040');g.fillStyle='#3c4254';g.beginPath();g.ellipse(X+75,FLOOR-52,65,30,0,Math.PI,0);g.fill();
-   for(let k=14;k<140;k+=9)R(X+k,FLOOR-50,1,46,'#20242f');R(X+40,FLOOR-40,70,36,'#0c0e16');R(X+38,FLOOR-44,74,4,'#c8a020');g.fillStyle='#f0c030';g.font='bold 9px monospace';g.textAlign='center';g.fillText('HANGAR '+(i&1?'5':'4'),X+75,FLOOR-56);
+   for(let k=14;k<140;k+=9)R(X+k,FLOOR-50,1,46,'#20242f');R(X+40,FLOOR-40,70,36,'#0c0e16');R(X+38,FLOOR-44,74,4,'#c8a020');g.fillStyle='#f0c030';g.font='bold 9px monospace';g.textAlign='center';g.fillText('HANGAR '+(i+from5&1?'5':'4'),X+75,FLOOR-56);
    R(X+182,FLOOR-84,4,84,'#181c28');R(X+212,FLOOR-84,4,84,'#181c28');R(X+174,FLOOR-102,50,20,'#20242f');R(X+180,FLOOR-97,38,8,'#ffe090');R(X+170,FLOOR-106,58,5,'#10121a')}
   const o2=-((cm*.75)%190);for(let i=-1;i<3;i++){const X=o2+i*190;R(X+20,FLOOR-30,46,22,'#3c4a30');for(let k=22;k<64;k+=8)R(X+k,FLOOR-30,2,22,'#2c3822');R(X+66,FLOOR-24,18,16,'#4c5a3c');R(X+70,FLOOR-21,10,6,'#8ca0b0');for(const w of [28,52,76])disc(X+w,FLOOR-8,5,'#0c0c10')}
   R(0,FLOOR-10,W,6,'#4c4858');for(let k=-((cm)%20);k<W;k+=20){R(k,FLOOR-10,10,6,'#c8a020')}
@@ -4218,9 +4218,9 @@ function farewellTalk(cm){if(!farewell()||state!=='play')return;const n=boss.dyi
  if(n>50&&n<200)say(me,['"HOPEFULLY THAT THING','STAYS DEAD."']);
  else if(n>=230&&n<430)two?say(1,['"LOOK, BIKES! GRAB ONE.','LET\'S MOVE!"']):say(me,['"A MOTORBIKE! THAT\'S','MY WAY OUT OF HERE."'])}
 function lullTalk(cm){if(!breather()||state!=='play')return;const n=LULL-boss.intro,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
- if(n>50&&n<150)say(me,two?['"I THINK WE LOST THEM.','LET\'S CATCH A BREAK."']:['"I THINK I LOST THEM...','LET ME CATCH A BREAK."']);
+ if(n>50&&n<150)say(me,['"I THINK '+(two?'WE':'I')+' LOST THEM."']);
  else if(two&&n>175&&n<265)say(1,['"YEAH. JUST GIVE ME','A SECOND."']);
- if(n>345&&n<455)say(two?1:me,['"...NO REST FOR','THE WEARY."'])}
+ if(n>345&&n<455)say(two?1:me,['"SHOULD\'VE KNOWN BETTER.','IT WOULD BE SHORT-LIVED."'])}
 let chased={};
 function rideTalk(cm){if(state==='intro'||state==='title')chased={};if(!ride()||state!=='play')return;const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  const at=(k,when)=>{if(chased[k]===undefined&&when())chased[k]=t;return chased[k]===undefined?-1:t-chased[k]};
