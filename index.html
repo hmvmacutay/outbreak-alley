@@ -5038,9 +5038,12 @@ return{pack,unpack,set,HOMES,back,alive,solids,step:step_,talk,soft,tv,fresh,PUM
 const ST2=(()=>{
 const O='#0a080c',HEARSE=150,CASK=404,DIGGER=1052,CHAP=1862,TOLL=1650;
 const STONES=[[556,18,26,0],[628,20,20,1],[884,18,28,2],[1650,20,20,1],[1772,18,26,0]];
-const SOLID=[[HEARSE,22,16],[HEARSE+22,70,30],[CASK,46,22],[DIGGER,16,15],[DIGGER+16,34,32],[DIGGER+50,28,52],[1358,46,16]];
-const GRAVES=[[950,36,1],[1230,32,1],[1320,30,1]],TOMB=[694,150,144],BUCKET=[1186,142,40],PORCH=[CHAP,147,158];
-const set=[[...STONES.map(q=>q.slice(0,3)),...SOLID],[],[TOMB,BUCKET,PORCH]];
+const // nothing you stand on to fight is taller than 12 unless it is a real climb: any higher and a level shot clears their heads
+SOLID=[[CASK,46,22],[1358,46,12]];
+// the hearse and the digger are like the vaults: everyone walks past in front of them, and you can jump up on top
+const ROOFS=[[HEARSE+22,FLOOR-30,70],[DIGGER+15,FLOOR-32,35],[DIGGER+50,FLOOR-52,28]];
+const GRAVES=[[950,36,1],[1234,27,1],[1320,30,1]],TOMB=[694,150,144],BUCKET=[1226,146,42],PORCH=[CHAP,147,158];
+const set=[[...STONES.map(q=>q.slice(0,3)),...SOLID],[],[TOMB,BUCKET,PORCH,...ROOFS]];
 const soft=x=>x>=2300||STONES.some(q=>q[0]===x),area=()=>grave()&&zone===0;
 let s_={};const fresh=()=>{s_={};if(grave())SINK.push(...GRAVES.map(q=>q.slice()))};
 const hush_=n=>{spawn=Math.max(spawn,n/(1+hard()))},lead=()=>{let m=-1e9;each(()=>{if(!p.dead)m=Math.max(m,p.x+9)},true);return m},since=k=>s_[k]==null?-1:t-s_[k];
@@ -5175,13 +5178,13 @@ function alive(cm){if(zone)return;
  const X=1400-cm;if(X>-150&&X<W+150){const f=(t>>1)%53===0?.03:.09;g.globalAlpha=f;g.fillStyle='#fff4c0';g.beginPath();g.moveTo(X-11,FLOOR-80);g.lineTo(X+15,FLOOR-80);g.lineTo(X+100,FLOOR+3);g.lineTo(X-62,FLOOR+3);g.fill();g.globalAlpha=1}}
 // ---- what you climb, shoot and hide behind ----
 function hearse(x){const y=FLOOR,c='#24222e',hi='#8c8ca4',dk='#14121a',w=92;
- R(x,y-16,w,11,O);R(x+1,y-15,w-2,9,c);R(x+1,y-15,20,1,hi);R(x+20,y-30,72,16,O);R(x+22,y-29,69,15,c);R(x+20,y-30,72,2,'#a8a8bc');
+ R(x,y-12,w,8,O);R(x+1,y-11,w-2,6,c);R(x+1,y-11,20,1,hi);R(x+20,y-30,72,20,O);R(x+22,y-29,69,19,c);R(x+20,y-30,72,2,'#a8a8bc');
  for(let k=0;k<7;k++)R(x+20,y-30+k,Math.max(0,5-k),1,O);
  R(x+25,y-28,14,10,O);R(x+26,y-27,12,8,'#5c8098');crack(x+31,y-27,7,'#d8e8f0',5);
  R(x+43,y-28,40,11,O);R(x+44,y-27,38,9,'#3c2c40');for(const k of [44,75])for(let j=0;j<9;j++)R(x+k+(k>50?j*.5:0),y-27+j,7-j*.5,1,'#a090a8');R(x+54,y-20,18,2,'#c8a058');
- R(x+1,y-8,w-2,2,'#686880');R(x-1,y-13,4,4,'#ffe890');R(x+w-3,y-13,3,5,'#e03030');R(x-2,y-7,6,3,'#787c88');R(x+w-4,y-7,6,3,'#787c88');for(const q of [15,74]){disc(x+q,y-5,6,O);disc(x+q,y-5,3,'#a8a8b8');R(x+q-1,y-6,2,2,O)}
+ R(x+1,y-8,w-2,2,'#686880');R(x-1,y-10,4,3,'#ffe890');R(x+w-3,y-17,3,5,'#e03030');R(x-2,y-7,6,3,'#787c88');R(x+w-4,y-7,6,3,'#787c88');for(const q of [15,74]){disc(x+q,y-5,6,O);disc(x+q,y-5,3,'#a8a8b8');R(x+q-1,y-6,2,2,O)}
  // back door hanging open
- R(x+w,y-29,3,22,O);R(x+w,y-28,2,20,hi);handprint(x+34,y-15)}
+ R(x+w,y-29,3,18,O);R(x+w,y-28,2,16,hi);R(x+w-2,y-12,21,5,O);R(x+w-2,y-12,20,2,hi);R(x+w-2,y-9,20,1,'#c8a058');for(const q of [5,15]){R(x+w+q,y-8,3,8,O);R(x+w+q+1,y-8,1,6,'#a8a8b8');R(x+w+q-1,y-2,5,2,O)}handprint(x+34,y-15)}
 function casket(x){const y=FLOOR,c=since('cask'),open=c<0?0:Math.min(1,Math.max(0,(c-60)/10)),k=c>=0&&c<62&&[[2,8],[14,20],[24,31],[44,50],[52,60]].some(([a,b])=>c>=a&&c<b)?2:0;
  for(const q of [0,43]){R(x+q,y-9,3,9,O);R(x+q+1,y-9,1,9,'#e8c870')}R(x-1,y-9,48,2,'#c8a050');
  R(x+1,y-19,44,11,O);R(x+2,y-18,42,9,'#7c4424');R(x+2,y-18,42,2,'#b87848');R(x+5,y-14,36,2,'#e0b860');for(const q of [10,22,34])R(x+q,y-13,3,3,'#f0d890');
@@ -5190,14 +5193,14 @@ function casket(x){const y=FLOOR,c=since('cask'),open=c<0?0:Math.min(1,Math.max(
 function excavator(x){const y=FLOOR,c='#d8a020',hi='#f8d868',dk='#8c6010';
  // boom, up and over, and the bucket hanging off the end
  const arm=(q,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';g.lineCap='round';g.beginPath();q.forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](x+a,y+b));g.stroke()};
- arm([[62,-26],[98,-88],[150,-78]],11,O);arm([[62,-26],[98,-88],[150,-78]],8,c);arm([[64,-32],[97,-90],[148,-80]],1.5,hi);arm([[150,-80],[154,-60]],9,O);arm([[150,-80],[154,-60]],6,c);
- arm([[80,-42],[112,-80]],3,'#c8ccd8');for(const [a,b] of [[98,-88],[150,-79]]){disc(x+a,y+b,4,O);disc(x+a,y+b,2,'#c8ccd8')}
- {const bx=x+134,by=y-58;R(bx-2,by-2,44,5,O);R(bx,by,40,4,'#a87818');R(bx,by,40,1,hi);poly([[bx-1,by+3],[bx+41,by+3],[bx+34,by+17],[bx+8,by+17]],O);poly([[bx+1,by+4],[bx+39,by+4],[bx+33,by+15],[bx+9,by+15]],dk);for(let k=0;k<4;k++)R(bx+8+k*7,by+16,4,4,'#c8ccd8')}
+ arm([[62,-26],[112,-94],[190,-80]],11,O);arm([[62,-26],[112,-94],[190,-80]],8,c);arm([[64,-32],[111,-96],[188,-82]],1.5,hi);arm([[190,-82],[195,-56]],9,O);arm([[190,-82],[195,-56]],6,c);
+ arm([[80,-42],[132,-84]],3,'#c8ccd8');for(const [a,b] of [[112,-94],[190,-81]]){disc(x+a,y+b,4,O);disc(x+a,y+b,2,'#c8ccd8')}
+ {const bx=x+175,by=y-54;R(bx-2,by-2,44,5,O);R(bx,by,40,4,'#a87818');R(bx,by,40,1,hi);poly([[bx-1,by+3],[bx+41,by+3],[bx+34,by+17],[bx+8,by+17]],O);poly([[bx+1,by+4],[bx+39,by+4],[bx+33,by+15],[bx+9,by+15]],dk);for(let k=0;k<4;k++)R(bx+8+k*7,by+16,4,4,'#c8ccd8')}
  // tracks, engine, cab
- R(x-1,y-15,80,15,O);R(x,y-14,78,12,'#3c3a44');for(let k=0;k<78;k+=6)R(x+k+((t>>9)&1),y-14,3,2,'#787684');for(let k=0;k<5;k++){disc(x+9+k*15,y-7,4,'#14121a');disc(x+9+k*15,y-7,2,'#787684')}
- R(x+15,y-32,36,18,O);R(x+16,y-31,34,16,c);R(x+16,y-31,34,2,hi);for(let k=0;k<4;k++)R(x+20+k*6,y-26,3,8,dk);R(x+19,y-38,4,7,O);R(x+20,y-38,2,6,'#686470');
- R(x+49,y-52,30,38,O);R(x+50,y-51,28,36,c);R(x+50,y-51,28,2,hi);R(x+54,y-46,20,17,O);R(x+55,y-45,18,15,'#1c2430');crack(x+66,y-45,13,'#90b0c0',9);specks(x+62,y-38,7,6,16,5);R(x+53,y-25,22,2,dk)}
-function heap(x){const y=FLOOR;for(let k=0;k<16;k++){const w=26-Math.pow(k/16,2.4)*9;R(x+23-w-1,y-k-1,w*2+2,1,O);R(x+23-w,y-k-1,w*2,1,k>13?'#a87c50':k%4===0?'#54361f':'#6c4828')}for(let k=0;k<9;k++)R(x+2+rnd(k*7,40),y-3-rnd(k*5,11),4,2,k%2?'#8c6440':'#3c2818');R(x+34,y-40,2,26,'#a87848');R(x+31,y-42,8,3,'#a87848')}
+ R(x-1,y-12,80,12,O);R(x,y-11,78,9,'#3c3a44');for(let k=0;k<78;k+=6)R(x+k,y-11,3,2,'#787684');for(let k=0;k<5;k++){disc(x+9+k*15,y-5,3.5,'#14121a');disc(x+9+k*15,y-5,2,'#787684')}
+ R(x+15,y-32,36,21,O);R(x+16,y-31,34,19,c);R(x+16,y-31,34,2,hi);for(let k=0;k<4;k++)R(x+20+k*6,y-26,3,8,dk);R(x+19,y-38,4,7,O);R(x+20,y-38,2,6,'#686470');
+ R(x+49,y-52,30,41,O);R(x+50,y-51,28,39,c);R(x+50,y-51,28,2,hi);R(x+54,y-46,20,17,O);R(x+55,y-45,18,15,'#1c2430');crack(x+66,y-45,13,'#90b0c0',9);specks(x+62,y-38,7,6,16,5);R(x+53,y-25,22,2,dk)}
+function heap(x){const y=FLOOR;for(let k=0;k<12;k++){const w=26-Math.pow(k/12,2.4)*8;R(x+23-w-1,y-k-1,w*2+2,1,O);R(x+23-w,y-k-1,w*2,1,k>9?'#a87c50':k%4===0?'#54361f':'#6c4828')}for(let k=0;k<9;k++)R(x+2+rnd(k*7,40),y-2-rnd(k*5,8),4,2,k%2?'#8c6440':'#3c2818');R(x+34,y-40,2,26,'#a87848');R(x+31,y-42,8,3,'#a87848')}
 function bag(wx,id,cm){const x=Math.round(wx-cm),y=FLOOR,n=since('b'+id),up=n>SIT*.34,L=lead(),near=id!==2&&n<0&&Math.abs(L-wx-18)<150,tw=near&&(t+id*31)%64<9?((t>>1)&1)*2:n>=0&&!up?((t>>1)&1)*2+1:0,c='#6c7680',hi='#b4bcc4';
  if(up){R(x-1,y-4,40,4,O);R(x,y-3,38,3,c);R(x+4,y-4,30,1,hi);R(x+16,y-6,18,3,O);R(x+17,y-5,16,1,'#a83038');return}
  for(let k=0;k<10;k++){const a=Math.round(Math.pow(Math.max(0,k-4)/6,2)*5)+(k===0?2:0);R(x-1+a,y-k-1,40-a*2,1,O);if(k<9)R(x+a+1,y-k-1,36-a*2,1,k>6?hi:c)}
@@ -5210,7 +5213,7 @@ function solids(cm){if(zone)return;const on=(x,w)=>x-cm+w>-40&&x-cm<W+40;vault(c
  for(const [x,w,h,k] of STONES)if(on(x,w)&&!smashedBox(x)){const n=dents[x]|0,X=Math.round(x-cm)+(n&&t-dentAt[x]<4?(t&1)*2-1:0);slab(X,w,h,k);if(n){g.save();g.beginPath();g.rect(X+(k===0?w/2-3:2),FLOOR-h+2,k===0?6:w-4,h-3);g.clip();for(let q=0;q<n;q++)crack(X+w/2-3+q*3,FLOOR-h+1+q*2,5+n*4,'#14141c',x+q);g.restore()}}
  if(on(HEARSE,96))hearse(Math.round(HEARSE-cm));if(on(CASK,50))casket(Math.round(CASK-cm));if(on(1358,46))heap(Math.round(1358-cm));
  BAGS.forEach(([x],i)=>{if(on(x,40))bag(x,i,cm)});
- if(on(DIGGER,190))excavator(Math.round(DIGGER-cm))}
+ if(on(DIGGER,235))excavator(Math.round(DIGGER-cm))}
 const KEYS=['cask','tomb','b0','b1','b2','b3','note','bell'],pack=()=>KEYS.map(k=>s_[k]==null?0:t-s_[k]+1),unpack=(a,now)=>{s_={};(a||[]).forEach((v,i)=>{if(v)s_[KEYS[i]]=now-v+1})};
 // one of the ones getting up, as the other screen is told about it: what kind, and how far along
 const kind=f=>f.sit!==undefined?f.cl?23:20:f.dirt?21:f.cl?22:0,far=f=>f.sit??f.dn??0,from=(k,n)=>k===20?{sit:n,base:FLOOR-3}:k===23?{sit:n,base:FLOOR-20,cl:1}:k===21?{dirt:1,dn:n}:k===22?{cl:1}:{};
