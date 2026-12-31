@@ -398,7 +398,8 @@ const lin=(a,b,u)=>a+(b-a)*Math.max(0,Math.min(1,u)),exp=(a,b,u)=>a*Math.pow(b/a
 const at=(f,list)=>{for(const [t,n,go] of list)if(f>=t&&f<t+n)return go(f-t);return null};
 const HZ=n=>N(n);
 const FX={
- pistol:{n:14,a:f=>f<6?[exp(980,190,f/5),fade(12,f,6),.25]:null,z:f=>f<12?[Math.min(12,4+f),fade(15,f,12)]:null},
+ // the one you start with and hear the most: a dull pop, not a crack
+ pistol:{n:9,a:f=>f<5?[exp(620,150,f/4),fade(9,f,6),.5]:null,z:f=>f<7?[Math.min(12,7+f),fade(9,f,8)]:null},
  carbine:{n:9,a:f=>f<4?[[1400,900,560,340][f],[11,8,5,3][f],.25]:null,z:f=>f<8?[[3,5,7,8,9,10,11,11][f],[14,11,8,6,4,3,2,1][f]]:null},
  spread:{n:22,a:f=>f<10?[exp(760,95,f/9),fade(13,f,10),.5]:null,b:f=>f>0&&f<9?[exp(1150,240,(f-1)/8)*(f&1?1:.8),fade(9,f,9),.25]:null,z:f=>f<20?[Math.min(13,6+(f>>1)),fade(15,f,20)]:null},
  laser:{n:20,a:f=>f<18?[exp(2600,240,f/17),fade(12,f,18),.125]:null,b:f=>f<18?[exp(2600,240,f/17)*(f&1?1.5:1.01),fade(8,f,18),.25]:null},
@@ -550,7 +551,7 @@ function streetSounds(){if(!scored()||state!=='play'||opening()){if(state==='tit
  if(!(boss&&boss.on)){if(cam<100)sirenN=0;if(sirenN<3&&cam>[180,1500,2700][sirenN]){sirenN++;sfx('s1',.17)}
   if(--groanAt<=0){groanAt=210+Math.random()*260;if(foes.some(f=>f.hp>0&&f.x>cam-20&&f.x<cam+W+20))sfx('groan',.4,.85+Math.random()*.3)}}
  else if(boss.intro===SMASH.leap)sfx('roar',.85,1.12);else if(boss.dying===1)sfx('death',.8,.62)}
-const GUN_FX={P:['pistol',.4],N:['carbine',.34],S:['spread',.42],M:['carbine',.34],L:['laser',.4],F:['flame',.32],H:['pistol',.36]};
+const GUN_FX={P:['pistol',.25],N:['carbine',.34],S:['spread',.42],M:['carbine',.34],L:['laser',.4],F:['flame',.32],H:['pistol',.27]};
 function beep(f,d,to,type){if(!ac||demo&&ac.state!=='running')return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(scored()?.08:.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
 const remote={l:0,r:0,u:0,d:0,a:0,b:0};
 let ph=0,gi=0,sel=0,tries=3,mark={tally:[]},pu=0,pd=0,painted=-1;
@@ -1086,7 +1087,7 @@ function curtainKeys(){const c=SCENE();if(indoors())return NOKEYS;const d=c.to[c
 function curtainStep(){if(!opening())return;const c=SCENE(),n=++op;
  c.out.forEach((at,i)=>{if(n===at){beep(90,.25,40,'square');beep(500,.08,200,'square')}});
  if(n===c.z[0])beep(110,.9,60,'sawtooth');
- if(n===c.shot-6){use(0);p.kick=6;sfx('pistol',.6)}
+ if(n===c.shot-6){use(0);p.kick=6;sfx('pistol',.5)}
  if(n===c.shot){splat(cruz().x+9,((cur===0?p:S[0].p)||p).y+13.5,30);beep(120,.3,40,'sawtooth');flash=2}
  if(n>=c.chop&&n%9===0)beep(60,.06,45,'square');
  if(n>=c.end){op=-1;met=true;each(()=>{p.dir=1;p.gen=++gen;S[cur].pos=null},true)}} // everyone sets off facing the way ahead
