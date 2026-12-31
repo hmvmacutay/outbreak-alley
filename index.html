@@ -5595,13 +5595,107 @@ function paintScientist(S,v,pose,spit){const C=(spit?SPITTER:STAFF)[v],cx=30,gy=
 function survivor(i,x,feet,pose){if(state==='ending'&&!i)i=alone(); const PAL=i?HP2:HP,who=(i?'b':'a')+'p';
  if(pose<0){g.save();g.translate(Math.round(x),Math.round(feet-14));g.rotate(((t>>2)&3)*Math.PI/2);blit('tuck'+who,40,40,s=>paintTuck(s,PAL),0,10,false);g.restore();return}
  blit('h'+who+pose+',0,0',64,80,s=>paintHero(s,PAL,pose,0,0,true),Math.round(x),Math.round(feet),false)}
+// ---- the sunrise. the sky and sea are painted pixel by pixel, dithered between a short list of colours, once each;
+// after that only the light moves
+const DAWN={},SEAY=142,SUNX=226;
+const hue=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const grain=(x,y)=>{const f=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)},X=Math.floor(x),Y=Math.floor(y),u=x-X,v=y-Y,s=u*u*(3-2*u),w=v*v*(3-2*v);return(f(X,Y)*(1-s)+f(X+1,Y)*s)*(1-w)+(f(X,Y+1)*(1-s)+f(X+1,Y+1)*s)*w};
+const fog=(x,y)=>grain(x,y)*.55+grain(x*2.1+7,y*2.1+3)*.28+grain(x*4.3+1,y*4.3+9)*.17;
+// colours in order, and at each pixel how far along the list it is; the dither decides between neighbours
+function plate(key,w,h,cols,at){let c=DAWN[key];if(c)return c;c=DAWN[key]=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),C=cols.map(q=>q?hue(q):null);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=at(i,j);if(v<0)continue;const q=C[Math.max(0,Math.min(C.length-1,Math.floor(v+(BAYER[(j&3)*4+(i&3)]+.5)/16)))],o=(j*w+i)*4;if(q){im.data[o]=q[0];im.data[o+1]=q[1];im.data[o+2]=q[2];im.data[o+3]=255}}
+ x.putImageData(im,0,0);return c}
+const SKYS=[['#0c0e2c','#15143c','#221b4c','#34235a','#4c2c64','#6a3668','#8c4264','#b0505a','#d0644e','#ec8248','#f8a450'],
+ ['#1c2454','#2c2c66','#443876','#624482','#845086','#a86080','#cc7272','#e88a62','#f8a65a','#ffc468','#ffe08a']];
+const skyAt=(x,y)=>{const dx=(x-SUNX)/120,dy=(y+40-SEAY)/52;return Math.max(0,Math.min(1,(y-10)/92+.22*Math.exp(-dx*dx-dy*dy)))**1.12*10};
+const CLD=[[null,'#2a2048','#4c2c5a','#8c4460','#e07850'],[null,'#6c4a80','#a4607e','#f09470','#ffe0a0']];
+// long flat clouds with the light coming from under them
+const cloudAt=(x,y)=>{const d=(u,v)=>fog(u/58,v/7.5+u/260)-(.545+Math.abs(v-50)/420),a=d(x,y);if(a<0)return 0;const e=d(x,y+2.5),f=d(x,y+6);return e<0?3.6:f<0?2.7:a>.07?1:1.6};
+function dawn(warm,drift){const s=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;
+ g.drawImage(plate('sky0',W,104,SKYS[0],skyAt),0,40);if(warm>0){g.globalAlpha=warm;g.drawImage(plate('sky1',W,104,SKYS[1],skyAt),0,40);g.globalAlpha=1}
+ // the last stars, going out
+ if(warm<.7)for(let i=0;i<26;i++){const x=(i*97+31)%W,y=59+(i*37)%34;g.globalAlpha=(1-warm/.7)*(.35+.3*Math.sin(t/19+i*2));R(x,y,1,1,'#f0e8ff')}
+ g.globalAlpha=1;
+ for(const k of [0,1]){g.globalAlpha=k?warm:1;const c=plate('cld'+k,460,96,CLD[k],cloudAt),o=Math.round((drift%460)*2)/2;g.drawImage(c,-o,44);if(o>460-W)g.drawImage(c,460-o,44)}
+ g.globalAlpha=1;g.imageSmoothingEnabled=s}
+// the sun, with the horizon's haze lying across it
+function daystar(x,y,warm){const o=(r,a,c)=>{g.globalAlpha=a;disc(x,y,r,c)};o(46,.10,'#ffb050');o(36,.14,'#ffb850');o(28,.22,'#ffc860');o(20,1,'#ffb848');o(18,1,'#ffd868');o(14,1,'#fff0a8');o(9,1,'#fffbe0');g.globalAlpha=1;
+ for(const [d,w] of [[-7,34],[1,40],[8,30]])if(y+d<SEAY-2){g.globalAlpha=.5;R(x-w/2+d,y+d,w,1,'#f09850');g.globalAlpha=1}}
+const SEAC=['#f4b070','#d8886c','#a8647c','#784e80','#4c4078','#34386c','#263260','#1c2a54','#142246'];
+const seaAt=(x,y)=>{const u=y/76;return Math.max(0,Math.min(8,Math.pow(u,.62)*8.2+(fog(x/(10+u*30),y/(1.2+u*3))-.5)*2.4))};
+function ocean(warm,hot){const s=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;g.drawImage(plate('sea',W,78,SEAC,seaAt),0,SEAY);g.imageSmoothingEnabled=s;R(0,SEAY+78,W,60,'#142246');
+ // swells: short near the horizon, long and slow close by
+ for(let i=0;i<64;i++){const u=((i*29)%64)/64,y=SEAY+3+u*u*74,l=2+u*15,x=((i*71+t*(.05+u*.22))%(W+40))-20,lift=Math.sin(t/26+i*1.7);if(lift<-.35)continue;R(x,y,l,1,lift>.5?(u<.35?'#f0b080':'#6c78a8'):'#4a5690');if(u>.35)R(x+2,y+1,l-3,1,'#16244c')}
+ // the sun laid across it, broken up by the water
+ for(let y=0;y<74;y+=1){const u=y/74,w=8+u*46,ph_=Math.floor(t/7+y*.6);for(let k=0;k<3;k++){const r=fogless(y*7+k*13+ph_*3);if(r>.86-u*.32)continue;const l=(3+r*w*.34)*(k?1:1.3),x=SUNX+(fogless(y*3+k*29+ph_)-.5)*w*(k?.95:.4);g.globalAlpha=(.55+.45*(1-u))*(.5+.5*warm);R(x-l/2,SEAY+1+y,l,1,k===0?'#fff0b0':k===1?'#ffc860':'#f09850')}}
+ g.globalAlpha=1;
+ if(hot>0)for(let i=0;i<30;i++){const y=(i*17)%34,r=fogless(i*5+Math.floor(t/6)*7);if(r<.4)continue;g.globalAlpha=hot*(1-y/40)*.8;R(ISLX-44+(i*37)%92+r*4,SEAY+2+y,3+r*7,1,r>.75?'#ffc060':'#e06428')}
+ g.globalAlpha=1;g.globalAlpha=.35;R(0,SEAY-1,W,2,'#ffd090');g.globalAlpha=1}
+const fogless=n=>{const v=Math.sin(n*12.9898)*43758.5453;return v-Math.floor(v)};
+// ---- the island: cliffs, pines, and on top of it the place they came from. painted whole, and as it is afterwards
+const ISLX=66;
+function island(gone){const key='isl'+gone;let c=DAWN[key];if(c)return c;c=DAWN[key]=document.createElement('canvas');c.width=300;c.height=160;const keep=g;g=c.getContext('2d');g.scale(2,2);
+ const B=78,dk='#150f24',md='#231831',rim='#c86848',top=x=>{const u=x/150;return Math.max(0,Math.min(1,u*7))*Math.max(0,Math.min(1,(1-u)*9))*(13+Math.sin(x/11)*3+Math.sin(x/4.3)*1.4+(u>.3&&u<.72?5:0))};
+ const h=x=>Math.round(top(x));
+ const fir=(x,z)=>{const y=B-h(x)+1;R(x,y-2,1,3,dk);for(let k=0;k<z;k++){const w=Math.floor((k%4)*.7+k*.24);R(x-w,y-2-z+k,w*2+1,1,dk)}if(!(x&1))R(x+Math.floor(z*.24),y-3,1,1,rim)};
+ if(!gone){
+  for(let i=0;i<30;i++){const x=9+i*4.6+(i*7)%3|0;if(x>52&&x<106&&i%3)continue;fir(x,7+(i*5)%7)}
+  // main block, wing, silo, stack, mast
+  const y=B-17;R(56,y-15,34,16,dk);R(56,y-15,34,1,'#5c3844');R(60,y-20,12,6,dk);R(89,y-9,17,10,dk);R(89,y-9,17,1,rim);R(76,y-34,5,34,dk);R(80,y-34,1,24,rim);R(75,y-35,7,2,md);
+  disc(100,y-9,6,dk);R(104,y-12,1,4,rim);R(62,y-32,1,13,dk);R(60,y-29,5,1,dk);R(61,y-26,3,1,dk);
+  for(const [a,b] of [[59,-11],[63,-11],[70,-11],[84,-11],[59,-6],[66,-6],[73,-6],[93,-5],[99,-5]])R(a,y+b,2,2,'#f0a040');R(89,y-15,1,16,rim)}
+ else{for(let i=0;i<30;i++){const x=9+i*4.6+(i*7)%3|0,y=B-h(x);if(x>48&&x<108&&i%2)continue;const z=3+(i*5)%4;R(x,y-z,1,z+1,dk);if(i%3===0)R(x+1,y-z+1,2,1,dk);if(i%4===0)R(x,y-z-1,1,1,'#ff9030')}
+  const y=B-17;for(const [a,w,z] of [[56,5,12],[61,3,7],[64,6,4],[72,4,9],[76,3,15],[79,2,11],[86,4,8],[90,8,3],[99,5,6],[104,2,4]]){R(a,y-z,w,z+2,dk);if(z>6)R(a+w-1,y-z,1,z,'#e07030')}
+  for(const [a,z] of [[59,3],[67,5],[74,4],[83,6],[94,4],[101,3]]){R(a,y-z,3,z,'#e05818');R(a+1,y-z-1,1,z,'#ffc050')}}
+ // the rock itself, cut into ledges, the side toward the sun picked out
+ for(let x=0;x<150;x++){const z=h(x);if(!z)continue;R(x,B-z,1,z,dk);R(x,B-z,1,1,gone?'#7c3428':h(x+1)<z?rim:'#3c2838');if((x*7)%5<2&&z>6)R(x,B-z+3+(x*3)%5,1,2+(x%3),md);if(x>100&&(x*11)%7<2)R(x,B-z+4+(x*5)%6,1,2,'#7c4444')}
+ for(let x=2;x<146;x+=3)R(x,B-1+(x%2),2,1,'#8c6c84');
+ g=keep;return c}
+// one bomb: a white blink, a ball of fire in lumps, then smoke leaning away on the wind
+function blast(x,y,a,r,seed){if(a<0||a>120)return;const q=(i,m)=>(fogless(seed*17+i*7)-.5)*m;
+ if(a>8){const m=a-8,al=Math.max(0,1-m/112);for(let i=0;i<5;i++){const u=x+q(i,r*1.5)+m*(.05+i*.012),v=y-m*(.18+i*.035)+q(i+9,r*.6),z=r*(.45+m/95+q(i+4,.3));g.globalAlpha=al*.75;disc(u,v,z,'#2a1a2c');g.globalAlpha=al*.55;disc(u+z*.3,v-z*.25,z*.62,m<30?'#8c3c28':'#54364a')}g.globalAlpha=1}
+ if(a<36){const k=Math.min(1,a/9),f=1-Math.max(0,a-14)/22;for(const [w,c] of [[1,'#8c2414'],[.82,'#e05818'],[.58,'#ffa830'],[.34,'#fff0b0']])for(let i=0;i<6;i++)disc(x+q(i,r*1.5)*k,y+q(i+20,r)*k-a*.2,Math.max(0,r*w*k*(.55+q(i+3,.3))*f),c);
+  for(let i=0;i<6;i++){const vx=q(i+30,3.4),vy=1.6+fogless(seed+i)*1.6;if(a<30)R(x+vx*a,y-vy*a+.055*a*a,1,1,a&1?'#ffe080':'#f08030')}}
+ if(a<3)disc(x,y,r*1.5,'#fffbe8')}
+// the last one: a column of fire turning to cloud, its cap rolling outward, lit by the sun on one side
+function pillar(x,y,m){if(m<0)return;const u=1-Math.pow(1-Math.min(1,m/170),2.2),old=Math.min(1,Math.max(0,m-60)/260),H=43*u+Math.min(4,m/120),cy=y-H,z=4+14.5*u+Math.min(2.5,m/160),c=(a,b)=>mix(a,b,old);
+ // skirt of dust along the ground
+ for(let i=0;i<13;i++){const e=i-6,d=e*(1.5+5.2*u)+Math.sin(i*2.3)*2,q=Math.max(1,(2.4+3.4*u-Math.abs(e)*.5)*(1-old*.45));disc(x+d,y+1-q*.7-(i%3),q+1,c('#5c1c18','#22162a'));disc(x+d+.5,y-q*.7-(i%3),q*.75,c(i%2?'#d86428':'#a84020','#4c3044'))}
+ const n=Math.ceil(H/3);for(let i=0;i<n;i++){const v=i/n,w=(5.5+3*Math.abs(v-.45)*4*(.5))*(.55+.45*u)+Math.sin(i*1.9-m/9)*1.2,Y=y-v*H;disc(x+Math.sin(i*.8+m/40)*1.2,Y,w+1,c('#7c2818','#2c1c30'));disc(x+1.5+Math.sin(i*.8+m/40),Y,w*.62,c('#f08030','#6c3c48'));if(old<.8){g.globalAlpha=1-old;disc(x+1,Y,w*.3,'#ffd070');g.globalAlpha=1}}
+ // a ring where the column punched through colder air
+ if(u>.5){const r=(u-.5)*2;for(let i=-5;i<=5;i++)disc(x+i*3.1*r,y-H*.52+Math.abs(i)*.35,2.6*r,c('#c86840',i>1?'#a06464':'#4c3048'))}
+ const L=[[-1.0,.18,.62],[1.0,.18,.62],[-.6,.42,.55],[.6,.42,.55],[0,.45,.6],[-.62,-.28,.66],[.62,-.28,.66],[0,-.5,.74],[0,0,.86]],roll=m/26;
+ for(const [a,b,w] of L)disc(x+a*z,cy+b*z*.75,w*z+1.5,c('#4c1814','#1e1428'));
+ L.forEach(([a,b,w],i)=>{const U=x+a*z+Math.sin(roll+i)*.8,V=cy+b*z*.75+Math.cos(roll+i)*.6,Q=w*z;disc(U,V,Q,c('#a83c1c','#46304a'));disc(U+Q*.22,V-Q*.2,Q*.7,c('#e87028','#7c4c5c'));disc(U+Q*.38,V-Q*.36,Q*.38,c('#ffb848','#d08868'))});
+ if(old<.9){for(const [d,q,a] of [[-.55,.2,.45],[.55,.2,.45],[-.25,.25,.7],[.25,.25,.7],[0,.27,.9]]){g.globalAlpha=(1-old)*a;disc(x+d*z,cy+z*(.74-Math.abs(d)*.22),z*q,'#ffc868')}g.globalAlpha=1}}
+// swept wings against the dawn, and the thin line each one leaves
+function jet(x,y,near){for(let i=0;i<34;i++){g.globalAlpha=.42*(1-i/34);R(x-17-i*3,y+(i>>4),3,1,'#f8c8b0')}g.globalAlpha=1;const c='#120c20';
+ poly([[x+15,y+.5],[x+6,y-2],[x-13,y-2],[x-15,y+2],[x+6,y+2.5]],c);poly([[x-9,y-1.5],[x-15,y-8],[x-17,y-8],[x-15,y-1]],c);poly([[x+3,y+1],[x-9,y+6],[x-12,y+6],[x-6,y+1]],c);poly([[x+1,y-1],[x-6,y-4],[x-8,y-4],[x-5,y-1]],'#2c1c34');R(x+7,y-2,3,1,'#f0a878');R(x-12,y+2,17,1,'#a85c58');R(x-16,y,2,1,t&2?'#ffe0a0':'#ff9040')}
+const B0=17,flight=i=>[-46+(i?i*-30:0),85+i*8];
+// aboard: guns slung, one hand on the wheel or the rail, hair in the wind
+function paintAboard(S,C,drive){const cx=32,gy=78,hy=gy-28,sy=gy-47;S.cap(cx-13,sy+20,1.6,cx+4,sy-5,1.4,'#40444e');S.cap(cx-14,sy+22,2.4,cx-10,sy+15,2,'#6c4424');
+ arm(S,cx-3,sy+4,cx+7,sy+13,cx+(drive?18:12),sy+(drive?14:20),C,true);S.cap(cx-3,hy,5.4,cx-2,gy,5,mix(C.pants,'#000008',.3));S.cap(cx+3,hy,5.4,cx+3,gy,5,C.pants);torso(S,cx,sy,hy,C);S.line(cx-6,sy+1,cx+6,sy+15,'#2c2028',2);heroHead(S,cx+1,sy-8,C);
+ for(let i=0;i<3;i++)S.line(cx-5,sy-12+i*3,cx-12-i,sy-14+i*4,C.hair,2);
+ arm(S,cx-5,sy+4,cx+(drive?3:-9),sy+15,cx+(drive?17:-13),sy+(drive?16:21),C)}
+function aboard_(i,x,feet,back){const j=state==='ending'&&!i?alone():i,C=j?HP2:HP,d=i===0;blit('sea'+j+d,64,80,s=>paintAboard(s,C,d),Math.round(x),Math.round(feet),!!back)}
 // the speedboat, waterline at 0,0, bow to the right. whoever is aboard stands behind the gunwale
-const SEAT=[6,-18];
-function launch(aboard){R(-52,-9,9,14,'#181820');R(-50,-7,5,4,'#70747c');R(-47,5,3,7,'#383c48');
- for(let i=aboard-1;i>=0;i--)survivor(i,SEAT[i],-3,0);
- poly([[14,-11],[22,-22],[28,-22],[30,-11]],'#0a0810');poly([[16,-12],[23,-21],[27,-21],[28,-12]],'#80c8e0');
- poly([[-45,-12],[24,-14],[58,-10],[44,3],[30,9],[-40,9],[-45,2]],'#0a0810');poly([[-43,-10],[24,-12],[54,-9],[42,1],[29,7],[-39,7],[-43,1]],'#e8eaf2');
- poly([[-43,-5],[48,-6],[44,-1],[-43,0]],'#c82830');poly([[-42,2],[41,2],[29,7],[-39,7]],'#8890a8');R(-42,-11,66,2,'#fff')}
+const SEAT=[4,-18];
+function launch(n,back){const o='#0a0810';
+ // outboard
+ poly([[-59,-15],[-49,-16],[-47,-6],[-50,-2],[-58,-4]],o);poly([[-58,-14],[-50,-15],[-48,-7],[-57,-6]],'#3c4454');R(-57,-13,7,1,'#8c98ac');R(-57,-9,8,2,'#c82830');R(-55,-3,4,10,o);R(-54,-3,2,9,'#5c6474');
+ for(const k of [-44,-38])R(k,-18,1,8,'#c8d0dc');R(-46,-19,12,1,'#e8eef4');
+ // the bench behind them
+ poly([[-36,-10],[-36,-19],[-28,-19],[-26,-10]],o);R(-35,-18,7,8,'#8c3038');R(-35,-18,7,1,'#d86060');
+ for(let i=n-1;i>=0;i--)aboard_(i,SEAT[i],-3,back&&(n<2||i===1));
+ // windscreen: a raked frame, glass with the sunrise in it
+ poly([[13,-10],[23,-24],[27,-24],[36,-10]],o);poly([[16,-11],[24,-22],[26,-22],[33,-11]],'#6ca8c8');poly([[25,-22],[26,-22],[33,-11],[28,-11]],'#f8c890');R(24,-23,3,1,'#f4f8ff');R(13,-11,5,2,'#303848');
+ // hull
+ poly([[-50,-12],[26,-13],[63,-11],[60,-7],[46,4],[32,9],[-42,9],[-50,3]],o);
+ poly([[-48,-10],[26,-11],[60,-10],[46,2],[31,7],[-41,7],[-48,2]],'#dfe3ee');poly([[-48,-10],[26,-11],[60,-10],[57,-8],[-48,-7]],'#ffffff');
+ poly([[-48,-4],[52,-5],[46,0],[-48,0]],'#c82830');poly([[-48,-4],[52,-5],[51,-4],[-48,-3]],'#f06858');poly([[-48,2],[46,2],[31,7],[-41,7]],'#6c7494');poly([[10,2],[46,2],[36,5],[10,5]],'#98a0bc');
+ // foredeck and its rail, catching the light
+ poly([[34,-12],[58,-11],[50,-10],[34,-10]],'#f8d8a8');for(const k of [40,47,54])R(k,-17,1,6,'#c8d0dc');g.strokeStyle='#f4f0e4';g.lineWidth=1;g.beginPath();g.moveTo(37,-15);g.lineTo(42,-17.5);g.lineTo(55,-17.5);g.lineTo(60,-12);g.stroke();
+ R(-30,-9,1,9,'#a8aec4');R(-6,-9,1,9,'#a8aec4');R(56,-9,2,1,'#ffe890')}
 const ENDING={sail:430,the:870,out:1010},PORT={hatch:64,pier:520,edge:636,boat:700};
 // a pine: trunk and three skirts
 function pine(x,y,h,c,trunk){R(x-2,y-h*.2,4,h*.2,trunk);for(let i=0;i<3;i++){const top=y-h+i*h*.22,w=h*(.14+i*.06);poly([[x,top],[x+w,top+h*.38],[x-w,top+h*.38]],c)}}
@@ -5621,17 +5715,15 @@ function breakout(n){const two=pair()?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=i=>3
  for(let i=0;i<8;i++){const k=(n+i*19)%80;g.globalAlpha=.55*(1-k/80);disc(fx+13+k*.4+(i%3)*3,94-k*.45,3+k/9,'#584858');g.globalAlpha=1}
  if(n%130<22){g.globalAlpha=(22-n%130)/30;disc(fx,116,26,'#ffb040');g.globalAlpha=1}
  // the same graveyard country as the way in, only now the sun is on its way up
- const sun=132-Math.min(36,n*.1),warm=Math.min(1,n/ENDING.sail);
- g.globalAlpha=.2+.3*warm;R(0,96,W,54,'#ffa040');g.globalAlpha=.2;disc(232,sun,38,'#ffc850');g.globalAlpha=.45;disc(232,sun,27,'#ffd860');g.globalAlpha=1;disc(232,sun,18,'#fff0a0');
  const shore=sx(PORT.pier+24);
  // the woods on this side. every row thins out in time to stop short of the water at every point of the pan, so none is ever sliced
  g.globalAlpha=.55;for(let i=0;i<20;i++){const x=sx(4+i*20+rnd(i,11),.75);if(x>-60&&x<W+60)stand(x,GY-6,.48+rnd(i+2,12)/100,i+43)}g.globalAlpha=1;
  for(let i=0;i<19;i++){const x=sx(-16+i*27+rnd(i+14,11));if(x>-70&&x<W+70)stand(x,GY-2,(i&1?.48:.64)+rnd(i,9)/100,i+14)}
  R(0,GY-12,Math.max(0,shore),12,'#14141c');
  // the land ends in a low bank, and the water lies below it
- if(shore<W){const from=Math.max(0,shore);R(from,WY,W-from,140,'#1c3454');R(from,WY,W-from,2,'#f0a850');
+ if(shore<W){const from=Math.max(0,shore);R(from,WY,W-from,140,'#142246');{const e=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;g.drawImage(plate('sea',W,78,SEAC,seaAt),from,22,W-from,50,from,WY,W-from,50);g.imageSmoothingEnabled=e}R(from,WY,W-from,2,'#f0a850');
   for(let i=0;i<26;i++){const x=from+((i*47+n*(1+i%3*.4))%(W-from+20));R(x,WY+5+(i*13)%34,9,1,i&1?'#f09c40':'#4c6890')}
-  for(let i=0;i<7;i++){const w=34-i*3;R(232-w/2+Math.sin(n/9+i)*4,WY+4+i*4,w,1,i&1?'#ffd860':'#f09c40')}}
+  for(let i=0;i<7;i++){const w=34-i*3;R(SUNX-w/2+Math.sin(n/9+i)*4,WY+4+i*4,w,1,i&1?'#ffd860':'#f09c40')}}
  if(shore>0){R(0,GY-4,shore,140,'#18241c');R(0,GY-4,shore,5,'#2c6030');R(shore-4,GY+1,4,120,'#3c2c20');for(let y=GY+5;y<250;y+=9)R(shore-6-(y%3),y,6,3,'#2c2018')}
  for(let i=0;i<80;i++){const x=sx(i*8+(i*29)%7);if(x<shore-4){R(x,GY-7-(i%3),2,4+(i%3),'#2c7030');if(i%3===0)R(x+3,GY-5,2,3,'#489048')}}
  // a low tangle of shrubs on the bank, behind whoever runs past: clumps of leaves, lit along the top by the sunrise
@@ -5663,29 +5755,39 @@ function breakout(n){const two=pair()?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=i=>3
   g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,'#3c6cd8');R(x-w/2,y,w,h,'#100c18');R(Math.max(x-w/2+4,Math.min(x+w/2-8,at0-2)),y+h+1,4,3,'#3c6cd8');g.fillStyle='#f4f0e0';said.forEach((l,i)=>ink(l,x,y+10+i*10))}
  if(n>ENDING.sail-24){g.globalAlpha=Math.min(1,(n-ENDING.sail+24)/24);R(0,0,W,330,'#000');g.globalAlpha=1}}
 function ending(n){const two=pair()?2:1,sail=n-ENDING.sail,hy=142;
- // dawn: night at the top, gold along the water
- for(const [y,c] of [[0,'#181838'],[64,'#382858'],[86,'#6c3860'],[104,'#a84c54'],[118,'#d86c40'],[130,'#f09c40']])R(0,y,W,330-y,c);
- if(sail<0){breakout(n);return}
- // the sun coming up over the horizon the boat is making for
- const sy=hy+16-Math.min(34,sail*.09);g.globalAlpha=.25;disc(226,sy,34,'#ffc850');g.globalAlpha=1;disc(226,sy,22,'#ffd860');disc(226,sy,16,'#fff0a0');
- // the island, falling behind
- const k=1-Math.min(.3,sail/1600),ix=62,hot=Math.max(0,Math.min(1,(sail-200)/60));
- if(hot){g.globalAlpha=hot*.45;disc(ix,hy,70,'#e05018');g.globalAlpha=1}
- for(let i=-28;i<=28;i++){const h=(Math.sin((i+28)/56*Math.PI)*24+((i*7)&5))*k;R(ix+i*2*k,hy-h,3,h,'#100a18')}
- for(let i=-3;i<4;i++)R(ix+i*12*k,hy-(26+(i*13&11))*k,6*k,14*k,'#100a18');
- // bombers, then the blasts
- if(sail>110&&sail<330)for(let i=0;i<3;i++){const x=-50+(sail-110-i*22)*2,y=44+i*13;R(x,y,22,4,'#000');R(x+6,y-5,5,14,'#000');R(x,y-4,3,4,'#000');if(x>20&&x<110)R(x+8,y+8+(n%9)*5,2,6,'#000')}
- for(let i=0;i<18;i++){const a=sail-200-i*11;if(a<0||a>60)continue;const x=ix+((i*53)%96)-48,y=hy-8-(i*17)%22,r=4+a*.45;g.globalAlpha=1-a/60;disc(x,y,r,'#e06018');disc(x,y,r*.65,'#ffe060');disc(x,y,r*.3,'#fff');g.globalAlpha=1}
- if(sail>290){const u=Math.min(1,(sail-290)/120);R(ix-7,hy-62*u,14,62*u,'#c85828');disc(ix,hy-62*u,9+17*u,'#8c3830');disc(ix,hy-68*u,8+13*u,'#e88030');disc(ix-10*u,hy-58*u,6+9*u,'#683028');disc(ix+11*u,hy-60*u,6+9*u,'#683028')}
- // sea, and the sun laid across it
- R(0,hy,W,190,'#243458');R(0,hy,W,2,'#f0a850');for(let i=0;i<22;i++){const w=44-i*1.4;R(226-w/2+Math.sin(n/9+i)*5,hy+4+i*4,w,1,i&1?'#ffd860':'#f09c40')}
- for(let i=0;i<34;i++){const x=((i*67-n*(1+i%3*.3))%(W+20)+W+20)%(W+20)-10;R(x,hy+7+(i*23)%84,8+i%3*4,1,hot&&x<120?'#c86830':'#3c5480')}
+ // one long sunrise, from the hatch to the horizon
+ const sun=157-Math.min(17,n*.04)-Math.max(0,Math.min(26,sail*.052)),warm=Math.min(1,Math.max(0,n-60)/ENDING.sail*.3+Math.max(0,sail)/520*.7);
+ R(0,0,W,40,SKYS[0][0]);dawn(warm,n*.05);daystar(SUNX,sun,warm);
+ if(sail<0){R(0,SEAY+1,W,190,'#5c3450');breakout(n);return}
+ const hot=Math.max(0,Math.min(1,(sail-200)/60))*(1-.45*Math.max(0,Math.min(1,(sail-460)/200))),k=1-Math.min(.22,sail/2600),wd=150*k,hg=80*k,il=ISLX-wd/2,smooth=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;
+ if(hot){for(const [q,a] of [[64,.12],[46,.16],[30,.2]]){g.globalAlpha=a*hot;disc(ISLX,hy-8,q,'#ff6a20')}g.globalAlpha=1}
+ // the bombers cross behind the island's smoke
+ for(let i=0;i<3;i++){const [x0,y]=flight(i),x=x0+(sail-110)*2;if(sail>110&&x<W+140)jet(x,y+Math.sin(sail/17+i)*.8)}
+ const cross=Math.max(0,Math.min(1,(sail-236)/70));if(cross<1)g.drawImage(island(0),il,hy-78*k,wd,hg);if(cross>0){g.globalAlpha=cross;g.drawImage(island(1),il,hy-78*k,wd,hg);g.globalAlpha=1}
+ if(sail<205&&(sail>>4)&1)R(il+62.5*k,hy-(78-B0)*k-32*k,1,1,'#ff4030');
+ // what they drop
+ for(let i=0;i<3;i++)for(let b=0;b<4;b++){const [x0,y]=flight(i),off=sail-(110+(24+b*22-x0)/2),X=24+b*22+off*1.1,Y=y+4+.5*.055*off*off;if(off>0&&Y<hy-16){R(X,Y,2,3,'#120c20');R(X,Y-1,1,1,'#f8c8a0')}}
+ for(let i=0;i<18;i++){const bx=ISLX+((i*53)%104)-52;blast(bx*1,hy-9-(i*17)%19,sail-200-i*11,8+(i*7)%6,i)}
+ pillar(ISLX+2,hy-9,sail-292);
+ // everything with wings leaves at once
+ if(sail>204)for(let i=0;i<9;i++){const m=sail-204-i*5,x=ISLX+10+(i*13)%40+m*(.62+(i%4)*.07),y=hy-24-(i*7)%16-m*.11-Math.sin(m/30+i)*3;if(m>0&&x<W+8){const f=((sail+i*5)>>3)&1;R(x,y,1,1,'#1c1228');R(x-2,y-(f?1:-1),2,1,'#1c1228');R(x+1,y-(f?1:-1),2,1,'#1c1228')}}
+ ocean(warm,hot);
+ // the island upside down in the water, coming apart in the swell
+ {const im=island(cross>.5?1:0);for(let y=0;y<18;y++){const a=.5*(1-y/18);g.globalAlpha=a;g.drawImage(im,0,Math.max(0,(76-y*2)*2),300,2,il+Math.sin(t/11+y*.9)*(1+y*.18),hy+1+y,wd,1)}g.globalAlpha=1}
+ g.imageSmoothingEnabled=smooth;
  if(sail===200||sail===240||sail===290)beep(60,1.2,25,'sawtooth');
- if(sail>292&&sail<310){g.globalAlpha=(310-sail)/18;R(0,0,W,330,'#fff');g.globalAlpha=1}
- // sailing off, smaller and smaller, toward the sunrise
- const u=Math.min(1,sail/560),e=u*(2-u),bx=92+132*e,by=208-(208-hy-6)*e+Math.sin(n/14)*2*(1-u),size=1.25-.97*e;
- for(let i=1;i<9;i++){g.globalAlpha=.7-i*.07;R(bx-(36+i*11+n%9)*size*1.1,by+(i*5.5+2)*size*(1-u),9*size,2,'#c8e0f0');g.globalAlpha=1}
- g.save();g.translate(bx,by);g.scale(size,size);launch(two);g.restore();
+ if(sail>291&&sail<305){g.globalAlpha=(305-sail)/20;R(0,0,W,330,'#fff4d8');g.globalAlpha=1}
+ // sailing off, smaller and smaller, toward the sunrise, the wake spreading where the boat has already been
+ const at=q=>{const u=Math.min(1,Math.max(0,q)/560),e=u*(2-u);return[92+132*e,208-(208-hy-6)*e+Math.sin((q+ENDING.sail)/14)*2*(1-u),1.25-.97*e,u]},[bx,by,size,u]=at(sail);
+ for(let j=1;j<30;j++){const [x,y,z]=at(sail-j*5),X=x-(46+j*3.2)*z,w=(3+j*1.15)*z,a=Math.max(0,.75-j*.026)*(1-u*.3);if(sail-j*5<-60)break;const n0_=Math.floor(t/4)+j;
+  g.globalAlpha=a;for(const d of [-1,1])R(X-3*z+fogless(n0_*3+d)*3*z,y+3*z+d*w*.3,(5+fogless(n0_+d*9)*6)*z,Math.max(1,1.6*z),d>0?'#e8f0f8':'#b8c8e4');if(j<14&&n0_%2)R(X+fogless(n0_)*6*z,y+3*z,6*z,Math.max(1,z),'#fff8ec')}
+ g.globalAlpha=1;
+ // the hull in the water under it
+ for(let y=0;y<7;y++){g.globalAlpha=.34*(1-y/7);R(bx+(-44+Math.sin(t/8+y)*3)*size,by+(9+y*1.6)*size,(92-y*7)*size,Math.max(.5,1.1*size),y<2?'#dfe3ee':y<4?'#c84050':'#1c2448')}g.globalAlpha=1;
+ g.save();g.translate(bx,by);g.scale(size,size);g.rotate(-.035+Math.sin(n/14)*.018);launch(two,sail>214&&sail<392);g.restore();
+ // spray thrown off the bow
+ if(u<1)for(let i=0;i<9;i++){const m=(t*1.3+i*5)%22,q=i&1?1:.6;g.globalAlpha=(1-m/22)*.9;R(bx+(46-m*2.1*q)*size,by+(5-m*.85*q+.05*m*m)*size,Math.max(.5,2*size),Math.max(.5,1.6*size),i%3?'#ffffff':'#f8d8b0')}
+ g.globalAlpha=1;
  if(sail<24){g.globalAlpha=1-sail/24;R(0,0,W,330,'#000');g.globalAlpha=1}
  if(sail>40&&sail<200)txt('The boat pulls away from the island.',74,10,'#e8e0d0');
  if(sail>220&&sail<420)txt('The government is erasing the evidence.',74,10,'#f0c030');
