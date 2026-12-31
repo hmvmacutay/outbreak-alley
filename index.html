@@ -543,6 +543,7 @@ function wanted(){if(demo||!scored()||state==='over'||state==='ending'||state===
  if(opening())return op>SCENE().chop-20?'1':null;
  if(boss&&boss.on)return boss.dying||boss.intro?null:'jones';return state==='intro'?null:'1'}
 function musicStep(){if(!ac||ac.state!=='running')return;buses();
+ if(scored()&&state==='play'&&shots.some(s=>s.k==='F'&&!s.bad))flameFx(.5); // burning for as long as there is fire
  // made ready on the start screen, one after the other, so nothing waits for it later
  tuneOf('1').then(()=>tuneOf('jones'));
  const id=wanted(),b=id&&tunes[id].b;musicBus.gain.setTargetAtTime(state==='pause'?.18:.55,ac.currentTime,.08);
