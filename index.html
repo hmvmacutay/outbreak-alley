@@ -1031,6 +1031,8 @@ const SUPPLY=10*60;let supplyN=0;
 // once the countermeasure is out, a drone brings more laser every 10s until he is dead
 const laserDue=()=>lab()&&healAt!==null&&t-healAt>=HEAL.drop&&boss.on&&boss.hp>0&&!boss.dying&&!boss.gone;
 function supply(){if(!laserDue()||cutscene())return;
+ // nothing else hurts him now. so if someone is without it, and no drone or chip is about, the next one is 3 seconds away
+ let bare=false;each(()=>{if(!p.dead&&p.gun!=='L')bare=true});if(bare&&t-healAt>HEAL.drop+90&&!drones.length&&!items.some(i=>i.k==='L'))supplyN=Math.max(supplyN,SUPPLY-3*60);
  if(++supplyN>=SUPPLY){supplyN=0;sendDrones(false)}}
 // jump: frames he takes to break off and get to the middle before the alarm trips. healAt is when he lands
 const HEAL={jump:52,crouch:20,up:150,drop:240,max:900},healing=()=>lab()&&healAt!==null&&t-healAt<HEAL.drop;
