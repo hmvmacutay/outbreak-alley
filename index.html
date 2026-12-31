@@ -3104,6 +3104,9 @@ function stepOnce(){
   if(f.hop!==undefined){f.hop+=.22;f.y+=f.hop;f.x+=f.vx;if(f.flash)f.flash--;
    if(f.y>=FLOOR-tall(f)){f.y=FLOOR-tall(f);delete f.hop;f.vx=Math.sign(f.vx)*(f.dog?1.5:.6);splat(f.x+9,FLOOR-2,5,['#8c8490','#57505c','#c8b0a0'])}
    each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()});continue}
+  if(f.up&&f.dug){let close=false;each(()=>{if(!p.dead&&Math.abs(p.x-f.x)<30)close=true});if(f.up>2||!close)f.up--;const n=LAB8.dig.len-f.up;f.y=FLOOR-33*LAB8.outOf(n);if(f.flash)f.flash--;
+   if(n===LAB8.dig.fist)splat(f.x+9,FLOOR-2,12,['#8c6c54','#57505c','#c8b0a0']);
+   if(!f.up){let near=null;each(()=>{if(near===null||Math.abs(p.x-f.x)<Math.abs(near-f.x))near=p.x});f.vx=near!==null&&near>f.x?.7:-.7;f.y=FLOOR-33}continue}
   if(f.up){f.up--;f.y=FLOOR-tall(f)*(1-Math.min(1,f.up/RISING));if(f.flash)f.flash--;if(f.up%9===0&&f.up<RISING)splat(f.x+9,FLOOR-2,5,['#8c6c54','#57505c','#c8b0a0']);
    if(!f.up){let near=null;each(()=>{if(near===null||Math.abs(p.x-f.x)<Math.abs(near-f.x))near=p.x});f.vx=near!==null&&near>f.x?.7:-.7}continue}
   if(f.jv!==undefined){leaping(f);if(f.flash)f.flash--;each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()});continue}
@@ -6157,8 +6160,9 @@ function draw(){
 
   for(const i of items){if(i.age>ITEM_WARN&&(i.age>>(i.age>ITEM_LIFE-60?2:3))&1)continue;g.save();g.beginPath();g.rect(0,-HIGH,W,FLOOR+37+HIGH);g.clip();if(i.x2)R(i.x-cm-2,i.y-2,PICK+4,PICK+4,(t>>3)&1?'#ffe060':'#fff');if(i.k==='C'){g.save();g.translate(i.x-cm+8.5,i.y+8.5);g.scale(1.2,1.2);carbine(-7,-7);g.restore()}else crate(i.x-cm,i.y,i.k,PICK);g.restore()}
   for(const q of drones){const k=(q.age>>2)&1;g.drawImage(art('drone'+k,52,36,s=>paintDrone(s,k),false,false),q.x-cm-1,q.y-2,31.2,21.6)}
+  if(lab())LAB8.dugUnder(cm);
   for(const f of foes){const x=f.x-cm,flip=f.vx<0,fr=(t>>3)&1;
-   if(f.win)continue;
+   if(f.win||lab()&&LAB8.digger(f,x))continue;
    g.save();if(f.vy!==undefined){g.beginPath();g.rect(0,0,W,FLOOR+37);g.clip()}
    else if(below()&&f.y+tall(f)>FLOOR+1){R(x-4,FLOOR-3,wide(f)+8,5,'#3c2c28');R(x,FLOOR-5,wide(f),3,'#6c5444');g.beginPath();g.rect(0,-40,W,FLOOR+38);g.clip()}
    if(f.drop)drawDropper(f,x);
@@ -6922,7 +6926,8 @@ function slab(X,y,w,S){const {k,feet}=S,C=STUFF[k];scar(X,w,k);
  if(k===4){for(const a of [26,34,104,112]){R(X+a,y+12,3,12+h(a,8),'#7c7478');R(X+a,y+12,1,12+h(a,8),'#b0a8ac')}}}
 const shelf=(px,cm,y,w)=>{const x=px-cm;if(SLABS[px]&&x+w>-60&&x<W+60)slab(x,y,w,SLABS[px])};
 // ---- who is where
-const BODIES=[1580,1745,2060],WAKE=[{x:3706+ADD,at:null},{x:3998+ADD,at:null}];let placed=new Set(),bi=0;
+const BODIES=[1580,1745,2026],BR=[null,null,null],DIG={knock:[0,11,20],fist:30,grab:46,stand:88,len:96},HAUL=8,heard=[],ease8=u=>(u=Math.max(0,Math.min(1,u)))*u*(3-2*u),
+ DIGS=[...[0,11,20].map((k,i)=>[k,()=>beep(120+i*25,.09,50,'square')]),[30,()=>{beep(70,.4,35,'sawtooth');beep(300,.14,80,'square');jolt=Math.max(jolt,2)}],[47,()=>beep(110,.08,60,'square')],[62,()=>beep(95,.25,150,'sawtooth')],[74,()=>beep(110,.4,210,'sawtooth')],[96,()=>beep(90,.1,50,'square')]],WAKE=[{x:3706+ADD,at:null},{x:3998+ADD,at:null}];let placed=new Set(),bi=0;
 const lead=()=>{let q=-1e9;each(()=>{if(!p.dead)q=Math.max(q,p.x)},true);return q};
 
 // ---- the factory: what they sell, and then what they really make, off the same machine
@@ -7071,11 +7076,11 @@ let lag=0;const beat=()=>t+lag,spares=()=>!!S[1]?.pos;
 function carry(){if(!lab()||p.dead||state!=='play'||reading())return;if(p.on&&p.y+33>FLOOR-2)for(const [a,b,v] of BELTS)if(p.x+9>a&&p.x+9<b)p.x=Math.max(cam+2,Math.min(cam+W-22,p.x+v));
  for(const [x,off] of RAMS){const n=(beat()+off)%CYCLE;if(n>=134&&n<150&&p.x+15>x&&p.x+3<x+46)p.x+=p.x+9<x+23?-3:3}}
 // the bridge and the cages, for the other screen
-const pack8=()=>[B.on===null?-1:t-B.on,Math.round(B.front),B.over===null?0:1,WAKE.map(c=>c.done?-1:c.at===null?0:t-c.at+1)];
-function unpack8(o,ht){if(!o)return;lag=ht-t;const was=B.on;B.on=o[0]<0?null:t-o[0];if(B.on===null&&was!==null)resetMore();B.front=o[1];B.over=o[2]?t:null;const k=drops();for(let i=0;i<COUNT;i++)if(i>=k)B.fell[i]=null;else if(B.fell[i]===null)B.fell[i]=t;GONE[1]=Math.max(0,k*PL-4);
+const pack8=()=>[B.on===null?-1:t-B.on,Math.round(B.front),B.over===null?0:1,WAKE.map(c=>c.done?-1:c.at===null?0:t-c.at+1),BR.map(a=>a===null?-1:Math.min(DIG.len+99,t-a))];
+function unpack8(o,ht){if(!o)return;(o[4]||[]).forEach((v,i)=>BR[i]=v<0?null:t-v);lag=ht-t;const was=B.on;B.on=o[0]<0?null:t-o[0];if(B.on===null&&was!==null)resetMore();B.front=o[1];B.over=o[2]?t:null;const k=drops();for(let i=0;i<COUNT;i++)if(i>=k)B.fell[i]=null;else if(B.fell[i]===null)B.fell[i]=t;GONE[1]=Math.max(0,k*PL-4);
  o[3].forEach((v,i)=>{WAKE[i].done=v<0?1:0;WAKE[i].at=v===0?null:v<0?0:t-v+1})}
 const drops=()=>B.on===null?0:Math.min(COUNT,Math.floor((B.front-SPAN[0])/PL)),
- fresh=()=>{resetMore();armAt=null;lag=0;placed=new Set();bi=0;for(const c of WAKE){c.at=null;c.done=0}};
+ fresh=()=>{resetMore();BR.fill(null);armAt=null;lag=0;placed=new Set();bi=0;for(const c of WAKE){c.at=null;c.done=0}};
 function moreStep(){
  if(armed()&&!reading()&&!boss.on&&t%168===0)beep(1250,.05,1250);
  // the line: belts carry whoever stands on them, the press takes whoever is under it
@@ -7101,9 +7106,47 @@ const step8=()=>{if(!lab()||state!=='play'||demo)return;moreStep();
   for(const w of [W1,W2,W3,WR])if(f.x>w-30&&f.x<w+D+14)f.x=w+D+18}
  foes=foes.filter(f=>f.hp!==-1);
  // staff slumped by their desks, and what is left in the cages
- while(bi<BODIES.length&&cam+W-70>=BODIES[bi]){foes.push({x:BODIES[bi],y:FLOOR,up:RISING,hp:2,wait:40,vx:-.7,flash:0});bi++;beep(70,.5,40,'sawtooth')}
+ while(bi<BODIES.length&&cam+W-44>=BODIES[bi]){foes.push({x:BODIES[bi],y:FLOOR,up:DIG.len,dug:1,placed:1,hp:2,wait:40,vx:-.7,flash:0});BR[bi]=t;bi++}
  const L=lead();for(const c of WAKE){if(c.done)continue;if(c.at===null){if(c.x-L<150){c.at=t;beep(180,.15,120,'square')}}else if((t-c.at)%22===0&&c.x-L>104)beep(150,.08,90,'square');else if(c.x-L<=104){c.done=1;jolt=Math.max(jolt,2);beep(80,.4,40,'sawtooth');for(const k of [0,1]){foes.push({x:c.x+14+k*22,y:FLOOR-15,crawl:true,hp:1,vx:-1.15-k*.15,wait:40,flash:3,placed:1})}splat(c.x+28,FLOOR-20,14,['#7c7478','#b0a8ac','#54101a'])}}};
-return{room,gap,back,below,dark,desk,slab:shelf,show:show8,step:step8,sound,carry,fresh,pack:pack8,unpack:unpack8,get armed(){return armed()},B,SPAN,WAKE,rooms:{W1,W2,WB,WR,W3}}})();
+// ---- the ones under the floor. the boards jump, a fist comes through, claws find the edge, and he drags himself out.
+// everything is worked out from how long ago it started, so both devices see the same
+const dug=f=>{const i=BODIES.findIndex((b,i)=>BR[i]!==null&&t-BR[i]<DIG.len&&Math.abs(b-f.x)<2);return i<0?-1:t-BR[i]};
+const plank=(x,y,w,h,a,c='#7c5c3c')=>{g.save();g.translate(x,y);g.rotate(a);R(-w/2-1,-h/2-1,w+2,h+2,'#0c0806');R(-w/2,-h/2,w,h,c);R(-w/2,-h/2,w,1,'#c09868');R(-w/2+3,h/2-1,w-8,1,'#4c3420');g.restore()};
+const pitOval=(X,y,rx,ry,c)=>{for(let j=-ry;j<ry;j++){const v=(j+.5)/ry,w=rx*Math.sqrt(1-v*v)+((j*7+40)%3);R(X-w,y+j,w*2,1,c)}};
+function dugUnder(cm){BR.forEach((a,i)=>{if(a===null)return;const X=Math.round(BODIES[i]+9-cm),n=t-a,Y=FLOOR+6;if(X<-60||X>W+60)return;
+  if(state==='play'&&heard[i]!==n){const was=heard[i];heard[i]=n;for(const [k,go] of DIGS)if(n===k||was!==undefined&&was<k&&n>k&&n-k<4)go()}
+  if(n<DIG.fist){ // something knocking from below: each blow lifts the boards and opens the cracks a little more
+   const hit=DIG.knock.filter(k=>n>=k).length,since=n-DIG.knock[Math.max(0,hit-1)],lift=hit?Math.max(0,5-since*.7)*(.5+hit*.25):0;
+   g.strokeStyle='#120a08';g.lineWidth=1.5;for(let k=0;k<7;k++){const u=k/7*6.28+i,l=hit*6;g.beginPath();g.moveTo(X,Y);g.lineTo(X+Math.cos(u)*l*.6+k%3,Y+Math.sin(u)*l*.22);g.lineTo(X+Math.cos(u+.25)*l*1.2,Y+Math.sin(u+.25)*l*.42);g.stroke()}
+   if(hit){pitOval(X,Y-1,3+hit*3,2+hit,'#0c0604');plank(X-7,Y-2-lift,16,3,-.1-lift*.05);plank(X+7,Y-1-lift*.8,15,3,.12+lift*.05,'#6c4e34');plank(X,Y+2-lift*.5,17,3,.03)}
+   if(since<12)for(let k=0;k<5;k++){g.globalAlpha=.4*(1-since/12);disc(X-16+k*8,Y-3-since*.6,2+since*.3,'#a8947c')}g.globalAlpha=1;return}
+  // the hole, its far edge splintered up
+  const over=n-DIG.len;pitOval(X,Y,19,8,'#1c100c');pitOval(X,Y+1,16,6,'#050203');
+  if(over<0)for(const [d,l,q] of [[-17,9,-1.1],[-10,11,-1.45],[-2,8,-1.7],[6,12,-1.35],[14,9,-1.9]])plank(X+d,Y-5-l/2,l,3,q,d%4?'#6c4e34':'#7c5c3c');
+  else{const k=Math.min(1,over/9);plank(X-8,Y-1-(1-k)*7,24,4,-.18-(1-k)*.7);plank(X+8,Y+1-(1-k)*8,23,4,.22+(1-k)*.8,'#6c4e34');plank(X+1,Y+4-(1-k)*4,19,3,-.05)}
+  // boards thrown clear when the fist came through, lying where they fell
+  const m=n-DIG.fist;for(const [vx,vy,len,sp] of [[-1.7,-4.4,15,.21],[1.3,-5.2,13,-.17],[2.3,-3.4,10,.26],[-.7,-6,9,-.3]]){const T=(-vy+Math.sqrt(vy*vy+.56*12))/.28,q=Math.min(m,T);plank(X+vx*q*1.1,Y-4+vy*q+.14*q*q,len,3,q<T?q*sp:.08*vx,len%2?'#7c5c3c':'#6c4e34')}
+  if(m<16)for(let k=0;k<8;k++){g.globalAlpha=.45*(1-m/16);disc(X+(k-3.5)*(4+m*.5),Y-4-(k%3)*3-m*.7,3+m*.35,'#a8947c')}g.globalAlpha=1})}
+// his hands stay where he put them while the rest of him comes up between
+function paintHaul(S,k){const C=STAFF[2],up=k/HAUL,fl=80-(1-up)*62,x=32,sy=33,hy=53,bend=Math.max(6,(sy+4-fl)*-.2+8);
+ for(const s of [-1,1])S.cap(x+s*4,hy,5,x+s*(5+4*(1-up)),70,4,s<0?'#30242c':C.pants),S.cap(x+s*(5+4*(1-up)),70,4,x+s*4,82,3.4,'#181418');
+ const arm=s=>{const hx=x+s*21,ex=x+s*19,ey=Math.min(fl-bend,sy+6-(1-up)*8);S.cap(x+s*7,sy+4,4.4,ex,ey,3.6,s<0?'#a4a4a8':C.shirt);S.cap(ex,ey,3.4,hx,fl-2,2.4,C.skin);S.dot(ex-1,ey+2,'#781018',2,3);
+  S.ell(hx,fl-1,3.6,2.4,C.skin);for(let i=-1;i<=1;i++){S.line(hx+i*2.6,fl-1,hx+i*3.4,fl+3,tones(C.skin)[2]);S.dot(hx+i*3.4,fl+3,'#e8e0c0',1,2)}};
+ arm(-1);ghoulTorso(S,x,sy,x,hy,C);const lean=(1-up)*3;ghoulHead(S,x+1+lean,sy-8+(1-up)*2,C);
+ S.ell(x-8,sy+2,5,4.4,'#a83c4c');S.ell(x-9,sy+1,2.4,2,'#d87880');bleed(S,x+1,sy+13,5,4);arm(1)}
+function paintFist(S,k){const C=STAFF[2],x=16;S.cap(x-1,56,5,x,34,4.4,C.shirt);S.dot(x-4,33,'#c8c8c8',8,2);S.cap(x,34,3.4,x+1,18,2.8,C.skin);S.ell(x+1,14,4.6,4.4,C.skin);S.line(x-1,30,x+1,22,'#8c1420',2);
+ for(let i=0;i<4;i++){const a=(k?-.85:-.55)+i*(k?.55:.36),bx=x+1+Math.sin(a)*4,by=14-Math.cos(a)*4,ex=bx+Math.sin(a*1.3)*7,ey=by-Math.cos(a*1.3)*7;S.line(bx,by,ex,ey,C.skin,2.6);S.dot(ex,ey-1,'#f0e8c8',1.5,2)}S.line(x-3,15,x-8,11,C.skin,2.4)}
+// how much of him is out: a heave, a slip, and the big one
+const outOf=n=>n<DIG.grab?0:n<DIG.grab+16?.42*ease8((n-DIG.grab)/16):n<DIG.grab+25?.42-.1*Math.sin((n-DIG.grab-16)/9*3.14):n<DIG.stand?.42+.58*ease8((n-DIG.grab-25)/(DIG.stand-DIG.grab-25)):1;
+const digger=(f,x)=>{const n=dug(f);if(n<0)return false;const X=Math.round(x+9),shake=(t&2)-1;if(n<DIG.fist)return true;
+ g.save();g.beginPath();g.rect(X-60,-60,120,FLOOR+68);g.clip();
+ if(n<DIG.grab){const m=n-DIG.fist,h=m<5?m/5:m>11?Math.max(0,1-(m-11)/5):1,k=(m>>2)&1;g.translate(X+2,FLOOR+8+(1-h)*26);g.rotate(Math.sin(m*.7)*.2+(m>11?(m-11)*.09:0));blit('fist'+k,36,56,s=>paintFist(s,k),0,0,false,f.flash)}
+ else if(outOf(n)<.82){const k=Math.round(outOf(n)*HAUL),d=(1-k/HAUL)*31;blit('haul'+k,64,96,s=>paintHaul(s,k),X+(n%7<2?shake*.5:0),FLOOR+9+d,true,f.flash)}
+ else{g.restore();return false}
+ g.restore();
+ // boards at the near edge, in front of him
+ const Y=FLOOR+6;R(X-17,Y+6,34,3,'#0c0806');for(const [d,q] of [[-13,.3],[-4,-.15],[6,.2],[14,-.35]])plank(X+d,Y+7,9,3,q,d%3?'#7c5c3c':'#6c4e34');return true};
+return{dig:DIG,dug,dugUnder,digger,outOf,room,gap,back,below,dark,desk,slab:shelf,show:show8,step:step8,sound,carry,fresh,pack:pack8,unpack:unpack8,get armed(){return armed()},B,SPAN,WAKE,rooms:{W1,W2,WB,WR,W3}}})();
 let last=0,acc=0;
 // silent the moment you look away, back when you return
 document.addEventListener('visibilitychange',()=>{if(ac&&ac.state!=='closed')document.hidden?ac.suspend():ac.resume()});
