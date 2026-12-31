@@ -4371,14 +4371,17 @@ function fireball(s,x,y){const r=(5+(24-s.life)/3)/2+(s.big?1.2:0),m=Math.hypot(
  for(let i=0;i<6;i++){const a=i*1.047+t*.35;dot(x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.8,r*(.4+((i+(t>>1))&1)*.15),'#d83808')}
  dot(x,y,r,'#f87818');dot(x,y,r*.62,'#ffd030');dot(x,y,r*.3,'#fff8d0')}
 // the homing round is a little rocket. upgraded, it is bare silver with a violet band at the tip
-function rocket(s,x,y){g.save();g.translate(x,y);g.rotate(Math.atan2(s.vy,s.vx));if(s.big)g.scale(1.25,1.25);
- const body=s.big?'#d4d8e4':'#7c8468',dark=s.big?'#8c90a0':'#5c644c';
- R(-9-(t&2),-1.5,4+(t&2),3,'#f07820');R(-7,-1,2,2,'#ffe060');
- R(-5.5,-4.5,4,9,'#14080c');R(-5,-4,3,2.5,dark);R(-5,1.5,3,2.5,dark); // fins
- R(-5.5,-3,10,6,'#14080c');g.fillStyle='#14080c';g.beginPath();g.moveTo(4,-3);g.lineTo(9,0);g.lineTo(4,3);g.fill();
- R(-5,-3,3,1,dark);R(-5,2,3,1,dark);R(-5,-2,10,4,body);R(-5,-2,10,1,s.big?'#fff':'#a8b090');R(-5,1,10,1,dark);
- g.fillStyle=s.big?'#d4d8e4':'#c83830';g.beginPath();g.moveTo(5,-2);g.lineTo(8,0);g.lineTo(5,2);g.fill();
- if(s.big){R(3,-2,2.5,4,'#8838d8');R(3,-2,2.5,1,'#c890ff')}g.restore()}
+const ROCKETS={};
+function rocket(s,x,y){const id=(s.big?2:0)+((t>>1)&1);let c=ROCKETS[id];
+ if(!c){c=ROCKETS[id]=document.createElement('canvas');c.width=80;c.height=40;const keep=g;g=c.getContext('2d');g.scale(2,2);g.translate(22,10);if(s.big)g.scale(1.25,1.25);
+  const f=(id&1)*2,body=s.big?'#d4d8e4':'#38b8f8',dark=s.big?'#8c90a0':'#1868c0';
+  R(-9-f,-1.5,4+f,3,'#f07820');R(-7,-1,2,2,'#ffe060');
+  R(-5.5,-4.5,4,9,'#14080c');R(-5,-4,3,2.5,dark);R(-5,1.5,3,2.5,dark); // fins
+  R(-5.5,-3,10,6,'#14080c');g.fillStyle='#14080c';g.beginPath();g.moveTo(4,-3);g.lineTo(9,0);g.lineTo(4,3);g.fill();
+  R(-5,-3,3,1,dark);R(-5,2,3,1,dark);R(-5,-2,10,4,body);R(-5,-2,10,1,s.big?'#fff':'#b8f0ff');R(-5,1,10,1,dark);
+  g.fillStyle=s.big?'#d4d8e4':'#f8f8ff';g.beginPath();g.moveTo(5,-2);g.lineTo(8,0);g.lineTo(5,2);g.fill();
+  if(s.big){R(3,-2,2.5,4,'#8838d8');R(3,-2,2.5,1,'#c890ff')}g=keep}
+ g.save();g.translate(x,y);g.rotate(Math.atan2(s.vy,s.vx));g.drawImage(c,-22,-10,40,20);g.restore()}
 // a burning wad of bile: a boiling head, a ragged flame of a tail, drops shaken loose
 function goo(s,x,y){g.save();g.translate(x,y);if(city())g.scale(.42,.42);g.rotate(Math.atan2(s.vy,s.vx));const w=(t>>2)&1;
  for(let k=6;k>0;k--){const j=Math.sin(t*.7+k*1.9)*k*.6;disc(-k*3.8,j,5.6-k*.72,k>3?'#1c6414':'#34981c')}
@@ -6408,7 +6411,7 @@ function draw(){
    R(x-w,FLOOR-2,w*2,5,'#185810');R(x-w+2,FLOOR-3,w*2-4,4,'#2c8c20');R(x-w+5,FLOOR-2,Math.max(0,w*2-12),2,'#60d830');for(let k=0;k<3;k++){const u=(t+k*11)%24;if(u<12)R(x-w+4+(k*13)%Math.max(1,w*2-8),FLOOR-4-(u>>2),2,2,'#a0f060')}}
   if(station())for(const x of bags())if(x-cm>-BAG_W&&x-cm<W)sandbags(x-cm);
   // your own fire is a little see-through so it hides less; theirs stays solid
-  for(const s of shots){const x=s.x-cm,y=s.y;g.globalAlpha=s.bad||s.k==='H'?1:.5;
+  for(const s of shots){const x=s.x-cm,y=s.y;g.globalAlpha=s.bad?1:.5;
    if(s.k==='L'){const m=Math.hypot(s.vx,s.vy)||1,len=beamLen(s),w=s.big?8:5;
     g.save();g.beginPath();g.rect(-20,-HIGH,W+40,FLOOR+HIGH);g.clip();g.lineCap='square';
     for(const [z,col] of [[w,'#d81848'],[w-2,'#ff5878'],[s.big?4:2,'#fff']]){g.strokeStyle=col;g.lineWidth=z;g.beginPath();g.moveTo(x,y);g.lineTo(x-s.vx/m*len,y-s.vy/m*len);g.stroke()}
