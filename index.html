@@ -737,7 +737,7 @@ function tank(x,y,w){if(x+w<-4||x>W+4)return;const i=tankOf(x+cam),n=tankHits[i]
  for(let k=0;k<5;k++){const by=(t/2+k*13)%Math.max(1,h-19);R(ix+4+(k*11)%(iw-8),FLOOR-10-by,1,1,'#9cf0d0')}
  R(ix+3,y+10,2,h-19,'rgba(210,255,245,.45)');R(ix+iw-6,y+10,1,h-19,'rgba(210,255,245,.25)');R(ix-1,y+8,1,h-15,'#8898a8');R(ix+iw,y+8,1,h-15,'#465666');
  // the damage so far
- for(let k=0;k<n;k++){const cx2=ix+9+(k*19+i*7)%(iw-18),cy=y+11+(k*7)%6;crack(cx2,cy,Math.min(h-22,10+k*7),'#d0fff0');crack(cx2+3,cy+4,6+k*3,'#d0fff0');
+ for(let k=0;k<n;k++){const cx2=ix+9+(k*19+i*7)%(iw-18),cy=y+11+(k*7)%6;crack(cx2,cy,Math.min(h-22,10+k*7),'#d0fff0',k*5+1);crack(cx2+3,cy+4,6+k*3,'#d0fff0',k*5+2);
   if(k>1){const d=(t*2+k*9)%16;R(cx2,FLOOR-12+(d>>2),2,3,'#30e0a0');R(cx2-4,FLOOR-1,10,2,'#1f7a62')}}
  R(x,y,w,9,'#687888');R(x,y,w,2,'#c0d0d8');for(let k=4;k<w-4;k+=10)R(x+k,y+4,4,3,'#202830');base()}
 function batterTank(i){if(tankGone(i))return;tankHits[i]++;const x=plats.filter(q=>q[0]>=END-W).sort((a,b)=>a[0]-b[0])[i];if(!x)return;
@@ -3079,7 +3079,7 @@ function stepOnce(){
  else if(caving()||cutscene()){const k=K;K=NOKEYS;
   if(hangarScene()){const d=(crashN>=0&&crashN<CRASH.free?CRASH_AT+30:cam+125)-cur*26-p.x;if(Math.abs(d)>2&&!(crashN>=CRASH.hit))K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1}
   else if(mourning()){const n=boss.dying,d=boss.x-86-cur*26-p.x+(!pair()?0:cur?(n>MOURN.pick+390?-58:0):n>MOURN.pick-60?23:0); // each walks to their own carbine
-  if(boss.dying>MOURN.walk&&boss.dying<MOURN.done&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1}
+  if(world<2&&boss.dying>MOURN.walk&&boss.dying<MOURN.done&&Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1}
   else if(opening())K=curtainKeys();
   else if(breather()){const d=cam+200-cur*60-p.x;if(Math.abs(d)>3)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1;if(Math.abs(d)<=3)p.vx=0}
   else if(epilogue()){const d=MH()-9-[8,36][cur]-p.x;if(Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1}
@@ -4920,14 +4920,14 @@ function sedan(x,i){const c=PAINTS[i%5],y=FLOOR,hi='#d0c4c8',dk='#2c1c28';
  R(x,y-14,66,10,O);R(x+1,y-14,64,9,c);R(x+1,y-14,16,1,hi);R(x+50,y-15,15,2,O);R(x+50,y-14,15,1,hi);R(x+1,y-7,64,2,dk);
  // cabin
  for(let k=0;k<12;k++){const a=Math.round((11-k)*.42);R(x+15+a,y-26+k,36-a*2,1,O);if(k)R(x+16+a,y-26+k,34-a*2,1,c)}
- R(x+20,y-26,26,1,hi);R(x+20,y-23,12,8,'#5c8098');R(x+35,y-23,11,8,i%2?'#141420':'#5c8098');R(x+22,y-22,2,6,'#a8c8d8');if(i%2){for(let k=0;k<4;k++)R(x+35+k*3,y-23+(k%2)*5,2,3,'#90b0c0')}else crack(x+40,y-23,7,'#d8e8f0');
+ R(x+20,y-26,26,1,hi);R(x+20,y-23,12,8,'#5c8098');R(x+35,y-23,11,8,i%2?'#141420':'#5c8098');R(x+22,y-22,2,6,'#a8c8d8');if(i%2){for(let k=0;k<4;k++)R(x+35+k*3,y-23+(k%2)*5,2,3,'#90b0c0')}else crack(x+40,y-23,7,'#d8e8f0',i*7+3);
  R(x+33,y-14,1,8,dk);R(x+28,y-12,4,1,hi);R(x+1,y-12,4,3,i%3===1?'#20202c':'#ffe890');R(x+62,y-12,3,4,'#e03030');
  R(x-1,y-6,5,3,'#787c88');R(x+62,y-6,5,3,'#787c88');wheel(x+13,y-5);wheel(x+52,y-5);
  if(i===1){specks(x+40,y-12,11,7,24,i)}if(i===4){handprint(x+22,y-15)}
  if(i===3){R(x+50,y-34,3,18,O);R(x+46,y-36,18,3,O);R(x+51,y-34,13,1,c)} // trunk left open
 }
 function van(x){const y=FLOOR,c='#a8a4a0',dk='#58545c';R(x,y-40,72,35,O);R(x+1,y-39,70,33,c);R(x+1,y-39,70,2,'#e8e4dc');R(x+1,y-12,70,6,dk);
- R(x+4,y-34,14,12,O);R(x+5,y-33,12,10,'#5c8098');crack(x+11,y-33,9,'#d8e8f0');R(x+20,y-36,1,28,dk);R(x+44,y-36,1,28,dk);
+ R(x+4,y-34,14,12,O);R(x+5,y-33,12,10,'#5c8098');crack(x+11,y-33,9,'#d8e8f0',5);R(x+20,y-36,1,28,dk);R(x+44,y-36,1,28,dk);
  words(x+46,y-21,'MO\'S','#a83030',11);words(x+46,y-14,'PLUMBING','#38485c',7);R(x+1,y-15,4,4,'#ffe890');R(x+68,y-18,3,7,'#e03030');wheel(x+16,y-5);wheel(x+57,y-5);specks(x+24,y-16,9,8,20,5)}
 function bus(x){const y=FLOOR,c='#486c74';R(x,y-46,150,41,O);R(x+1,y-45,148,39,c);R(x+1,y-45,148,3,'#a8c4c4');R(x+1,y-19,148,3,'#d8d0b8');R(x+1,y-10,148,4,'#28383c');
  // where it was headed
@@ -4947,7 +4947,7 @@ function truck(x){const y=FLOOR,c='#4c5c3c',hi='#90a070',dk='#2c3828';
  // bed under canvas, then the cab
  R(x+30,y-48,82,42,O);R(x+31,y-47,80,28,'#5c6444');for(let k=0;k<5;k++)R(x+31+k*20,y-47,2,28,dk);R(x+31,y-47,80,2,hi);R(x+31,y-19,80,9,c);R(x+31,y-19,80,1,hi);
  words(x+72,y-27,'6','#c8c8a0',18);
- R(x,y-32,31,26,O);R(x+1,y-31,29,24,c);R(x+1,y-31,29,1,hi);R(x+8,y-28,15,10,O);R(x+9,y-27,13,8,'#5c8098');crack(x+15,y-27,7,'#d8e8f0');R(x+1,y-15,4,6,O);R(x+1,y-14,3,4,'#fffbe0');
+ R(x,y-32,31,26,O);R(x+1,y-31,29,24,c);R(x+1,y-31,29,1,hi);R(x+8,y-28,15,10,O);R(x+9,y-27,13,8,'#5c8098');crack(x+15,y-27,7,'#d8e8f0',3);R(x+1,y-15,4,6,O);R(x+1,y-14,3,4,'#fffbe0');
  R(x-2,y-8,8,4,'#38402c');for(const w of [14,60,82,100])wheel(x+w,y-6,7);
  // still running: the lights reach back down the street
  g.globalAlpha=.07+((t>>1)%47===0?.05:0);g.fillStyle='#ffe890';g.beginPath();g.moveTo(x+1,y-13);g.lineTo(x-120,y-34);g.lineTo(x-120,y+6);g.fill();g.globalAlpha=.25;disc(x+1,y-12,7,'#ffe890');g.globalAlpha=1;
@@ -5053,7 +5053,7 @@ function hoodBack(cm){
  ST1.alive(cm);scareCar(cm);
  ruin(cm);}
 const rnd=(i,m)=>((i*7919+104729)>>>0)%m;
-function crack(x,y,len,col='#08060a'){for(let i=0,cx=x;i<len;i+=3){cx+=rnd(i+x|0,5)-2;R(cx,y+i,2,3,col);if(rnd(i*5+x|0,7)===0)R(cx+2,y+i+1,4,1,col)}}
+function crack(x,y,len,col='#08060a',s=x|0){for(let i=0,cx=x;i<len;i+=3){cx+=rnd(i+s,5)-2;R(cx,y+i,2,3,col);if(rnd(i*5+s,7)===0)R(cx+2,y+i+1,4,1,col)}}
 function rubble(x,y,w,cols){for(let i=0;i<w;i+=3){const h=3+Math.sin(i/w*3.14)*7+rnd(i+x|0,4);R(x+i,y-h,4,h,cols[rnd(i*3+x|0,cols.length)]);R(x+i,y-h,3,1,'#b0a8a0')}R(x+w*.3,y-14,2,10,'#685850');R(x+w*.6,y-12,9,2,'#685850')}
 function words(x,y,s,col,size=9){g.font='bold '+size+'px monospace';g.textAlign='center';g.fillStyle=col;ink(s,x,y)}
 function window_(x,y,lit){R(x-1,y-1,26,32,'#0a080c');R(x,y,24,30,lit?'#c87830':'#141420');R(x+11,y,2,30,'#0a080c');R(x,y+14,24,2,'#0a080c')}
@@ -5068,7 +5068,7 @@ function car(x,y,w,h,i){const c=['#a83838','#386890','#b08828','#607048','#78508
  R(x+8,y,w-18,9,o);R(x,y+7,w,h-11,o);R(x+9,y+1,w-20,8,c);R(x+1,y+8,w-2,h-13,c);
  R(x+11,y+2,10,6,'#90c0d8');R(x+23,y+2,w-35,6,'#90c0d8');R(x+14,y+3,2,4,o);R(x+1,y+10,4,3,'#ffe060');R(x+w-5,y+10,4,3,'#f03030');
  for(const k of [9,w-10]){disc(x+k,y+h-4,5,o);disc(x+k,y+h-4,2,'#888898')}
- R(x+16,y+10,9,5,'#20141c');crack(x+w-16,y+2,8,'#e0f0f8');R(x+w-9,y+10,7,3,'#181014');R(x+4,y+h-11,8,2,'#6c3c20');R(x+26,y+3,7,2,o);R(x+6,y+h-7,5,3,'#5c0810');}
+ R(x+16,y+10,9,5,'#20141c');crack(x+w-16,y+2,8,'#e0f0f8',i*7+3);R(x+w-9,y+10,7,3,'#181014');R(x+4,y+h-11,8,2,'#6c3c20');R(x+26,y+3,7,2,o);R(x+6,y+h-7,5,3,'#5c0810');}
 // rusty drums to hop over
 function drum(x,y,w,h,hurt,flash){const d=w-1;R(x,y,d,h,'#101410');R(x+1,y+1,d-2,h-2,flash?'#f0d8b0':'#8c5424');R(x+1,y+1,d-2,2,'#c88840');R(x+1,y+6,d-2,2,'#54301c');R(x+1,y+h-7,d-2,2,'#54301c');R(x+7,y+9,7,5,'#78c840');
  // it splits a little more with every hit
@@ -5404,7 +5404,7 @@ const plunge=()=>digging()&&trip>=FALL-30&&trip<UNDER?Math.min(56,Math.round((tr
 // the hangar floor: split by his claws, then gone
 function hatch(cm){const b=boss;if(!b||!b.res)return;const gone=state==='exit'||state==='clear';
  if(!gone){HELP.slam.forEach((at,i)=>{if(b.res<at)return;const sx=Math.round(b.x-cm+24+(i&1?1:-1)*(52+i*12)),k=Math.min(1,(b.res-at)/20);R(sx-18,FLOOR-1,36,5,'#08060a');
-   for(const d of [-1,1]){let x=sx;for(let j=0;j<10*k;j++){const nx=x+d*(8+(i+j)%5);R(Math.min(x,nx),FLOOR+2+((i*5+j*7)%16),Math.abs(nx-x)+1,2,'#08060a');x=nx}crack(sx+d*9,FLOOR+1,8+30*k,'#08060a')}});return}
+   for(const d of [-1,1]){let x=sx;for(let j=0;j<10*k;j++){const nx=x+d*(8+(i+j)%5);R(Math.min(x,nx),FLOOR+2+((i*5+j*7)%16),Math.abs(nx-x)+1,2,'#08060a');x=nx}crack(sx+d*9,FLOOR+1,8+30*k,'#08060a',i*9+d)}});return}
  foundations();for(let i=0;i<=W/10;i++){const h=2+rnd(i,7);R(i*10,FLOOR-2,6,h,'#34383f');R(i*10,FLOOR-2,6,2,'#6c7484')}
  // the slabs go down with them
  const u=state==='clear'?140:ph;for(let i=0;i<9;i++){const x=10+i*37+rnd(i,9),y=FLOOR-4+Math.max(0,u-rnd(i,14))**2*.035,a=(i&1?1:-1)*u*.02*(1+i%3*.4);if(y>FLOOR+150)continue;
@@ -5574,7 +5574,7 @@ function tankDraw(x,i,broke){if(x<-60||x>W+30)return;const top=FLOOR-78,near=W-T
  const tw=(t+i*37)%140<8?((t>>1)&1):0;g.globalAlpha=.6;blit('subject0',96,110,s=>paintSubject(s,0),x+11+tw,FLOOR-2,true,false);g.globalAlpha=.42;R(x-9,top+9,42,61,'#20a078');g.globalAlpha=1;
  R(x-9,top+9,42,61,'rgba(0,0,0,0)');R(x-7,top+9,3,61,'#90f0d0');R(x+27,top+9,1,61,'#58c8a8');for(let k=0;k<6;k++){const b=(t+k*31+i*13)%100*.6;R(x-2+(k*13)%30,FLOOR-10-b,2,2,'#a0f0d8')}
  // the glass starting to go
- if(x<near+55){crack(x+14,top+18,14,'#e8fff8');if(x<near+30){crack(x+2,top+30,24,'#e8fff8');crack(x+24,top+40,20,'#e8fff8')}}}
+ if(x<near+55){crack(x+14,top+18,14,'#e8fff8',i*5+1);if(x<near+30){crack(x+2,top+30,24,'#e8fff8',i*5+2);crack(x+24,top+40,20,'#e8fff8',i*5+3)}}}
 // W80 H100 and a bit: a failed experiment. chalk white, bald, far too much muscle, and the face came out wrong
 function paintSubject(S,pose){S.soft=true;const cx=46,gy=108,ph=pose/4*Math.PI*2,sw=Math.sin(ph),dip=pose&1?2:0,j=pose&1?1.5:0,
   skin='#d8d4cc',lit='#f4f0e8',shade='#a49ca4',far='#8c8494',deep='#4c3c54',vein='#5c4488',red='#8c2838',goo='#60d830';
@@ -5903,7 +5903,7 @@ function gateWorld(cm){const sx=Math.round(END-232-cm),dx=Math.round(DX()-cm),to
  if(sx>-80&&sx<W+80){R(sx-70,70,140,56,'#05080e');R(sx-68,72,136,52,'#14243a');R(sx-68,72,136,2,'#38a8a0');R(sx-68,122,136,2,'#38a8a0');
   for(const [a,b] of [[-66,75],[63,75],[-66,118],[63,118]])R(sx+a,b,3,3,'#8890a0');
   fedoraMark(sx-42,80);g.textAlign='center';g.fillStyle='#e8f4f0';g.font='bold 15px monospace';ink('FEDORA',sx+20,98);g.font='bold 7px monospace';g.fillStyle='#78d0c8';ink('PHARMACEUTICALS',sx+20,111);
-  R(sx+44,72,9,3,'#14243a');crack(sx+50,112,12,'#05080e')}
+  R(sx+44,72,9,3,'#14243a');crack(sx+50,112,12,'#05080e',4)}
  if(dx>W+20||dx<-140)return;
  // seen at an angle: its face looks back down the corridor. the far jamb is higher and shorter than the near one
  const n=gateDown===null?-1:t-gateDown,dmg=Math.min(1,lockHits/GATE.hp);
@@ -5927,13 +5927,13 @@ function gateWorld(cm){const sx=Math.round(END-232-cm),dx=Math.round(DX()-cm),to
  q(0,0,1,1,'#0c0a10');q(.03,.015,.47,.985,'#9ca4b0');q(.53,.015,.97,.985,'#848c98');
  for(const [u0,u1] of [[.09,.41],[.59,.91]])for(let v=.07;v<.9;v+=.22){q(u0,v,u1,v+.15,'#6c7480');q(u0,v,u1,v+.025,'#b0b8c4')}
  for(let v=.06;v<.97;v+=.13){const a=at(.44,v),c=at(.56,v);R(a[0]-1,a[1],2,2,'#343c44');R(c[0]-1,c[1],2,2,'#343c44')}
- if(dmg>.2){const m=at(.3,.62);crack(m[0]-6,m[1],14,'#14101a')}if(dmg>.6){const m=at(.7,.4);crack(m[0]-8,m[1],22,'#14101a')}
+ if(dmg>.2){const m=at(.3,.62);crack(m[0]-6,m[1],14,'#14101a',8)}if(dmg>.6){const m=at(.7,.4);crack(m[0]-8,m[1],22,'#14101a',12)}
  // the lock, dead centre of the face
  const glow=.5+.5*Math.sin(t/12),mid=at(.5,.56);
  g.globalAlpha=.1+.22*glow;disc(mid[0],mid[1],22+glow*5,'#ff8818');g.globalAlpha=1;
  q(.24,.42,.76,.72,'#0c0a10');q(.27,.435,.73,.705,'#8890a0');q(.32,.46,.68,.68,'#5a2408');g.globalAlpha=.35+.65*glow;q(.32,.46,.68,.68,'#ff8a18');g.globalAlpha=.25+.6*glow;q(.4,.51,.6,.63,'#ffc040');g.globalAlpha=.6;poly([at(.35,.47),at(.5,.47),at(.35,.6)],'#fff8e8');g.globalAlpha=1;
  // the glass gives way as the rounds add up
- {const [mx,my]=mid;if(dmg>.15)crack(mx-2,my-6,8,'#fff4e0');if(dmg>.4){crack(mx-7,my-10,14,'#fff4e0');crack(mx+1,my,11,'#3c1404')}if(dmg>.7)crack(mx-4,my-13,22,'#3c1404');
+ {const [mx,my]=mid;if(dmg>.15)crack(mx-2,my-6,8,'#fff4e0',16);if(dmg>.4){crack(mx-7,my-10,14,'#fff4e0',20);crack(mx+1,my,11,'#3c1404',24)}if(dmg>.7)crack(mx-4,my-13,22,'#3c1404',28);
   if(dmg>0&&t%11<3)for(let i=0;i<4;i++)R(mx-9-((t*3+i*5)%11),my-4+((t+i*7)%13),2,2,i&1?'#ffe060':'#f4f0e0')}
  R(dx-4,FLOOR-38,9,15,'#0c0a10');R(dx-3,FLOOR-37,7,13,'#343c44');R(dx-2,FLOOR-35,5,3,(t&16)?'#ff4030':'#601810')}
 // the door going: a fireball, plate flying every way, and what is left of it on the floor
@@ -6032,9 +6032,9 @@ function holeEye(x,y,lid,look){const E=(rx,ry,c,dx=0)=>{g.fillStyle=c;g.beginPat
 function armsWorld(cm){if(state==='title')woke=false;if(state==='title'||state==='intro'){under7=null;return}if(!duct())return;
  SPOTS.forEach((sp,i)=>{if(felt[i]==null)return;for(let j=0;j<sp.n;j++){const x=Math.round(sp.x+j*SPAN-cm),n=t-felt[i]-j*22,low=floored(i,j);if(x<-60||x>W+80)continue;
   if(n<PEEK.open){const k=Math.max(0,n/PEEK.open);
-   if(low){for(let m=0;m<6;m++){const a=m*1.05;crack(x+Math.cos(a)*14*k|0,FLOOR-30+Math.sin(a)*15*k|0,4+16*k,'#08060a')}
+   if(low){for(let m=0;m<6;m++){const a=m*1.05;crack(x+Math.cos(a)*14*k|0,FLOOR-30+Math.sin(a)*15*k|0,4+16*k,'#08060a',m*3+1)}
     for(let m=0;m<4;m++)R(x-14+m*9,FLOOR-22+(t*3+m*17)%20,2,3,'#c8b0a0')}
-   else{for(let m=0;m<6;m++){const a=m*1.05;crack(x+Math.cos(a)*16*k|0,FLOOR-80+Math.sin(a)*20*k|0,5+20*k,'#08060a')}
+   else{for(let m=0;m<6;m++){const a=m*1.05;crack(x+Math.cos(a)*16*k|0,FLOOR-80+Math.sin(a)*20*k|0,5+20*k,'#08060a',m*3+2)}
     for(let m=0;m<5;m++)R(x-18+m*9,FLOOR-70+(t*3+m*23)%66,2,3,'#c8b0a0')}}
   else{const k=Math.min(1,.45+(n-PEEK.open)/22);tear(x,low?FLOOR-28:FLOOR-76,low?k*.85:k)}}});
  for(const e of peering())holeEye(Math.round(e.x-cm),e.y,e.lid,e.look)}
