@@ -952,7 +952,7 @@ function newWorld(){use(0);world++;S[0].p=p;S[0].lives=lives;
 const smashing=()=>world>1&&!demo&&state==='play'&&hood()&&!!boss&&boss.on&&boss.intro>0;
 // hollow hill keeps three of its moments: the ground going from under them, the climb up the ladder, and what comes
 // up in front of the station. the talk in between, and the hatch, are over in a blink
-const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit';
+const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit'||station()&&state==='play'&&(sag>0||!!boss&&boss.on&&boss.intro>0&&boss.intro<=TURN+14);
 function scene(){if(world<2||demo||treat())return false;if(state==='exit')return !hood()&&ph>40;if(hood()&&boss&&boss.on&&(boss.intro>0||boss.dying>0))return false;if(state!=='play')return false;const b=boss,d=b&&b.on?b.dying|0:0;
  if(d>0&&d<(grave()?215:lab()?FIN.fire:100))return false;
  return !!(chute>0||cutscene()||caving()||(duct()||lab())&&b&&b.on&&d>0)}
@@ -3003,7 +3003,7 @@ function giveWay(){
  if(n===LAND){sunk=true;cam=SPLIT;SINK.length=0;gore=[];blasts=[];
   S.forEach((q,i)=>{use(i);p.x=SPLIT+[142,104][i];p.y=FLOOR-33;p.vx=p.vy=0;p.on=true;p.prone=false;p.dir=1;p.gen=++gen;q.pos=null});use(0);
   boom(SPLIT+130,FLOOR-4);beep(90,.5,40,'square')}
- if(n>=SAG)sag=0}
+ if(n>=(hard()?LAND+36:SAG))sag=0}
 // if he is still after you when the floor gives, the ceiling comes down on top of him
 let tomb=null;
 // each slab: where it ends up (across, up from the floor), its size, and when it starts to fall
