@@ -1496,7 +1496,7 @@ const WORM_HOLES=3,ARM_SHARE=.45,ARM_CYCLE=240,ARM_AT=[36,196,288]; // the tenta
 function armPts(a,rise){const c=(a.n+a.off)%ARM_CYCLE,mix=(u,v,k)=>u+(v-u)*k;
  const bend=c<150?.35+.12*Math.sin(c/17):c<184?mix(.35,-.9,(c-150)/34):c<196?mix(-.9,2.7,(c-184)/12):c<222?2.7:mix(2.7,.35,(c-222)/18);
  const pts=[];let x=a.x,y=FLOOR+3;for(let i=1;i<=11;i++){const ang=a.dir*bend*i/11+(c<150?.3:.1)*Math.sin(i*.7-a.n/13);x+=Math.sin(ang)*8*rise;y-=Math.cos(ang)*8*rise;pts.push([x,y,7-i*.42])}return pts}
-function tentacles(b){if(!b.arms)b.arms=ARM_AT.map((x,i)=>({x:END-W+x,hp:Math.round(b.max*ARM_SHARE/ARM_AT.length),n:i*-12,off:i*80,dir:i?-1:1,flash:0}));
+function tentacles(b){if(!b.arms)b.arms=ARM_AT.map((x,i)=>({x:END-W+x,hp:Math.round(b.max*ARM_SHARE/ARM_AT.length),n:i*-12,off:[20,210,160][i],dir:i?-1:1,flash:0}));
  for(const a of b.arms){if(a.flash)a.flash--;a.n++;if(a.hp<=0||a.n<0)continue;const c=(a.n+a.off)%ARM_CYCLE,q=nearest(a.x);
   if(a.n===1){beep(70,.6,30,'square');splat(a.x,FLOOR-4,16,['#8c6c54','#57505c','#c8b0a0','#38303c'])}
   if(q&&c<150)a.dir=q.x+9<a.x?-1:1;
@@ -1534,13 +1534,13 @@ function lunge(b){const n=strikes(b).find(n=>b.w>=n&&b.w<n+BITE.len);if(n===unde
  else{const m=(k-BITE.hold)/(BITE.len-BITE.hold);at=[mix(end[0],0,m),mix(end[1],0,m)]}
  return{dx:at[0],dy:at[1],live:k>=BITE.hit-2&&k<BITE.hold,warn:k<BITE.back}}
 function worm(b){
- if(b.w===undefined){b.w=0;b.y=FLOOR+4;b.hp=b.max=S.filter(q=>!q.out).length>1?400:Math.round(b.max*.6)} // two guns get a little more to chew through
+ if(b.w===undefined){b.w=0;b.y=FLOOR+4;b.hp=b.max=S.filter(q=>!q.out).length>1?(hard()?400:340):Math.round(b.max*(hard()?.6:.51))} // two guns get a little more to chew through
  if(b.flash)b.flash--;
  tentacles(b);
  // nothing but tentacles until the last one is cut away. then the rest of it comes up where they were
  if(!b.talk){b.y=FLOOR+4;b.w=0;if(!b.arms.every(a=>a.hp<=0))return;b.talk=1;b.marks=b.arms.map(a=>a.x);b.x=b.marks[1]-30;flash=6;beep(45,1.4,25,'sawtooth')}
  if(b.talk<999)b.talk++;
- const prev=b.w;b.w+=b.hp<b.max/2?1.2:1;const at=n=>prev<n&&b.w>=n,w=b.w;
+ const prev=b.w;b.w+=hard()?b.hp<b.max/2?1.2:1:b.w>=45&&b.w<70?.55:1;const at=n=>prev<n&&b.w>=n,w=b.w;
  const live=[];each(()=>live.push(p));const q=live[(b.volley||0)%(live.length||1)]||p;
  // it remembers where it has already broken through, and after a few holes it only uses those
  b.marks=b.marks||[];const nearMark=x=>b.marks.slice().sort((m,n)=>Math.abs(m-x)-Math.abs(n-x))[0];
@@ -3182,7 +3182,7 @@ function stepOnce(){
   if(f.vy!==undefined||deep&&deep[2]&&f.y>=FLOOR-(tall(f))-1){f.vy=(f.vy||0)+.25;f.y+=f.vy;if(f.flash)f.flash--;if(f.y>FLOOR+40){f.hp=0;beep(160,.25,40)}continue}
   if(!spitting(f)){if(scramble(f))continue;leap(f);if(f.jv!==undefined)continue;f.x+=f.vx*Math.min(1.3,1+.1*(stage-1))*(1+(mixing()?.22:.12)*hard())}const fh=tall(f),top=ground(f.x+(wide(f)/2))-fh;if(hood()&&f.pace&&!--f.pace)f.vx=-f.vx;if((hood()||ST2.area())&&f.y-top>30){f.x-=f.vx*2;f.vx=-f.vx;f.pace=f.pace?0:75}else if((hood()||ST2.area())&&top<f.y-1&&!f.crawl){f.x-=f.vx*.8;f.y-=.55}else f.y+=Math.max(-4,Math.min(4,top-f.y));if(f.flash)f.flash--;
   each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()})}
- if(!over&&!caving()&&!opening()&&!digging()&&!landing()&&(hood()&&!boss.on||grave()||city())&&--bt<=0){const left=Math.random()<.1,y=65+Math.random()*50;
+ if(!over&&!caving()&&!opening()&&!digging()&&!landing()&&(hood()&&!boss.on||grave()&&!(boss.on&&!hard())||city())&&--bt<=0){const left=Math.random()<.1,y=65+Math.random()*50;
   birds.push({x:left?cam-14:cam+W+4,y,base:y,vx:(left?1:-1)*(city()?.8:1.1),age:0});bt=((city()?440:380)+Math.random()*140)/(1+.4*hard());const l=lift();birds[birds.length-1].y-=l;birds[birds.length-1].base-=l;beep(900,.08,500,'sawtooth')}
  for(const v of birds){v.age++;v.x+=v.vx;v.y=v.base+Math.max(0,Math.sin(v.age/(city()?44:32)))*((city()?162:172)-lift()-v.base);
   each(()=>{if(!v.done&&touch(v.x,v.y,21,12,2)){v.done=1;hurt()}})}
