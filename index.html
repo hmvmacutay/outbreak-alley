@@ -405,13 +405,15 @@ const FX={
  spread:{n:22,a:f=>f<10?[exp(760,95,f/9),fade(13,f,10),.5]:null,b:f=>f>0&&f<9?[exp(1150,240,(f-1)/8)*(f&1?1:.8),fade(9,f,9),.25]:null,z:f=>f<20?[Math.min(13,6+(f>>1)),fade(15,f,20)]:null},
  // three voices falling together: the bright one on top, its octave under it, and the triangle a fifth below that
  laser:{n:23,a:f=>f<18?[exp(2600,240,f/17),fade(10,f,18),.125]:null,b:f=>f<21?[exp(1300,120,f/18),fade(13,f,21),.5]:null,t:f=>f<19?exp(867,80,f/18):null},
- // fire is one long breath: a whoosh as it lights, then swells laid over each other so it never clicks or restarts
- flame:{n:29,gain:2.1,z:f=>[f<2?8:f<5?9:f<9?10:11,f<3?[7,11,12][f]:f<14?10:Math.round(10*Math.cos((f-14)/14*Math.PI/2)**2)]},
- burn:{n:29,gain:2.1,z:f=>[11,Math.round(10*Math.sin(Math.min(28,f)/28*Math.PI)**2)]},
+ // the laser's little brother: the same three voices falling together, an octave and more lower, wavering, with some breath in it
+ flame:{n:25,a:f=>f<21?[exp(1150,170,f/20)*(f&2?1.05:.97),fade(8,f,22),.25]:null,b:f=>f<24?[exp(575,85,f/21)*(f&2?.98:1.03),fade(12,f,24),.5]:null,t:f=>f<21?exp(383,57,f/20):null,z:f=>[f<6?9:10,fade(5,f,24)]},
  hit:{n:7,a:f=>f<4?[[420,250,170,120][f],[12,9,6,3][f],.5]:null,z:f=>f<6?[[6,9,11,12,12,12][f],[11,8,6,4,2,1][f]]:null},
  death:{n:32,a:f=>f<26?[exp(370,62,f/25)*(f&2?1.22:1),fade(12,f,30),.5]:null,b:f=>f<26?[exp(262,49,f/25)*(f&2?1:1.18),fade(8,f,28),.25]:null,z:f=>f>=3&&f<18?[Math.min(14,9+(f>>2)),fade(12,f-3,15)]:null},
  groan:{n:62,a:f=>[lin(87,66,f/60)*(((f/5)|0)&1?1.06:1)*(f<14?1+f/70:1.2),Math.round(9*Math.sin(Math.PI*Math.min(1,f/60))),.125],b:f=>[lin(131,98,f/60)*(((f/4)|0)&1?1.05:1),Math.round(4*Math.sin(Math.PI*Math.min(1,f/60))),.25]},
- boom:{n:66,z:f=>[Math.min(15,8+(f>>3)+(f&1)),fade(15,f,64)],t:f=>f<16?exp(190,38,f/15):null,a:f=>f<8?[exp(300,60,f/7),fade(11,f,8),.5]:null},
+ // anything you can shoot to bits: a knock and a puff, over before you have thought about it
+ pop:{n:13,t:f=>f<7?exp(260,64,f/6):null,z:f=>[Math.min(13,9+(f>>1)),fade(8,f,12)]},
+ // kept for walls and ceilings: one low roll, no crackle
+ boom:{n:48,z:f=>[Math.min(15,10+(f>>3)),fade(12,f,48)],t:f=>f<18?exp(150,34,f/17):null},
  roar:{n:92,a:f=>{const u=f/90,e=u<.12?u/.12:u<.55?1:1-(u-.55)/.45;return[lin(70,48,u)*[1,1.42,1.12,1.6][f&3]*(1+.35*Math.sin(Math.PI*Math.min(1,u*2.2))),Math.round(15*e),.5]},b:f=>{const u=f/90,e=u<.12?u/.12:u<.55?1:1-(u-.55)/.45;return[lin(104,66,u)*[1.3,1,1.7,1.15][(f>>1)&3],Math.round(12*e),.125]},z:f=>{const u=f/90,e=u<.1?u/.1:u<.6?1:1-(u-.6)/.4;return[f&1?13:12,Math.round(10*e)]}},
  hurt:{n:34,a:f=>f<30?[exp(640,92,f/29)*(f&2?1:.75),fade(13,f,32),.5]:null,z:f=>f<7?[8+(f>>1),fade(13,f,7)]:null},
  pickup:{n:30,a:f=>{const k=['a4','c#5','e5','a5','c#6','e6','a6'][Math.min(6,f/3|0)];return[HZ(k),f<21?11:fade(11,f-21,9),.25]},b:f=>{if(f<3)return null;const k=['a4','c#5','e5','a5','c#6','e6','a6'][Math.min(6,(f-3)/3|0)];return[HZ(k)*1.004,f<21?5:fade(5,f-21,9),.5]}},
@@ -546,7 +548,7 @@ return{loop,effect,FX,SONGS,names}})();
 // ---- playing it. everything is made once, kept in memory, and played from there
 const RATE=32000,heardFx={},tunes={},left={},SONG=['jones','worm','boss','boss','','','','boss'];let musicBus=null,fxBus=null,playing=null,trackNow=null,cooking=false,fxAt={},sentFx={},groanAt=300;const passed=new Set();
 const scored=()=>state!=='title'||!!demo;
-function buses(){if(musicBus&&musicBus.context===ac)return;playing=null;trackNow=null;musicBus=ac.createGain();fxBus=ac.createGain();musicBus.gain.value=.55;fxBus.gain.value=.6;
+function buses(){if(musicBus&&musicBus.context===ac)return;playing=null;trackNow=null;musicBus=ac.createGain();fxBus=ac.createGain();musicBus.gain.value=.55;fxBus.gain.value=.38;
  // a hand on the volume, so a room full of explosions never breaks up
  const lim=ac.createDynamicsCompressor();lim.threshold.value=-9;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.002;lim.release.value=.12;musicBus.connect(lim);fxBus.connect(lim);lim.connect(ac.destination);buses.out=lim}
 // gap: how many frames must pass before the same one may start again, so a pile-up does not turn into a roar
@@ -572,7 +574,6 @@ function cook(){if(cooking)return;const k=state==='title'?0:theme(),need=[String
  for(const id in tunes)if(!need.includes(id)&&id!==trackNow)delete tunes[id];
  const id=need.find(n=>!tunes[n]);if(!id)return;cooking=true;SND.loop(id,RATE).then(b=>{tunes[id]=b}).catch(()=>{tunes[id]=0}).finally(()=>{cooking=false})}
 function musicStep(){if(!ac||ac.state!=='running')return;buses();cook();
- if(state==='play'&&shots.some(s=>s.k==='F'&&!s.bad))flameFx(.5); // burning for as long as there is fire
  const id=wanted(),b=id&&tunes[id];musicBus.gain.setTargetAtTime(state==='pause'?.18:.55,ac.currentTime,.08);
  if(id===trackNow&&(playing||!id)||id&&!b)return;const now=ac.currentTime;
  if(playing){const {s,v,at,id:was,len}=playing;v.gain.setTargetAtTime(0,now,id?.12:.25);s.stop(now+1.5);left[was]=[stage,(now-at)%len];playing=null}
@@ -586,11 +587,15 @@ function placeSounds(){if(state!=='play'||opening()||demo)return;const k=theme()
  if(!(boss&&boss.on)&&!ride()&&--groanAt<=0){groanAt=210+Math.random()*260;if(foes.some(f=>f.hp>0&&!f.dog&&!f.swat&&!f.gunner&&!f.win&&f.x>cam-20&&f.x<cam+W+20))sfx('groan',.4,.85+Math.random()*.3)}
  if(hood()&&boss&&boss.on){if(boss.intro===SMASH.leap)sfx('roar',.85,1.12);else if(boss.dying===1)sfx('death',.8,.62)}
  else if(boss&&boss.on&&boss.dying===1)sfx('roar',.7,.72)}
-// however fast it spits, the fire itself is one sound: lit once, then kept going every 14 frames
-function flameFx(g){const n=t-(fxAt.fire??-99);if(n>=0&&n<14)return;sfx(n<0||n>30?'flame':'burn',g,.94+Math.random()*.12);fxAt.fire=t}
-const GUN_FX={P:['pistol',.25],N:['carbine',.23],S:['spread',.42],M:['carbine',.23],L:['laser',.4],F:['flame',.5],H:['pistol',.27]};
+// one or two bangs in a frame is something you shot: a small pop. three or more is a wall or a ceiling coming down.
+// small marks the frame of a thing that throws a lot of fire about but is still only a thing you shot
+let small=-1,bangT=-1,bangN=0;
+function blastFx(){if(bangT!==t){bangT=t;bangN=0}bangN++;if(bangN===1)sfx('pop',.5,.92+Math.random()*.16,4);else if(bangN===3&&small!==t)sfx('boom',.6,.95+Math.random()*.1,24)}
+// it spits four at a time: one sound for each breath, not for each flame
+function flameFx(g){sfx('flame',g,.95+Math.random()*.1,18)}
+const GUN_FX={P:['pistol',.25],N:['carbine',.23],S:['spread',.42],M:['carbine',.23],L:['laser',.4],F:['flame',.36],H:['pistol',.27]};
 // the long low ones were always standing in for the ground giving way
-function beep(f,d,to,type){if(scored()&&f<=130&&d>=.5&&(!to||to<=f))return sfx('quake',Math.min(.5,.2+d*.2),1.25-Math.min(.5,(d-.5)*.35),7);if(!ac||demo&&ac.state!=='running')return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(scored()?.08:.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
+function beep(f,d,to,type){if(scored()&&f<=130&&d>=.5&&(!to||to<=f))return small===t?undefined:sfx('quake',Math.min(.42,.16+d*.17),1.25-Math.min(.5,(d-.5)*.35),7);if(!ac||demo&&ac.state!=='running')return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(scored()?.055:.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
 const remote={l:0,r:0,u:0,d:0,a:0,b:0};
 let ph=0,gi=0,sel=0,tries=3,mark={tally:[]},pu=0,pd=0,painted=-1;
 const NAMES=['THE NEIGHBORHOOD','THE CEMETERY','POLICE STATION','THE SEWERS','THE HIGHWAY','HANGAR 6','THE ACCESS ROUTE','THE LABORATORY'];
@@ -1337,7 +1342,7 @@ function nuke(){flash=14;beep(900,1,30,'sawtooth');
  if(boss.on){if(city())boss.stag=90;else if(!boss.rise&&!boss.intro&&!bay()&&!lab())boss.hp=0}}
 function splat(x,y,n=22,cols=['#d81828','#a00c1c','#f03838','#6c0810']){fx.push([++fxId,1,x|0,y|0,n,cols[0]==='#60d830'?1:cols[0]==='#8c8490'||cols[0]==='#8c6c54'?2:0]);for(let i=0;i<n;i++)gore.push({x,y,vx:(Math.random()-.5)*5,vy:-Math.random()*4-.5,s:2+Math.random()*3|0,n:30+Math.random()*25|0,c:cols[i&3]})}
 function boom(x,y){bang=1;fx.push([++fxId,0,x|0,y|0]);for(let i=0;i<26;i++)gore.push({x,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.65)*6,s:2+Math.random()*4|0,n:20+Math.random()*25|0,c:['#ffe060','#e06018','#f4f0e0','#a06828','#787888'][i%5]});
- blasts.push({x,y,n:0});scored()?sfx('boom',.62,.95+Math.random()*.1,5):beep(200,.35,30,'sawtooth')}
+ blasts.push({x,y,n:0});scored()?blastFx():beep(200,.35,30,'sawtooth')}
 // Contra's blocked-shot ring: the outline of a bullet left hanging where it struck
 let sparks=[];
 function spark(x,y,k,big){sparks=sparks.filter(q=>t-q.at>=0&&t-q.at<SPARK);sparks.push({x,y,k,big,at:t})}
@@ -1406,7 +1411,7 @@ function hitPipe(i){if(lamps[i]===0){lamps[i]=PIPE_HIT;beep(1500,.12,700,'square
 function pipeStep(n,i,x){
  if(n<=0||n>=PIPE_DONE)return;lamps[i]=++n;
  if(n<FUSE){if(n%12===0)beep(700+n*12,.06,400,'square');return}
- if(n===FUSE){for(let k=0;k<7;k++)boom(x+(k%3-1)*14,FLOOR-10-k*22);splat(x,FLOOR-60,26,['#c88840','#8c5424','#ffe060','#585c68']);flash=6;beep(60,.9,25,'sawtooth');beep(40,.7,30,'square')}
+ if(n===FUSE){small=t;sfx('pop',.75,.68);for(let k=0;k<7;k++)boom(x+(k%3-1)*14,FLOOR-10-k*22);splat(x,FLOOR-60,26,['#c88840','#8c5424','#ffe060','#585c68']);flash=6;}
  if(n===FUSE)blastHim(x);
  if(n<FUSE+12){each(()=>{if(touch(x-30,FLOOR-110,60,110))hurt()});for(const f of foes)if(f.hp>0&&hit(x-64,FLOOR-130,128,136,f.x,f.y,wide(f),tall(f))){f.hp=0;splat(f.x+9,f.y+12,30);boom(f.x+9,f.y+14)}
   for(const v of birds)if(!v.done&&hit(x-64,FLOOR-160,128,160,v.x,v.y,21,12)){v.done=1;splat(v.x+10,v.y+6,16)}}}
@@ -2049,7 +2054,7 @@ function marker(f){if(f.charge!==4&&f.charge!==5||(t>>(HARD?2:3))&1)return;const
 // every so often one springs off a burnt-out car at the roadside instead
 const dogHp=()=>HARD?110:crewNow()>1?40:25;let dropN=0,rigs=[],rigAt=700,rigN=0,wrecks=[],bombGiven=false,homeGiven=false;
 // one shot takes the can, the car goes with it, and so does anyone close by
-function blowRig(r){if(r.gone)return;r.gone=1;flash=4;for(const [dx,dy] of [[55,-12],[30,-18],[8,-10],[40,-44],[66,-30]])boom(r.x+dx,FLOOR+dy);beep(45,.9,22,'sawtooth');
+function blowRig(r){small=t;sfx('pop',.7,.72);if(r.gone)return;r.gone=1;flash=4;for(const [dx,dy] of [[55,-12],[30,-18],[8,-10],[40,-44],[66,-30]])boom(r.x+dx,FLOOR+dy);beep(45,.9,22,'sawtooth');
  for(const f of foes)if(f.hp>0&&!dogAway(f)&&Math.abs(f.x+wide(f)/2-r.x-40)<85){if(f.hound){f.hp=Math.max(f.hp-15,dogKeep());f.flash=12;splat(f.x+30,f.y+16,30);if(f.hp<=0)award(cur,worth(f))}else hitFoe(f,99,cur)}}
 function riding_(f){if(breather()){f.st=f.charge=0;f.x+=RS-2.6;return} // they peel off and drop back
  // held just behind the screen for a second first, while the warning flashes
