@@ -1316,15 +1316,17 @@ let armedAt=null;
 // on the highway the cops ride ahead of you, keeping pace, and look back to shoot. the rounds are slow enough
 // to see coming. after two of them (or if you won't let him get one off) he drops back within reach
 const COPGAP=264,SLOW=2.6;
+// a lone rider has nobody to split the shooting with: cops come less often and fire once each
+const copShots=()=>crewNow()>1?2:1;
 function copRide(f){const q=nearest(f.x),x=f.x-cam;f.shot=f.shot|0;f.age=(f.age|0)+1;
  if(breather()||f.age>480){f.shot=2;f.charge=0}
  const gap=COPGAP;
- f.x+=f.shot<2?RS+Math.max(-3,Math.min(.6,(gap-x)*.06)):RS-1.7;
+ f.x+=f.shot<copShots()?RS+Math.max(-3,Math.min(.6,(gap-x)*.06)):RS-1.7;
  if(f.charge>30&&nearJump()){f.charge=0;f.wait=30}
  if(f.charge){f.charge--;if(f.charge===30&&q){shots.push({x:f.x-6,y:FLOOR-20,vx:RS-SLOW,vy:0,bad:true});beep(900,.08,120,'square')}
   if(!f.charge){f.wait=60;f.shot++}return}
  if(f.wait){f.wait--;return}
- if(q&&f.shot<2&&!nearJump()&&Math.abs(x-gap)<14&&f.x-q.x>80)f.charge=52}
+ if(q&&f.shot<copShots()&&!nearJump()&&Math.abs(x-gap)<14&&f.x-q.x>80)f.charge=52}
 const onBike=f=>ride()&&f.gunner;
 function gunning(f){if(ride())return copRide(f);const q=nearest(f.x);
  if(f.charge){f.charge--;
@@ -1939,7 +1941,7 @@ function rideStep(){
   if(!OBST.some(([k,o])=>Math.abs(o-x-30)<360)){rigs.push({id:++nid,x,gone:0});if(!boss.w&&cam<RIDE_END-600&&rigN%4===1)foes.push({x:x+10,y:FLOOR-49,leap:1,hp:2,vx:0,flash:0})}rigN++;rigAt+=boss.w?420:560}
  // tuned for a pistol: a couple on you at a time, and only one of them shooting (one more biker with two riders)
  const riders=S.filter(q=>!q.out).length>1?2:1;
- if(!boss.w&&cam<RIDE_END-500&&--spawn<=0&&foes.filter(f=>f.rider||f.gunner).length<riders+1){const armed=foes.filter(f=>f.gunner).length,gun=armed<1&&!nearJump()&&(Math.random()<.35||foes.filter(f=>f.rider).length>=riders);
+ if(!boss.w&&cam<RIDE_END-500&&--spawn<=0&&foes.filter(f=>f.rider||f.gunner).length<riders+1){const armed=foes.filter(f=>f.gunner).length,gun=armed<1&&!nearJump()&&(Math.random()<(riders>1?.35:.2)||riders>1&&foes.filter(f=>f.rider).length>=riders);
   const f=gun?{x:cam+W+6,y:FLOOR-33,gunner:true,wait:4,hp:2,vx:-.1,flash:0}:{x:cam-34,y:FLOOR-33,rider:true,warn:60,hp:2,vx:RS,flash:0};foes.push(f);spawn=(riders>1?70:95)+Math.random()*40}
  for(const x of BARS)if(x<cam+W&&x>cam-20)each(()=>{if(touch(x+2,FLOOR-13,10,13))hurt()});
  if(boss.w){const left=foes.filter(f=>f.hound&&f.hp>0);if(!boss.dying)boss.hp=left.reduce((a,f)=>a+f.hp,0);
@@ -2462,7 +2464,7 @@ function obWarn(cm){if(!ride()||!((t>>2)&1)||crashing())return;
 // SP.hit is a bit for each player who pressed in time. everybody in: a long leap and lightning on the far side.
 const GX=8100,GW=380,OUTSIGN=7600,SWARM_AT=5800,SLOMO={every:6,wait:150},CHARGE=300,RETRY=64,PH=['','swarm','out','slow','boost','leap','land','fall','sunk','done'];
 let SP={ph:'',n:0,wet:[],pack:[]},SH=[0,0],surge=0;
-const spFresh=()=>({ph:'',n:0,real:0,hit:0,nice:0,pack:[],k:0,wet:[],at:[],held:[],cam0:0,arc:0,again:0}),spGo=ph=>{SP.ph=ph;SP.n=0},spIs=(...a)=>a.includes(SP.ph),
+const spFresh=()=>({ph:'',n:0,real:0,hit:0,nice:0,pack:[],k:0,wet:[],at:[],held:[],cam0:0,arc:0,again:0,over:0}),spGo=ph=>{SP.ph=ph;SP.n=0},spIs=(...a)=>a.includes(SP.ph),
  // from the slow motion to the landing nobody steers
  spHeld=()=>ride()&&state==='play'&&(spIs('slow','boost','leap','land','fall','sunk')||surge>.2),
  spLines=()=>ride()&&!!boss&&!boss.dying&&(SP.ph&&!spIs('done')||SP.again>0&&(SP.again<RETRY+100||SP.again>RETRY+CHARGE-10&&SP.again<RETRY+CHARGE+110)),
@@ -2482,11 +2484,14 @@ function spBefore(){if(!ride()||state!=='play')return;
  shieldStep()}
 function shieldStep(){const b=boss;if(b&&b.dying)SH=[0,0];
  // at the dog they try the switch again. nothing, nothing, then it catches... and burns out for good
- if(b&&b.w&&!b.dying){const a=++SP.again,left=RETRY+CHARGE-a;
+ if(b&&b.w&&!b.dying){
+  // it never gives out with the dog already on top of you: it splutters on until the dog has gone by and is lining up its next run
+  const dog=foes.find(f=>f.hound);if(SP.again===RETRY+CHARGE-1&&dog&&!(dog.st===0&&dog.tick<20)&&SP.over++<240){for(const i of [0,1])if(SH[i])SH[i]=4;if(SP.over%14===0){beep(120,.09,50,'sawtooth');each(()=>splat(p.x+8,p.y+18,6,['#ffe060','#ffffff','#60e0ff']),true)}}else SP.again++;
+  const a=SP.again,held=SP.over&&a===RETRY+CHARGE-1,left=held?-1:RETRY+CHARGE-a;
   if(a===24||a===44){beep(1500,.04,900);each(()=>splat(p.x+14,p.y+16,3,['#60e0ff','#ffffff']),true)}
-  if(a===RETRY){flash=4;beep(500,.3,90,'triangle');beep(900,.4,60,'sine');each(i=>{if(!p.dead)SH[i]=CHARGE},true)}
+  if(a===RETRY){flash=4;beep(500,.3,90,'triangle');beep(900,.4,60,'sine');each(i=>{if(!p.dead)SH[i]=CHARGE+4},true)}
   if(left>0&&left<100&&left%14===0){beep(120+left*3,.09,50,'sawtooth');each(()=>splat(p.x+8+left%9,p.y+18,6,['#ffe060','#ffffff','#60e0ff']),true)}
-  if(left===0){jolt=Math.max(jolt,2);beep(260,.8,30,'sawtooth');each(()=>splat(p.x+10,p.y+18,20,['#8c8490','#5c5464','#ff8030']),true)}}
+  if(left===0){SH=[0,0];jolt=Math.max(jolt,2);beep(260,.8,30,'sawtooth');each(()=>splat(p.x+10,p.y+18,20,['#8c8490','#5c5464','#ff8030']),true)}}
  const on=!SP.again&&(SH[0]>40||SH[1]>40);surge+=((on?2.4:0)-surge)*(on?.08:.05);if(surge<.02)surge=0;
  if(surge){cam+=surge;for(const q of S)if(q!==S[cur]&&q.p)q.p.x+=surge;p.x+=surge;for(const s of shots)s.x+=surge}
  each(i=>{if(!SH[i])return;if(--SH[i]===0){beep(200,.3,60,'square');return}const cx=p.x+11;
@@ -2563,7 +2568,7 @@ function boltsOver(cm){const rn=k=>{const v=Math.sin(k*12.9898)*43758.5453;retur
   for(const [w,col,a] of [[3.5,c,.35],[1.8,c,1],[.7,'#fff',1]]){g.globalAlpha=a;g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(...pts[0]);for(const q of pts.slice(1))g.lineTo(...q);g.stroke()}g.globalAlpha=1};
  if(surge>.2){const k=surge/2.4;g.globalAlpha=.12*k;R(0,0,W,260,'#4060ff');
   for(let i=0;i<34;i++){const len=24+rn(i)*70,sp=14+rn(i+9)*16,x=W-((n*sp+rn(i+3)*900)%(W+len+60)),y=52+rn(i+5)*186;g.globalAlpha=(.18+rn(i+7)*.45)*k;R(x,y,len,i%5?1:2,i%3?'#c8e4ff':'#ffffff')}g.globalAlpha=1}
- each(i=>{const left=SH[i];if(!left)return;const x=p.x-cm+11,y=p.y+18,c=i?'#ff6060':'#58a8ff',age=(SP.again?CHARGE:600)-left,seed=tick*31+i*97;
+ each(i=>{const left=SH[i];if(!left)return;const x=p.x-cm+11,y=p.y+18,c=i?'#ff6060':'#58a8ff',age=(SP.again?CHARGE+4:600)-left,seed=tick*31+i*97;
   if(age<18){const r=8+age*5;g.globalAlpha=1-age/18;g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.ellipse(x,y,r,r*.7,0,0,7);g.stroke();g.globalAlpha=1;for(let k=0;k<7;k++){const a=k*.9+age*.2;bolt(x,y,x+Math.cos(a)*r,y+Math.sin(a)*r*.7,seed+k*11,c,16)}}
   if(left<120&&(n>>2)&1)return;
   for(let k=4;k>0;k--){g.globalAlpha=.34-k*.065;bike(p.x-cm-k*13,p.y,i?HP2:HP);g.globalAlpha=.5-k*.1;R(x-30-k*13,y-9+k*4,22,1.5,c);R(x-24-k*13,y+6-k*3,18,1,'#fff')}g.globalAlpha=1;
