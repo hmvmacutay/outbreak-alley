@@ -3195,7 +3195,7 @@ function stepOnce(){
  if(duct()&&dt<DUCT_DROPS.length&&cam>=DUCT_DROPS[dt]&&!breaking()&&!armsOut()){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
  for(const q of drones){q.age++;if(q.c!==undefined){q.x+=cam-q.c+1.25;q.c=cam}else q.x+=ride()?RS+1.1:1.7;q.y=q.base+Math.sin(q.age/18)*18}
  for(const s of shots){
-  if(s.k==='H'){let best,bd=160;for(const e of [...foes,...birds,...drones,...(boss.on&&boss.hp>0?grave()&&!boss.talk?(boss.arms||[]).filter(a=>a.hp>0&&a.n>=30).map(a=>({x:a.x-9,y:FLOOR-48})):[{x:boss.x+20,y:boss.y+35}]:[])]){const m=Math.hypot(e.x+9-s.x,e.y+8-s.y);if(m<bd){bd=m;best=e}}
+  if(s.k==='H'){let best,bd=160;for(const e of [...armMarks(),...foes,...birds,...drones,...(boss.on&&boss.hp>0?grave()&&!boss.talk?(boss.arms||[]).filter(a=>a.hp>0&&a.n>=30).map(a=>({x:a.x-9,y:FLOOR-48})):[{x:boss.x+20,y:boss.y+35}]:[])]){const m=Math.hypot(e.x+9-s.x,e.y+8-s.y);if(m<bd){bd=m;best=e}}
    if(best){s.vx+=(best.x+9-s.x)/bd*.7;s.vy+=(best.y+8-s.y)/bd*.7;const m=Math.hypot(s.vx,s.vy);s.vx*=4/m;s.vy*=4/m}}
   if(s.k==='q'){if(!s.done)rollShot(s);continue}
   fly(s);
@@ -6005,6 +6005,9 @@ function gateShot(q){if(!gateShut()||q.x<DX()+LOCK+1)return false;q.done=true;if
    for(let i=0;i<10;i++)boom(DX()+18+(i*37)%48,FLOOR-12-(i*29)%92);splat(DX()+LOCK+11,FLOOR-52,30,['#ff8a18','#ffc040','#fff0b0','#8890a0']);splat(DX()+42,FLOOR-50,40,['#8c94a0','#6c7480','#c8b0a0','#38303c'])}}
  else{gateClank++;splat(DX()+LOCK,q.y,3,['#f4f0e0','#9c98a4']);beep(900,.03,600,'triangle')}
  return true}
+// every place along his arms that a round can hurt, while they are out and not already driven off
+function armMarks(){const out=[];if(!armsOut())return out;SPOTS.forEach((sp,i)=>{for(let j=0;j<sp.n;j++){if(fled[i*2+j]!=null)continue;const h=hand(i,j);if(!h||h.k<.7)continue;
+ const ex=(h.ox+h.x)/2+(h.x-h.ox)*.12,ey=Math.min(h.oy,h.y)-bowOf(i,j);for(const u of [0,.25,.5,.75,1])out.push({x:ex+(h.x-ex)*u-9,y:ey+(h.y-ey)*u-8})}});return out}
 function search(){if(!duct())return;
  SPOTS.forEach((sp,i)=>{if(felt[i]==null){if(state==='play'&&!waking()&&!breaking()&&(sp.n<2||alerted())&&!armsOut()&&cam>=sp.at){felt[i]=t;beep(55,.9,30,'sawtooth')}return}
   const n=t-felt[i];if(n<PEEK.open&&n%14===0)beep(60,.2,30,'square');if(n===PEEK.look)beep(90,.8,34,'sawtooth');
