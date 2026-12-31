@@ -500,6 +500,16 @@ const SONGS={
   lead(P,reps('.',64)+' f#4 - - - - - - - - - - - d4 - - - | c#4 - - - - - d4 - b3 - - - - - - - | e4 - - - - - - - - - - - g4 - - - | f#4 - - - - - - - - - bb3 - - - - -',{g:.08,w:.5,lp:1500,vib:22});
   tone(P.c,P.dry,{t:0,f:60,d:.1,hold:P.len-.2,g:.05,w:'sine'});tone(P.c,P.dry,{t:0,f:180,d:.1,hold:P.len-.2,g:.008,w:'sawtooth',lp:1200});
   for(const b of [1.5,3.5,5.5,7.5])for(let i=0;i<2;i++)tone(P.c,P.far,{t:P.bar(b)+i*.16,f:1240,d:.03,hold:.05,g:.045,w:.125});for(const b of [2.3,6.1])for(let i=0;i<7;i++)nz(P.c,P.wet,{t:P.bar(b)+i*.04,d:.02,g:.07,type:'highpass',f:4000,off:i*.21})}},
+ // the street's own tune, moved to d minor, over a beat with a limp in it. it climbs, almost remembers, and comes apart
+ jones:{bpm:120,bars:16,room:[1.7,2000,.42],go(P){
+  const lo=n=>`${n} . ${n} . . ${n} . ${n} . . ${n} . ${n} . ${n} .`,R=['d1','bb0','g1','a1','d1','bb0','g1','a1','f1','c1','g1','d1','bb0','g1','a1','a1'];
+  bass(P,R.map(lo).join(' '),{g:.36,bite:.5,lp:900,drive:3,len:.7});
+  kit(P,reps('k . . h s . k . . k . h s . h .',7)+' k . . h s . k . s . s . t . t . '+reps('k . . h s . k . . k . h s . h .',7)+' s . . . s . . . t . t . s s s s',.85);kit(P,reps('.',64)+' x '+reps('.',63)+' x '+reps('.',63)+' x '+reps('.',63),.65);
+  ring(P,'d3 '+reps('.',31)+' g3 '+reps('.',31),.1,2.4);lead(P,'d3+a3 - . . . . . . . . . . d3+f3 - . . | bb2+f3 - . . . . . . . . . . d3+f3 - . . | g2+d3 - . . . . . . . . . . bb2+d3 - . . | a2+e3 - . . . . . . . a2+c#3 - - - - - . '+reps('.',192),{g:.07,w:.25});
+  lead(P,reps('.',64)+' d5 - - - - - c5 - bb4 - - - a4 - - - | bb4 - - - d5 - - - f5 - - - - - - . | g5 - - - - - f5 - d5 - - - bb4 - - - | a4 - - - c#5 - - - e5 - - - - - . . | a5 - - - - - g5 - f5 - - - c5 - - - | e5 - - - - - f5 - g5 - - - e5 - - - | d5 - - - bb4 - - - g4 - - - bb4 - - - | a4 - - - - - - - f4 - - - d4 - - - | d5 - d5 - c5 - d5 - f5 - - - d5 - - - | bb4 - bb4 - a4 - bb4 - d5 - - - bb4 - - - | c#5 - - - e5 - - - g5 - - - - - f5 - | e5 - - - - - - - c#5 - - - a4 - . .',{g:.09,w:.5,lp:3000,vib:18});
+  lead(P,reps('.',128)+' f5 - - - - - e5 - c5 - - - a4 - - - | c5 - - - - - d5 - e5 - - - c5 - - - | bb4 - - - g4 - - - d4 - - - g4 - - - | f4 - - - - - - - d4 - - - a3 - - - '+reps('.',64),{g:.045,w:.25,lp:2600});
+  const ar={d1:'d4 f4 a4 f4',bb0:'bb3 d4 f4 d4',g1:'g3 bb3 d4 bb3',a1:'a3 c#4 e4 c#4',f1:'f3 a3 c4 a3',c1:'c4 e4 g4 e4'};lead(P,R.map(n=>reps(ar[n],4)).join(' '),{g:.028,w:.125,len:.5,d:.05});
+  pad(P,'d2+f2+a2 '+reps('-',15)+' bb1+d2+f2 '+reps('-',15)+' g2+bb2+d3 '+reps('-',15)+' a2+c#3+e3 '+reps('-',15)+' '+reps('.',192),.03,800)}},
  boss:{bpm:148,bars:16,room:[1.2,2200,.3],go(P){
   const r='c1 . c1 c1 . c1 f#1 . c1 . c1 c1 eb1 . d1 .',q='ab0 . ab0 ab0 . ab0 d1 . ab0 . ab0 ab0 c1 . b0 .',z='f1 . f1 f1 . f1 b1 . f1 . f1 f1 ab1 . g1 .',y='g1 . g1 g1 . g1 ab1 . g1 . g1 g1 b1 . d2 .';
   bass(P,[r,r,r,r,q,q,r,r,z,z,r,r,q,q,y,y].join(' '),{g:.38,w:'sawtooth',bite:.55,lp:1300,drive:5,len:.75});
@@ -527,14 +537,14 @@ const tuneOf=id=>tunes[id]||(tunes[id]=SND.loop(id,RATE).then(b=>tunes[id].b=b).
 // what should be playing this moment. nothing at all is an answer too: before the gate goes, and once Jones is down
 function wanted(){if(demo||!scored()||state==='over'||state==='ending'||state==='intro'&&opening())return null;
  if(opening())return op>SCENE().chop-20?'1':null;
- if(boss&&boss.on)return boss.dying||boss.intro?null:'boss';return state==='intro'?null:'1'}
+ if(boss&&boss.on)return boss.dying||boss.intro?null:'jones';return state==='intro'?null:'1'}
 function musicStep(){if(!ac||ac.state!=='running')return;buses();
  // made ready on the start screen, one after the other, so nothing waits for it later
- tuneOf('1').then(()=>tuneOf('boss'));
+ tuneOf('1').then(()=>tuneOf('jones'));
  const id=wanted(),b=id&&tunes[id].b;musicBus.gain.setTargetAtTime(state==='pause'?.18:.55,ac.currentTime,.08);
  if(id===trackNow&&(playing||!id)||id&&!b)return;
  if(playing){const {s,v}=playing;v.gain.setTargetAtTime(0,ac.currentTime,id?.12:.25);s.stop(ac.currentTime+1.5);playing=null}
- trackNow=id;if(!id)return;const s=ac.createBufferSource(),v=ac.createGain();s.buffer=b;s.loop=true;v.gain.value=0;v.gain.setTargetAtTime(1,ac.currentTime,id==='boss'?.02:.4);s.connect(v).connect(musicBus);s.start();playing={s,v}}
+ trackNow=id;if(!id)return;const s=ac.createBufferSource(),v=ac.createGain();s.buffer=b;s.loop=true;v.gain.value=0;v.gain.setTargetAtTime(1,ac.currentTime,id==='1'?.4:.02);s.connect(v).connect(musicBus);s.start();playing={s,v}}
 // the street: somebody moaning just out of sight, and the siren they left running
 function streetSounds(){if(!scored()||state!=='play'||opening()){if(state==='title'||opening())sirenN=0;return}
  if(!(boss&&boss.on)){if(cam<100)sirenN=0;if(sirenN<3&&cam>[180,1500,2700][sirenN]){sirenN++;sfx('s1',.17)}
