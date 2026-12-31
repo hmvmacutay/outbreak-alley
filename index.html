@@ -950,7 +950,10 @@ function newWorld(){use(0);world++;S[0].p=p;S[0].lives=lives;
 // the first street keeps two of its moments: he still comes through the gate, only faster, and when he is down they
 // step over him and walk on in
 const smashing=()=>world>1&&!demo&&state==='play'&&hood()&&!!boss&&boss.on&&boss.intro>0;
-function scene(){if(world<2||demo)return false;if(state==='exit')return !hood()&&ph>40;if(hood()&&boss&&boss.on&&(boss.intro>0||boss.dying>0))return false;if(state!=='play')return false;const b=boss,d=b&&b.on?b.dying|0:0;
+// hollow hill keeps three of its moments: the ground going from under them, the climb up the ladder, and what comes
+// up in front of the station. the talk in between, and the hatch, are over in a blink
+const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14);
+function scene(){if(world<2||demo||treat())return false;if(state==='exit')return !hood()&&ph>40;if(hood()&&boss&&boss.on&&(boss.intro>0||boss.dying>0))return false;if(state!=='play')return false;const b=boss,d=b&&b.on?b.dying|0:0;
  if(d>0&&d<(grave()?215:lab()?FIN.fire:100))return false;
  return !!(chute>0||cutscene()||caving()||(duct()||lab())&&b&&b.on&&d>0)}
 function run(){if(!scene()){if(blink>0&&!skipping)blink=Math.max(0,blink-.09);step();for(let i=(t&1)+1;i>0&&smashing();i--)step();return}
