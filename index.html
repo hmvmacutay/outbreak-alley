@@ -1924,7 +1924,8 @@ function rideStep(){
   if(!boss.intro){boss.w=1;boss.hp=boss.max=h?h.hp:dogHp();if(h){h.st=4;h.intro=0;h.tick=0}}}
  rigs=rigs.filter(r=>r.x>cam-90);if(boss.dying)crashStep();compoundStep();if(!boss.dying){obStep();dropStep()}
  // they keep coming even once the dog is loose: the cans are the best thing to hit it with
- if(!boss.dying&&cam+W+30>=rigAt){const x=rigAt+(BARS.some(b=>Math.abs(b-rigAt-30)<50)?110:0);rigs.push({id:++nid,x,gone:0});if(!boss.w&&cam<RIDE_END-600&&rigN%4===1)foes.push({x:x+10,y:FLOOR-49,leap:1,hp:2,vx:0,flash:0});rigN++;rigAt+=boss.w?420:560}
+ if(!boss.dying&&cam+W+30>=rigAt){const x=rigAt+(BARS.some(b=>Math.abs(b-rigAt-30)<50)?110:0);// a can and something in the road are never on the same screen
+  if(!OBST.some(([k,o])=>Math.abs(o-x-30)<360)){rigs.push({id:++nid,x,gone:0});if(!boss.w&&cam<RIDE_END-600&&rigN%4===1)foes.push({x:x+10,y:FLOOR-49,leap:1,hp:2,vx:0,flash:0})}rigN++;rigAt+=boss.w?420:560}
  // tuned for a pistol: a couple on you at a time, and only one of them shooting (one more biker with two riders)
  const riders=S.filter(q=>!q.out).length>1?2:1;
  if(!boss.w&&cam<RIDE_END-500&&--spawn<=0&&foes.filter(f=>f.rider||f.gunner).length<riders+1){const armed=foes.filter(f=>f.gunner).length,gun=armed<1&&!nearJump()&&(Math.random()<.35||foes.filter(f=>f.rider).length>=riders);
