@@ -1026,14 +1026,41 @@ function casement(x,f,k){const X=Math.round(x),Y=WIN_Y,open=f&&f.charge;
  R(X-2,Y-2,40,38,'#0c0a10');R(X,Y,36,34,'#8890a0');R(X+2,Y+2,32,30,'#05070c');R(X-4,Y+34,44,4,'#687080');R(X-4,Y+34,44,1,'#a0a8b8');
  if(!open){R(X+2,Y+2,32,30,'#3c465c');for(let j=4;j<30;j+=5){R(X+2,Y+j,32,2,'#283040');R(X+2,Y+j+2,32,1,'#586480')}R(X+15,Y+28,6,2,'#c8c8d8');R(X+24,Y+2,2,9,'#05070c');return}
  const lift=Math.min(1,((k==='s'?76:48)-f.charge)/8);R(X+2,Y+2,32,30*(1-lift),'#3c465c');R(X+2,Y+2,32,3,'#586480');if(lift<1)return;
- // head and shoulders over the sill, with its tool of the trade
- const fl=f.flash,skin=fl?'#fff':'#a8bc94',cloth=fl?'#fff':k==='s'?'#2c3424':'#5c3424';
- R(X+8,Y+20,20,14,cloth);R(X+12,Y+9,12,12,'#0c0a10');R(X+13,Y+10,10,10,skin);R(X+13,Y+10,10,3,k==='s'?'#2c3424':'#a82030');R(X+14,Y+14,3,2,'#ff3020');R(X+20,Y+14,3,2,'#ff3020');R(X+15,Y+18,6,1,'#3c0c14');
- if(k==='s'){R(X+4,Y+22,28,4,'#181820');R(X+4,Y+22,28,1,'#8c8c98');R(X+14,Y+19,9,3,'#282830');R(X+9,Y+24,5,4,skin);R(X+25,Y+24,5,4,skin);
+ atWindow(X,Y,f,k)}
+// ---- who is in the windows. a SWAT marksman whose rifle follows you, and one of the prisoners, with what he found
+const WK=.68; // the same size as anyone on the floor
+function paintMarksman(S){S.k=WK;S.ox=48*(1-WK);S.oy=100*(1-WK);const N='#34405c',V='#1c222e',SK='#8cac6c';
+ S.cap(28,92,13,42,60,13,N);S.cap(30,64,6,24,84,5,mix(N,'#000008',.3)); // back, and the arm behind
+ S.poly([[34,52],[54,54],[56,74],[48,92],[28,92],[30,70]],V);S.line(34,60,53,62,'#3c485c',2);for(const x of [36,43,49])S.dot(x,76,'#4c5870',5,8);S.dot(37,65,'#e8ecf4',15,2);S.dot(40,68,'#8c94a4',9,1);
+ S.ell(55,42,9.5,9.5,SK);S.poly([[49,46],[66,45],[63,53],[53,54]],'#7c9860');
+ S.dot(55,40,'#241420',11,5);S.dot(57,41,'#ff3020',3,3);S.dot(63,41,'#ff3020',3,3);S.dot(57,41,'#ffd040',1,1);
+ S.dot(55,47,'#300810',11,5);for(const x of [56,59,62,65])S.dot(x,47,'#e8e0c0',1,2);for(const x of [57,60,63])S.dot(x,50,'#e8e0c0',1,2);S.dot(58,53,'#901420',2,4);
+ S.ell(51,31,13.5,10.5,'#283048');S.cap(40,37,4,63,36,3.4,'#283048');S.line(42,26,56,22,'#5c6c90',2); // helmet
+ S.cap(48,30,3.6,62,30,3.6,'#101418');S.dot(50,29,'#58b8a0',4,2);S.dot(58,29,'#58b8a0',4,2);S.line(41,40,46,52,'#101418',2)}
+function paintLongGun(S){S.k=WK;S.ox=28*(1-WK);S.oy=22*(1-WK);const k='#22262e',s='#5c6474';S.cap(12,26,5,26,22,4,k);S.cap(26,21,4.6,62,21,4.2,k);S.cap(62,20,2.4,112,20,2,s);S.cap(108,20,3.6,122,20,3.6,k);S.line(64,18,106,18,'#a8b0c0');
+ S.cap(34,10,4,54,10,4,'#181c24');S.dot(56,8,'#78d8c0',2,5);S.cap(38,14,1.6,38,17,1.6,k);S.cap(50,14,1.6,50,17,1.6,k);S.cap(46,27,2.6,44,34,2.4,k);S.line(28,18,60,18,'#4c5464');
+ S.ell(33,27,4.6,4.2,'#8cac6c');S.cap(70,26,4.6,62,34,4.2,'#34405c');S.ell(74,24,4.6,4.2,'#8cac6c')}
+function paintThrower(S,up){S.k=WK;S.ox=50*(1-WK);S.oy=104*(1-WK);const O_='#d87020',SK='#98a47c',d='#9c4c10';
+ S.cap(34,96,13,46,64,13,O_);S.line(38,66,36,92,d,2);S.poly([[44,54],[56,55],[51,66]],SK);S.dot(38,74,'#f0e8d8',12,6);S.dot(40,76,'#282830',2,2);S.dot(43,76,'#282830',2,2);S.dot(46,76,'#282830',2,2);
+ S.cap(34,64,6,20,80,5,O_);S.cap(20,80,4.4,18,94,4,SK); // holding on to the sill
+ S.ell(53,42,11,11.5,SK);S.poly([[42,40],[43,31],[51,27],[60,29],[65,36],[62,38],[50,37]],'#b82030');S.cap(42,36,3.2,33,42,2.2,'#b82030');S.cap(33,42,2.4,30,52,1.4,'#b82030');S.dot(50,32,'#f0d0c8',2,2);S.dot(57,33,'#f0d0c8',2,2);
+ S.dot(51,39,'#241420',13,6);S.ell(55,42,2.4,2.6,'#ff3020');S.ell(62,42,2.2,2.6,'#ff3020');S.dot(54,41,'#ffd040',2,2);S.dot(61,41,'#ffd040',2,2);
+ S.dot(50,48,'#300810',14,6);for(let k=0;k<5;k++){S.dot(51+k*3,48,'#f0e8c8',2,2);if(k<4)S.dot(52+k*3,52,'#f0e8c8',2,2)}S.dot(56,54,'#901420',2,4);
+ if(up){S.cap(54,62,6.4,74,60,5.6,O_);S.cap(74,60,4.8,76,42,4,SK);S.ell(76,27,10.5,10.5,'#30343e');S.dot(71,20,'#8c94a4',4,3);S.cap(80,17,3,82,14,2.6,'#585c68');S.line(82,13,86,7,'#c8a878',1.5);for(const y of [31,35])S.cap(68,y,1.8,72,y,1.8,SK);S.cap(82,33,1.8,84,30,1.8,SK)}
+ else{S.cap(54,64,6.4,72,76,5.6,O_);S.cap(72,76,4.8,80,92,4,SK);for(const [x,y] of [[76,99],[81,101],[86,98]])S.cap(80,93,2,x,y,1.4,SK)}}
+function atWindow(X,Y,f,k){const sn=k==='s',n=(sn?76:48)-f.charge-8,up=Math.max(0,1-n/7)*26,q=nearest(f.x),tx=f.tx!==undefined&&f.charge<27?f.tx:q?q.x+9:f.x,ty=f.ty!==undefined&&f.charge<27?f.ty:q?q.y+16:FLOOR,wx=f.x+14,left=tx<wx,d=left?-1:1,fl=!!f.flash;
+ // the room behind them
+ R(X+2,Y+2,32,30,'#4c3c2c');R(X+2,Y+5,32,9,'#6c5434');R(X+2,Y+22,32,10,'#2c2420');R(X+2,Y+2,32,3,'#586480');
+ g.save();g.beginPath();g.rect(X-26,Y+2,88,32);g.clip();
+ if(sn)blit('marksman',96,100,paintMarksman,X+18-d*1.5,Y+39+up,left,fl);else blit('thrower'+(f.charge>30?1:0),100,104,s=>paintThrower(s,f.charge>30),X+18+(f.charge>30?((t>>2)&1)*.5:0),Y+38+up,left,fl);g.restore();
+ // the sill in front of them, and whatever they are holding out over it
+ R(X-4,Y+34,44,4,'#687080');R(X-4,Y+34,44,1,'#a0a8b8');if(up>1)return;
+ if(sn){const px=X+18+d*1.5,py=Y+25,a=Math.atan2(ty-py,tx-wx),kick=f.charge<=12&&f.charge>6?(f.charge-6)*.5:0;
+  g.save();g.translate(px-Math.cos(a)*kick,py-Math.sin(a)*kick);g.rotate(a);if(left)g.scale(1,-1);g.drawImage(art('longgun',128,44,paintLongGun,false,fl),-14,-11,64,22);
+  if(f.charge<=12&&f.charge>8){R(32,-3,6,4,'#ffb030');R(33,-2,8,2,'#fff0a0');R(32,-5,2,8,'#ff8020')}
   // the only warning a sniper gives: light catching the scope
-  if(f.charge<28&&f.charge>12){R(X+17,Y+18,3,5,'#fff');R(X+15,Y+20,7,1,'#fff')}}
- else if(f.charge>30){disc(X+29,Y+12,5,'#0c0a10');disc(X+29,Y+12,3.8,'#383844');R(X+29,Y+4,2,3,(t>>1)&1?'#ffe060':'#ff6020');R(X+26,Y+16,4,8,skin)}
- else R(X+28,Y+22,4,10,skin)}
+  if(f.charge<28&&f.charge>12){R(9,-7,2,5,'#fff');R(7,-5,6,1,'#fff')}g.restore()}
+ else if(f.charge>30){const bx=X+18+d*12.5,by=Y+38-34;for(let j=0;j<4;j++){const s=(t*3+j*7)%10;R(bx+d*(s*.4)+(j&1?1:-2),by-s*.5+(j>1?2:0),j?1.5:2.5,j?1.5:2.5,j&1?'#ffe060':'#ff7020')}}}
 // glass gone and the shutter hanging. a bomb leaves a hole in the wall, scorched and still burning
 function ruined(x,k){const X=Math.round(x),Y=WIN_Y;
  if(k==='b'){g.globalAlpha=.5;disc(X+18,Y+17,30,'#08060a');g.globalAlpha=1;
@@ -3173,7 +3200,7 @@ function stepOnce(){
   if(f.hop!==undefined){f.hop+=.22;f.y+=f.hop;f.x+=f.vx;if(f.flash)f.flash--;
    if(f.y>=FLOOR-tall(f)){f.y=FLOOR-tall(f);delete f.hop;f.vx=Math.sign(f.vx)*(f.dog?1.5:.6);splat(f.x+9,FLOOR-2,5,['#8c8490','#57505c','#c8b0a0'])}
    each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()});continue}
-  if((f.rise||f.still)&&ST3.move(f))continue;if(f.sit!==undefined){ST2.sit(f);continue}if(f.dirt){ST2.soil(f);continue}
+  if((f.rise||f.still||f.lean)&&ST3.move(f))continue;if(f.sit!==undefined){ST2.sit(f);continue}if(f.dirt){ST2.soil(f);continue}
   if(f.up&&f.dug){let close=false;each(()=>{if(!p.dead&&Math.abs(p.x-f.x)<30)close=true});if(f.up>2||!close)f.up--;const n=LAB8.dig.len-f.up;f.y=FLOOR-33*LAB8.outOf(n);if(f.flash)f.flash--;
    if(n===LAB8.dig.fist)splat(f.x+9,FLOOR-2,12,['#8c6c54','#57505c','#c8b0a0']);
    if(!f.up){let near=null;each(()=>{if(near===null||Math.abs(p.x-f.x)<Math.abs(near-f.x))near=p.x});f.vx=near!==null&&near>f.x?.7:-.7;f.y=FLOOR-33}continue}
@@ -3405,7 +3432,7 @@ function cast(){const list=[],add=(key,W,H,paint,flips=[true,false],flash=[false
   for(let n=0;n<4;n++){for(const on of [true,false])add('swat'+n+(on?'a':'b'),64,80,s=>paintSwat(s,n,on),[true]);add('dog'+n,72,48,s=>paintDog(s,n,1,'#6c5040'),[true])}
   for(let n=0;n<5;n++)for(const mad of [false,true])add('strain'+n+(mad?'m':''),160,140,s=>paintStrain(s,n,mad),[true,false],[false,true]);
   for(let n=0;n<4;n++)add('brute#4c4434'+n,80,100,s=>paintBrute(s,{...FOLK[0],skin:'#a8806c',shirt:'#4c4434'},n),[true],[false,true]);
-  add('straindown',180,70,paintStrainDown);add('officer',48,64,paintOfficer,[false])}
+  add('straindown',180,70,paintStrainDown);add('marksman',96,100,paintMarksman,[true,false],[false,true]);for(const u of [0,1])add('thrower'+u,100,104,s=>paintThrower(s,u),[true,false],[false,true]);add('longgun',128,44,paintLongGun,[false],[false,true]);add('officer',48,64,paintOfficer,[false])}
  if(ride())for(let n=0;n<2;n++)add('bikeZ'+n,108,76,s=>paintBike(s,n,RUST),[false]);
  if(city()){for(const P of [HP,HP2])for(let n=0;n<2;n++)add('bike'+P.t+n,108,76,s=>paintBike(s,n,P),[false]);for(let n=0;n<2;n++)add('lunge'+n,270,124,s=>paintLunge(s,n),[true,false],[false,true]);for(let n=0;n<4;n++)add('hazm'+n,64,80,s=>paintHazmat(s,n),[true,false],[false,true]);add('cleaner',200,130,paintCleaner,[false]);add('fallen1',300,116,s=>paintFallen(s,1),[true]);for(const [arm,v] of [['grab',3],['hold',2],['up',2]])for(const beat of [0,1])add('j40'+beat+'n'+v+arm,280,240,s=>paintJailer(s,4,{ph:0,beat,sway:-1,nades:v,arm}),[true,false]);for(const [n,ph] of [[0,0],[0,1],[0,2],[0,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]])for(const beat of [0,1])add('j'+n+ph+beat,280,240,s=>paintJailer(s,n,{ph,beat,sway:n?[0,0,-2,3,-1,2,-3,3][n]:[-2,-1,2,1][ph]}),[true,false])}
  if(hood()){for(let n=0;n<2;n++)add('mutant'+n,152,168,s=>paintMutant(s,n),[false],[false,true]);add('jones',212,100,paintJones,[false])}
@@ -5319,13 +5346,15 @@ function target(x,i,cm){const n=since('t'+i),sw=n>=0&&n<60?Math.sin(n*.5)*9*(1-n
 function back(){lobby(0,SQUAD);squad(SQUAD,CELLS);cells(CELLS,ARMS);arms(ARMS,HALL);
  PANES.forEach(([x],i)=>{if(x<HALL)bigPane(x,i)});arch(SQUAD,'SQUAD ROOM','#28407c');arch(CELLS,'CELLS','#5c6c30');arch(ARMS,'ARMORY','#8c3028');arch(HALL,'EAST WING','#28407c');
  GALLERY.forEach(([x,y,w],i)=>rail(x,y,w,i===1?null:[196,254]));{const [x,y,w]=BOOTH;R(x-3,y-1,w+6,10,O);R(x-2,y,w+4,8,'#5c6c60');R(x-2,y,w+4,2,'#b8c8b4')}}
+// the length of rail that is about to go. drawn again in front of whoever is leaning on it
+function looseRail(cm){const x=GALLERY[0][0]+196-cm,y=GALLERY[0][1];if(x>-80&&x<W+20){const s=since('push');const o=s>=0&&s<60?((t>>1)&1)*2:0;R(x-1+o,y-21,60,4,O);R(x+o,y-20,58,2,'#a8b8d8');for(let k=8;k<58;k+=14){R(x+k+o,y-18,3,18,O);R(x+k+1+o,y-18,1,18,'#8898b8')}}}
 // ---- alive
 function alive(cm){if(sunk)return;
  // the phone on the front desk
  const ph_=COUNTER[0]+140-cm;if(ph_>-40&&ph_<W+20&&since('desk')<0&&(t%90)<44&&(t>>1)&1){R(ph_+2,COUNTER[1]-15,16,1,'#ffe060');R(ph_-3,COUNTER[1]-10,2,6,'#ffe060');R(ph_+22,COUNTER[1]-10,2,6,'#ffe060')}
  // the railing that went
  const r=since('rail');if(r>=0){const x=GALLERY[0][0]+196-cm,y=GALLERY[0][1];g.save();g.translate(x+(r<30?r:30),Math.min(FLOOR-4,y-10+r*r*.09));g.rotate(Math.min(1.4,r*.05));R(-1,-2,58,4,O);R(0,-1,56,2,'#a8b8d8');for(let k=4;k<56;k+=14){R(k,0,3,17,O);R(k+1,0,1,17,'#8898b8')}g.restore()}
- else{const x=GALLERY[0][0]+196-cm,y=GALLERY[0][1];if(x>-80&&x<W+20){const s=since('push');const o=s>=0?((t>>1)&1)*2:0;R(x-1+o,y-21,60,4,O);R(x+o,y-20,58,2,'#a8b8d8');for(let k=8;k<58;k+=14){R(x+k+o,y-18,3,18,O);R(x+k+1+o,y-18,1,18,'#8898b8')}}}
+ else looseRail(cm);
  // the cells: who is still in them, then the bars
  ALLC.forEach((x0,i)=>{const x=x0-cm;if(x<-80||x>W+10)return;const n=since('c'+i),op=OPENS.includes(i)||world>1&&MORE.includes(i),L=lead(),near=Math.abs(L-x0-33)<90;
   if(op?n<34:MORE.includes(i)){const out=near?1:0,b=(t>>3)+i;blit('inmate'+(b&3),64,80,s=>paintGhoul(s,INMATE,b&3),x+(op?48:20)+(near?Math.sin(t/5+i)*1.5:0),FLOOR,L<x0+33,false)}
@@ -5344,8 +5373,8 @@ function foe(f,x){if(f.look===undefined)return false;const C=LOOKS[f.look]||FOLK
  g.save();if(f.rise){const [cx,cy,cw]=COUNTER;g.beginPath();g.rect(0,0,W,cy+1);g.clip()}
  if(f.still){// one of these is not made of paper
   const X=x+9;R(X-1,83,2,12,'#8c8474')}
- blit('st'+f.look+((f.still?0:t>>3)&3),64,80,s=>paintGhoul(s,C,(f.still?0:t>>3)&3),x+9,f.y+34,f.vx<0,f.flash);g.restore();return true}
-function move_(f){if(f.rise){f.rise--;f.y=COUNTER[1]-33*(1-f.rise/36);if(f.flash)f.flash--;if(!f.rise){f.y=COUNTER[1]-33;f.hop=-1.5}return true}
+ blit('st'+f.look+((f.still?0:f.lean?t>>5:t>>3)&3),64,80,s=>paintGhoul(s,C,(f.still?0:f.lean?t>>5:t>>3)&3),x+9,f.y+34,f.vx<0,f.flash);g.restore();if(f.lean)looseRail(Math.round(f.x-x));return true}
+function move_(f){if(f.lean){if(f.flash)f.flash--;f.vx=(t+(f.x|0)*7)%260<130?-.7:.7;return true}if(f.rise){f.rise--;f.y=COUNTER[1]-33*(1-f.rise/36);if(f.flash)f.flash--;if(!f.rise){f.y=COUNTER[1]-33;f.hop=-1.5}return true}
  if(f.still){let d=1e9;each(()=>d=Math.min(d,Math.abs(p.x-f.x)));if(f.flash||d<96){delete f.still;sfx('groan',.7,.85);f.flash=0}return true}return false}
 const add=(x,y,vx,look,o={})=>foes.push({x,y,hp:2,vx,wait:40,flash:0,look,...o});
 function step_(){if(!area()||demo||state!=='play'||cutscene()||boss&&boss.on)return;const L=lead();
@@ -5353,7 +5382,8 @@ function step_(){if(!area()||demo||state!=='play'||cutscene()||boss&&boss.on)ret
  for(const f of foes)if(f.look===undefined&&!f.gunner&&!f.crawl&&!f.dog&&!f.big&&!f.win&&!f.swat&&!f.seen3){f.seen3=1;if(f.x<ARMS&&(f.x*7|0)%5<3)f.look=(f.x*3|0)%4;if(f.x<ARMS&&f.x>SQUAD&&Math.random()<.4)f.climber=true}
  if(s_.desk==null&&L>COUNTER[0]-62){s_.desk=t;quiet(120);sfx('groan',.6,1.15);add(COUNTER[0]+98,COUNTER[1],-.75,'clerk',{rise:36})}
  // two of them are leaning on the rail over your head, and it is not a strong rail
- if(s_.push==null&&L>GALLERY[0][0]+66){s_.push=t;quiet(150);sfx('rattle',.6)}if(since('push')===46){s_.rail=t;sfx('slam',.6,1.1);splat(GALLERY[0][0]+224,GALLERY[0][1]-8,10,['#8898b8','#c0d0e8','#38425c']);const y=GALLERY[0][1]-33;add(GALLERY[0][0]+206,y,-.7,2,{hop:-1.2});add(GALLERY[0][0]+232,y,.7,0,{hop:-.6,turn3:50})}
+ if(s_.up==null&&cam+W>GALLERY[0][0]+190){s_.up=t;const y=GALLERY[0][1]-33;add(GALLERY[0][0]+206,y,-.7,2,{lean:1});add(GALLERY[0][0]+232,y,-.7,0,{lean:1})}
+ const pair_=foes.filter(f=>f.lean&&f.hp>0);if(s_.push==null&&L>GALLERY[0][0]+66&&pair_.length){s_.push=t;quiet(150);sfx('rattle',.6)}if(since('push')===46&&pair_.length){s_.rail=t;sfx('slam',.6,1.1);splat(GALLERY[0][0]+224,GALLERY[0][1]-8,10,['#8898b8','#c0d0e8','#38425c']);pair_.forEach((f,i)=>{delete f.lean;f.hop=i?-.6:-1.2;if(i){f.vx=.7;f.turn3=50}})}
  for(const f of foes)if(f.turn3&&!--f.turn3)f.vx=-f.vx;
  // somebody, somewhere, is still opening doors
  // the power goes, and with it the one thing that was holding the doors shut
@@ -5366,9 +5396,9 @@ function step_(){if(!area()||demo||state!=='play'||cutscene()||boss&&boss.on)ret
  for(const [k,a,b] of [['day',1040,1500],['gone',3440,3900]])if(s_[k]==null&&L>a&&L<b&&!talking()&&world<2)s_[k]=t}
 function talk(cm){if(!area()||demo||state!=='play'||cutscene()||boss&&boss.on)return;const a=alone(),X=placeOf(a)-cm+9,v=voice(a),is=(k,n)=>since(k)>6&&since(k)<n;
  if(is('day',130))says(X,96,['"212 PEOPLE. IN FOUR DAYS."'],v);else if(is('gone',120))says(X,96,['"SOMEBODY CLEANED','THIS PLACE OUT."'],v)}
-const LK=['inmate','clerk',0,1,2,3],KEYS=['desk','push','rail','day','gone','k0','k1',...ALLC.map((_,i)=>'c'+i),...TARGETS.map((_,i)=>'t'+i)],
+const LK=['inmate','clerk',0,1,2,3],KEYS=['desk','up','push','rail','day','gone','k0','k1',...ALLC.map((_,i)=>'c'+i),...TARGETS.map((_,i)=>'t'+i)],
  pack=()=>KEYS.map(k=>s_[k]==null?0:t-s_[k]+1),unpack=(a,now)=>{s_={};(a||[]).forEach((v,i)=>{if(v)s_[KEYS[i]]=now-v+1})},
- kind=f=>f.look!==undefined?24:0,far=f=>LK.indexOf(f.look)+(f.still?8:0)+(f.rise||0)*16,from=(k,n)=>k===24?{look:LK[n&7],...n&8?{still:1}:{},...n>>4?{rise:n>>4}:{}}:{};
+ kind=f=>f.look!==undefined?24:0,far=f=>LK.indexOf(f.look)+(f.still?8:0)+(f.lean?16:0)+(f.rise||0)*32,from=(k,n)=>k===24?{look:LK[n&7],...n&8?{still:1}:{},...n&16?{lean:1}:{},...n>>5?{rise:n>>5}:{}}:{};
 return{pack,unpack,kind,far,from,shade,plats:plats_,back,alive,foe,move:move_,step:step_,talk,fresh,area,HALL,s:()=>s_}})();
 STATION[0].splice(0,6);STATION[2].push(...ST3.plats);
 YARD[0].splice(0,4,...ST2.set[0]);YARD[2].splice(0,7,...ST2.set[2]);
@@ -6574,6 +6604,7 @@ function darkness(cm,up){const d=gloom();if(!d)return;if(!veil)lamps2();
  if(city()){if(!climb)LAMP_X.forEach((wx,i)=>{if(wx<CAVE&&lampOn(i)){glow(wx-cm,LAMP_Y+22,62,.8);glow(wx-cm,FLOOR-6,54,.7)}});if(modAt===null)glow(MOD_X-12-cm,FLOOR-10,32,.75);if(!climb)LAMPS.forEach((wx,i)=>{const n=lamps[i];if(wx<CAVE&&n>0&&n<PIPE_DONE)glow(wx-cm,FLOOR-70,n<FUSE?40+n/3:110,.9)});
   if(boss.on&&!boss.gone)glow(boss.x-cm+24,boss.y+46,74,.6)}
  // anything that burns or flashes lights the room
+ if(station()&&!sunk)for(const f of foes)if(f.win&&f.charge){const n=Math.min(1,((f.win==='s'?76:48)-f.charge)/12);glow(f.x-cm+14,WIN_Y+17,40,.95*n);glow(f.x-cm+14,WIN_Y+17,26,.6*n)}
  for(const b of blasts)glow(b.x-cm,b.y,70,1-b.n/18);
  for(const r of falls)glow(r.x-cm,r.y,r.r+12,.75);if(tomb&&climb&&tomb.n<230)glow(tomb.x-cm,FLOOR-34,62,.85);
  for(const s of shots)if(s.bad)glow(s.x-cm,s.y,s.k==='b'?30:14,.9);else glow(s.x-cm,s.y,11,.55);
