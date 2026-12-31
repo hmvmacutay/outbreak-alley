@@ -2462,7 +2462,7 @@ function obWarn(cm){if(!ride()||!((t>>2)&1)||crashing())return;
 // SP.hit is a bit for each player who pressed in time. everybody in: a long leap and lightning on the far side.
 const GX=8100,GW=380,OUTSIGN=7600,SWARM_AT=5800,SLOMO={every:6,wait:150},CHARGE=300,RETRY=64,PH=['','swarm','out','slow','boost','leap','land','fall','sunk','done'];
 let SP={ph:'',n:0,wet:[],pack:[]},SH=[0,0],surge=0;
-const spFresh=()=>({ph:'',n:0,real:0,hit:0,nice:0,pack:[],k:0,wet:[],at:[],held:[],cam0:0,arc:0,again:0,late:0}),spGo=ph=>{SP.ph=ph;SP.n=0},spIs=(...a)=>a.includes(SP.ph),
+const spFresh=()=>({ph:'',n:0,real:0,hit:0,nice:0,pack:[],k:0,wet:[],at:[],held:[],cam0:0,arc:0,again:0}),spGo=ph=>{SP.ph=ph;SP.n=0},spIs=(...a)=>a.includes(SP.ph),
  // from the slow motion to the landing nobody steers
  spHeld=()=>ride()&&state==='play'&&(spIs('slow','boost','leap','land','fall','sunk')||surge>.2),
  spLines=()=>ride()&&!!boss&&!boss.dying&&(SP.ph&&!spIs('done')||SP.again>0&&(SP.again<RETRY+100||SP.again>RETRY+CHARGE-10&&SP.again<RETRY+CHARGE+110)),
@@ -2539,7 +2539,7 @@ function spAfter(){if(!ride()||state!=='play')return;const n=++SP.n;
  if(spIs('land')&&SP.n>100){everyone(i=>{SH[i]=SP.nice?Math.min(SH[i],300):0;if(!SP.nice&&!p.dead)p.inv=Math.max(p.inv||0,60)});spEnd(30)}
  SP.wet.forEach(w=>{if(!w||w.a&&w.b)return;w.n++;w.x+=w.vx;w.y+=w.vy;w.vy+=.2;w.rx+=2.5;w.ry+=w.rv;w.rv+=.2;w.vx*=.995;
   for(const [k,x,y] of [['a',w.x,w.y],['b',w.rx,w.ry]])if(!w[k]&&y>FLOOR+34){w[k]=1;splat(x,FLOOR+36,k==='a'?34:18,['#c8e0ff','#6090d0','#ffffff']);beep(k==='a'?60:110,.35,35,'square')}})}
-function spEnd(wait){spGo('done');SP.pack=[];spawn=wait;rigAt=cam+560;SP.late=0}
+function spEnd(wait){spGo('done');SP.pack=[];spawn=wait;rigAt=cam+560}
 // ---- drawing it ----
 function brokenSpan(cm){const x=Math.round(GX-cm),sx=Math.round(OUTSIGN-cm);
  if(x<W+10&&x+GW>-20){g.fillStyle='#0c1430';g.beginPath();g.moveTo(x-4,FLOOR-30);for(const [a,b] of [[8,-12],[-2,2],[12,14],[2,26],[14,52]])g.lineTo(x+a,FLOOR+b);g.lineTo(x+GW-14,FLOOR+52);for(const [a,b] of [[-2,28],[-12,16],[2,3],[-8,-12],[4,-30]])g.lineTo(x+GW+a,FLOOR+b);g.fill();
@@ -2585,7 +2585,6 @@ function spFront(cm){if(state!=='play'&&state!=='pause')return;const n=SP.n,two=
   if(q>8){const left=Math.max(0,1-q/SLOMO.wait);g.font='bold '+(26+((q>>3)&1)*2)+'px monospace';g.textAlign='center';for(const [d,c] of [[2,'#000'],[0,'#ffe060']]){g.fillStyle=c;g.fillText('PRESS  A !',W/2+d,80+d)}
    R(W/2-61,90,122,6,'#000');R(W/2-60,91,120*left,4,left<.35?'#ff4030':'#60e0ff');
    if(two)for(const i of [0,1]){const on=SP.hit>>i&1,x=W/2-46+i*56,c=i?'#ff6060':'#58a8ff';disc(x,106,5,'#000');disc(x,106,4,on?c:'#2c2c38');g.font='bold 8px monospace';g.textAlign='left';g.fillStyle='#000';g.fillText(on?'P'+(i+1)+' READY':'P'+(i+1)+'...',x+8,110);g.fillStyle=on?c:'#a8a8b8';g.fillText(on?'P'+(i+1)+' READY':'P'+(i+1)+'...',x+7,109)}}}
- if(spIs('boost','leap')&&(SP.late=SP.late||t)&&t-SP.late<75){g.font='bold 20px monospace';g.textAlign='center';for(const [d,c] of [[2,'#000'],[0,'#60e0ff']]){g.fillStyle=c;g.fillText('NICE!  +2000',W/2+d,74+d)}}
  if(spIs('boost')&&n<60)said(SP.hit&1?0:1,two?['"HOLD ON!!"']:['"HERE GOES NOTHING!"']);
  if(spIs('fall')&&n<70)said(a,['"NO, NO, NO...!"']);
  if(spIs('leap')){g.globalAlpha=.18*Math.sin(Math.PI*SP.arc);R(0,0,W,260,'#000018');g.globalAlpha=1}
@@ -2597,8 +2596,8 @@ function spFront(cm){if(state!=='play'&&state!=='pause')return;const n=SP.n,two=
 // for the other device: everything above, in as few numbers as it takes
 const r1=v=>Math.round(v*10)/10;
 function spPack(){return SP.ph||SP.again||SH[0]||SH[1]||SMASHED.length?[PH.indexOf(SP.ph),SP.n,SP.real,SP.hit,SP.nice,r1(surge),SP.arc?+SP.arc.toFixed(2):0,SP.again,SH,SMASHED,SP.pack.map(b=>[r1(b.x),b.lane,b.st,b.flash,b.k,b.fall?[n0(b.wx),n0(b.fy),r1(b.vy)]:0]),SP.wet.map(w=>w?[n0(w.x),n0(w.y),n0(w.rx),n0(w.ry),w.n,w.a,w.b]:0)]:0}
-function spUnpack(o){if(!o){SP=spFresh();SH=[0,0];surge=0;SMASHED=[];return}const was=SP.ph,late=SP.late;SP=spFresh();
- let pk,wt;[SP.ph,SP.n,SP.real,SP.hit,SP.nice,surge,SP.arc,SP.again,SH,SMASHED,pk,wt]=o;SP.ph=PH[SP.ph];SP.late=spIs('boost','leap')?late:0;
+function spUnpack(o){if(!o){SP=spFresh();SH=[0,0];surge=0;SMASHED=[];return}const was=SP.ph;SP=spFresh();
+ let pk,wt;[SP.ph,SP.n,SP.real,SP.hit,SP.nice,surge,SP.arc,SP.again,SH,SMASHED,pk,wt]=o;SP.ph=PH[SP.ph];
  SP.pack=pk.map(([x,lane,st,flash,k,f])=>({x,lane,st,flash,k,fall:f?1:0,wx:f?f[0]:0,fy:f?f[1]:0,vy:f?f[2]:0}));SP.wet=wt.map(w=>w?{x:w[0],y:w[1],rx:w[2],ry:w[3],n:w[4],a:w[5],b:w[6]}:null);
  if(was!==SP.ph){if(spIs('slow'))beep(700,.9,70,'sawtooth');else if(spIs('boost')){beep(660,.12,660);beep(1320,.35,1320,'triangle')}else if(spIs('land'))beep(60,.6,30,'sawtooth')}}
 // infected hanging over the road on cables. shoot them on the way in (up and forward), or they let go on top of you
