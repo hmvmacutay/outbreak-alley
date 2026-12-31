@@ -2057,8 +2057,7 @@ function lordArms(b,cm,x,feet,fl){const w=b.w|0,mid=CYC.L-32;
  // where he is about to come down on the floor: the middle, or a spot whose tank is gone
  for(let i=0;i<3;i++){const k=w-CYC.up[i];if(k<-FOREWARN||k>CYC.hop||i<2&&!tankGone(i))continue;
   const q=i<2?plats.filter(q=>q[0]>=END-W).sort((a,b)=>a[0]-b[0])[i]:null,tx=Math.round(q?q[0]+q[2]/2-cm:cam+160-cm),u=(k+FOREWARN)/(CYC.hop+FOREWARN);
-  g.globalAlpha=.2+.45*u;g.fillStyle='#000';g.beginPath();g.ellipse(tx,FLOOR+1,14+28*u,3+3*u,0,0,6.3);g.fill();
-  g.globalAlpha=(t&8)?.9:.45;R(tx-34,FLOOR+3,68,3,'#ff3020');R(tx-34,FLOOR-5,3,8,'#ff3020');R(tx+31,FLOOR-5,3,8,'#ff3020');g.globalAlpha=1}
+  g.globalAlpha=.4+.42*u;g.fillStyle='#000';g.beginPath();g.ellipse(tx,FLOOR+2,18+26*u,3.5+3.5*u,0,0,6.3);g.fill();g.globalAlpha=1}
  if(w<mid||w>CYC.rest+20)return;
  const out=Math.min(1,(w-mid)/28,(CYC.rest+20-w)/20),lerp=(a,c,u)=>a+(c-a)*u;
  for(const j of [0,1]){const at=[j?CYC.R:CYC.L,CYC.B].find(a=>w>=a&&w<a+SLAM.back),k=at===undefined?-1:w-at,
@@ -2070,8 +2069,7 @@ function lordArms(b,cm,x,feet,fl){const w=b.w|0,mid=CYC.L-32;
    else if(k<SLAM.hurt){hx=tx;hy=FLOOR-10;pose=2}
    else{const u=(k-SLAM.hurt)/(SLAM.back-SLAM.hurt);hx=lerp(tx,rest[0],u);hy=lerp(FLOOR-10,rest[1],u)}
    // where it is going to land
-   if(k<SLAM.drop){const u=k/SLAM.drop;g.globalAlpha=.2+.4*u;g.fillStyle='#000';g.beginPath();g.ellipse(tx,FLOOR+1,10+14*u,3+2*u,0,0,6.3);g.fill();
-    g.globalAlpha=(t&8)?.9:.45;R(tx-22,FLOOR+3,44,3,'#ff3020');R(tx-22,FLOOR-5,3,8,'#ff3020');R(tx+19,FLOOR-5,3,8,'#ff3020');g.globalAlpha=1}}
+   if(k<SLAM.drop){const u=k/SLAM.drop;g.globalAlpha=.4+.42*u;g.fillStyle='#000';g.beginPath();g.ellipse(tx,FLOOR+2,13+13*u,3.5+2.5*u,0,0,6.3);g.fill();g.globalAlpha=1}}
   // drawn at his scale, with the ends put back so the hand still lands on its mark
   g.save();g.translate(x,feet);g.scale(Z,Z);g.translate(-x,-feet);const un=(px,py)=>[x+(px-x)/Z,feet+(py-feet)/Z];
   const draw_=()=>thirdArm(...un(sx,sy),...un(lerp(sx,hx,out),lerp(sy,hy,out)),j*2+1,j?1:-1,pose,28);fl?whiten(draw_):draw_();g.restore()}}
