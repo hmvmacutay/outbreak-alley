@@ -403,7 +403,8 @@ const FX={
  // the pistol's sound, tighter: it has to bear being held down for minutes
  carbine:{n:6,a:f=>f<4?[exp(700,190,f/3),[9,6,4,2][f],.5]:null,z:f=>f<5?[Math.min(12,7+f),[9,6,4,2,1][f]]:null},
  spread:{n:22,a:f=>f<10?[exp(760,95,f/9),fade(13,f,10),.5]:null,b:f=>f>0&&f<9?[exp(1150,240,(f-1)/8)*(f&1?1:.8),fade(9,f,9),.25]:null,z:f=>f<20?[Math.min(13,6+(f>>1)),fade(15,f,20)]:null},
- laser:{n:20,a:f=>f<18?[exp(2600,240,f/17),fade(12,f,18),.125]:null,b:f=>f<18?[exp(2600,240,f/17)*(f&1?1.5:1.01),fade(8,f,18),.25]:null},
+ // three voices falling together: the bright one on top, its octave under it, and the triangle a fifth below that
+ laser:{n:23,a:f=>f<18?[exp(2600,240,f/17),fade(10,f,18),.125]:null,b:f=>f<21?[exp(1300,120,f/18),fade(13,f,21),.5]:null,t:f=>f<19?exp(867,80,f/18):null},
  // fire is one long breath: a whoosh as it lights, then swells laid over each other so it never clicks or restarts
  flame:{n:29,gain:2.1,z:f=>[f<2?8:f<5?9:f<9?10:11,f<3?[7,11,12][f]:f<14?10:Math.round(10*Math.cos((f-14)/14*Math.PI/2)**2)]},
  burn:{n:29,gain:2.1,z:f=>[11,Math.round(10*Math.sin(Math.min(28,f)/28*Math.PI)**2)]},
