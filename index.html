@@ -943,10 +943,13 @@ function newWorld(){use(0);world++;S[0].p=p;S[0].lives=lives;
  dropped=[];stage=0;S[0].lives=lives;nextStage()}
 // a scene still happens, because it is what opens the door or drops the floor; it just happens in the blink of an eye.
 // the start of a boss's death is left alone, since that is yours
-function scene(){if(world<2||demo)return false;if(state==='exit')return ph>40;if(state!=='play')return false;const b=boss,d=b&&b.on?b.dying|0:0;
+// the first street keeps two of its moments: he still comes through the gate, only faster, and when he is down they
+// step over him and walk on in
+const smashing=()=>world>1&&!demo&&state==='play'&&hood()&&!!boss&&boss.on&&boss.intro>0;
+function scene(){if(world<2||demo)return false;if(state==='exit')return !hood()&&ph>40;if(hood()&&boss&&boss.on&&(boss.intro>0||boss.dying>0))return false;if(state!=='play')return false;const b=boss,d=b&&b.on?b.dying|0:0;
  if(d>0&&d<(grave()?215:lab()?FIN.fire:100))return false;
  return !!(chute>0||cutscene()||caving()||(duct()||lab())&&b&&b.on&&d>0)}
-function run(){if(!scene()){if(blink>0&&!skipping)blink=Math.max(0,blink-.09);step();return}
+function run(){if(!scene()){if(blink>0&&!skipping)blink=Math.max(0,blink-.09);step();for(let i=(t&1)+1;i>0&&smashing();i--)step();return}
  if(blink<1){blink=Math.min(1,blink+.2);step();return}
  skipping=true;for(let i=0;i<70&&scene();i++)step();skipping=false;gore=[];blasts=[];flash=0;jolt=0;fx=[];if(!scene()&&state==='play')each(()=>{if(!p.dead)p.inv=Math.max(p.inv,50)},true)}
 function toTitle(){world=1;blink=0;dropped=[];use(0);S=[{keys,prevA:1}];K=keys;prevA=1;cam=0;stage=1;go('title')}
@@ -3296,11 +3299,11 @@ function mourn(b){b.y=FLOOR-96;b.w=0;birds=[];if(b.flash)b.flash--;
  b.x+=Math.max(-2,Math.min(2,Math.max(cam+170,Math.min(cam+W-95,b.x))-b.x));
  if(n<MOURN.fall&&n%12===1){flash=2;splat(b.x+10+Math.random()*40,b.y+30+Math.random()*40,14);beep(70,.2,40,'square')}
  if(n===MOURN.fall){flash=6;beep(50,.8,25,'sawtooth');splat(b.x+30,FLOOR-14,36);for(let i=0;i<4;i++)boom(b.x+i*18,FLOOR-3)}
- if(n===MOURN.drop){beep(1200,.12,500,'triangle')}
+ if(n===MOURN.drop&&world<2){beep(1200,.12,500,'triangle')}
  if(n===MOURN.tag)beep(330,1.4,165,'triangle');
  if(n===MOURN.pick){const two=pair();for(let i=0;i<S.length;i++){const q=i===cur?p:S[i].p;if((!two||i===0)&&(world<2||q.gun==='P'))q.gun='N'}chime();powerUp()}
  if(n===MOURN.pick+450&&pair()){const q=cur===1?p:S[1].p;if(world<2||q.gun==='P')q.gun='N';chime();powerUp()}
- if(n>=MOURN.done){state='exit';shots=[];each(()=>p.inv=0,true)}}
+ if(n>=(world>1?MOURN.drop+34:MOURN.done)){state='exit';shots=[];each(()=>p.inv=0,true)}}
 // what is left of him, on his back: the growth slumping off, the face his own again
 function paintJones(S){S.soft=true;const gy=96,fl='#8c4450',dk='#5c2434',pale='#d0a894',coat='#4c4030',bone='#d8ccb4';
  // legs, then the arm flung out behind
@@ -3322,7 +3325,7 @@ function deathScene(cm){const b=boss,n=b.dying,x=Math.round(b.x-cm+30);
  if(n<MOURN.fall){// still on his feet, sinking
   const u=n/MOURN.fall,j=(t%3-1)*2;g.save();g.translate(x+j,FLOOR);g.scale(1+u*u*.12,1-u*u*.45);g.translate(-x-j,-FLOOR);blit('mutant0',152,168,s=>paintMutant(s,0),x+j,b.y+97,false,n%12<3);g.restore();return}
  blit('jones',212,100,paintJones,x,FLOOR+3,false,false);
- if(n>=MOURN.drop){const fall=Math.min(1,(n-MOURN.drop)/14),y=FLOOR-30+28*fall*fall;
+ if(n>=MOURN.drop&&world<2){const fall=Math.min(1,(n-MOURN.drop)/14),y=FLOOR-30+28*fall*fall;
   if(n<MOURN.pick){const gx=x-84;g.save();g.translate(gx,y-7);g.rotate((1-fall)*2);carbine(-7,-2);g.restore()}
   if(pair()){const px=x-181,sx=x-30-135*fall;R(px-9,FLOOR-9,18,10,'#14100c');R(px-8,FLOOR-8,16,8,'#54582c');R(px-8,FLOOR-8,16,3,'#74783c');R(px-2,FLOOR-6,4,3,'#c8ccd8');
    if(n<MOURN.pick+450){g.save();g.translate(sx,y-7-Math.sin(fall*Math.PI)*22);g.rotate((fall-1)*5);carbine(-7,-2);g.restore()}}
