@@ -2841,6 +2841,7 @@ function stepOnce(){
  if(upstairs)while(wi<WINDOWS.length&&WINDOWS[wi][0]<cam)wi++;
  if(!over&&station()&&!sunk&&upstairs&&wi<WINDOWS.length&&cam+W+6>=WINDOWS[wi][0]){const [x,k]=WINDOWS[wi++];foes.push({x:x+4,y:WIN_Y+3,win:k,hp:3,wait:20,charge:0,vx:0,flash:0})}
  if(!over&&station()&&!sunk&&ni<NADE_AT.length&&cam+W+6>=NADE_AT[ni])foes.push({x:NADE_AT[ni++],y:FLOOR-33,nade:true,swat:true,wait:30,hp:4,vx:-.1,flash:0});
+ if(armsOut()){spawn=Math.max(spawn,50);foes=foes.filter(f=>f.x<cam+W-6&&f.x>cam-24)}
  if(!ride()&&!road()&&!dropping()&&!briefing()&&!opening()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&!arriving()&&!waking()&&!breaking()&&!reading()&&!lorePending()&&!(bay()&&(cam>1450&&cam<2070||cam>2700))&&!(duct()&&!DUCT_WARDEN&&cam>=END-W-260)&&--spawn<=0){
   // 1 and 2: walkers. 3: cops and dogs. 4 (sewers): spitters and spiders, busier the closer you get
   const near=Math.min(1,cam/(END-W)),cap=bay()?2:duct()||lab()?6:city()?3:station()&&!sunk&&cam>3000?1:3;
@@ -2880,7 +2881,7 @@ function stepOnce(){
   if(f.vy!==undefined||deep&&deep[2]&&f.y>=FLOOR-(tall(f))-1){f.vy=(f.vy||0)+.25;f.y+=f.vy;if(f.flash)f.flash--;if(f.y>FLOOR+40){f.hp=0;beep(160,.25,40)}continue}
   if(!spitting(f)){if(scramble(f))continue;leap(f);if(f.jv!==undefined)continue;f.x+=f.vx*Math.min(1.3,1+.1*(stage-1))}const fh=tall(f),top=ground(f.x+(wide(f)/2))-fh;f.y+=Math.max(-4,Math.min(4,top-f.y));if(f.flash)f.flash--;
   each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()})}
- if(!over&&!caving()&&!opening()&&!digging()&&!landing()&&(hood()||grave()||city())&&--bt<=0){const left=Math.random()<.1,y=65+Math.random()*50;
+ if(!over&&!caving()&&!opening()&&!digging()&&!landing()&&(hood()&&!boss.on||grave()||city())&&--bt<=0){const left=Math.random()<.1,y=65+Math.random()*50;
   birds.push({x:left?cam-14:cam+W+4,y,base:y,vx:(left?1:-1)*(city()?.8:1.1),age:0});bt=(city()?440:380)+Math.random()*140;const l=lift();birds[birds.length-1].y-=l;birds[birds.length-1].base-=l;beep(900,.08,500,'sawtooth')}
  for(const v of birds){v.age++;v.x+=v.vx;v.y=v.base+Math.max(0,Math.sin(v.age/(city()?44:32)))*((city()?162:172)-lift()-v.base);
   each(()=>{if(!v.done&&touch(v.x,v.y,21,12,2)){v.done=1;hurt()}})}
@@ -2952,11 +2953,14 @@ function stepOnce(){
  else if(boss.on&&boss.hp>0&&(station()||road()||duct()||lab()))warden(boss);
  else if(bay()){}
  else if(boss.on&&boss.hp>0){const b=boss;if(b.flash)b.flash--;
+  if(!pounce(b)){
   if(b.cool>WINDUP)b.x+=b.vx*(b.hp<b.max/2?2:1);if(b.x<cam+180)b.vx=.4;if(b.x>END-70)b.vx=-.4;
   if(--b.cool<=0){const live=[];each(()=>live.push(p));const q=live[(b.volley||0)%(live.length||1)]||p,dx=q.x-b.x,dy=FLOOR-33-b.y-25;
    b.volley=(b.volley||0)+1;const a=Math.atan2(dy,dx);
    shots.push({x:b.x+18,y:b.y+41,vx:Math.cos(a)*2,vy:Math.sin(a)*2,k:'g',bad:true,lvl:FLOOR-17});b.cool=b.hp<b.max/2?56:84;beep(150,.2,300,'sawtooth');beep(420,.18,60,'square')}
-  b.w=b.cool; // the other device reads this to show the wind-up
+  // two spits, then the leap, but never with a spit still on its way: you cannot lie down and run at once
+  if(b.volley%3===2&&b.cool<=WINDUP+6){b.cool=WINDUP+7;if(!shots.some(e=>e.bad)){b.mv=1;b.mt=0}}
+  b.w=b.cool} // the other device reads this to show the wind-up
   each(()=>{if(touch(b.x+6,b.y+9,48,87))hurt()});
   }
  // once you are up on the road, he follows
@@ -2983,7 +2987,7 @@ function stepOnce(){
   if(road()&&b.dying===1){bangs=[];shots=[]}
   if(b.dying>=(lab()?FIN.go:road()?450:260)&&!down){state='exit';shots=[];each(()=>p.inv=0,true)}
   return}
- if(hood()&&boss.on&&boss.hp<=0){mourn(boss);return}
+ if(hood()&&boss.on&&boss.hp<=0){boss.mv=0;if(boss.y<FLOOR-96)boss.y=Math.min(FLOOR-96,boss.y+7);mourn(boss);return}
  if(grave()&&boss.on&&boss.hp<=0){wormFalls(boss);return}
  if(boss.on&&boss.hp<=0&&!boss.gone){const b=boss;if(b.flash)b.flash--;
   if(!b.dying++){each(n=>award(n,Math.max(0,lives)*1000),true);each(n=>award(n,4000),true);foes=[];birds=[];shots=[]}
@@ -5525,6 +5529,19 @@ function wardenTalk(cam){const b=boss;if(state!=='play'||!(duct()||lab())||!b||!
  if(!b.dying){if(b.intro&&b.intro<=(lab()?LAST.hold+30:AGAIN.hold+20))says(x,96,lab()?['"HOW MANY TIMES DO '+(two?'WE':'I'),'HAVE TO KILL YOU UNTIL','YOU STAY DEAD?!"']:['"YOU\'RE STILL NOT DEAD?!"'],tint)}
  else if(duct()){if(b.dying>80)says(x,96,['"GOOD RIDDANCE."'],tint)}
 }
+// Jones leaps: down on his haunches, up and over, and down on the spot you were on when he left the ground. lying flat
+// is no help. he gathers himself where he lands (the best time to shoot him), then springs back to his own side.
+// mv 1 crouch, 2 in the air, 3 winded, 4 crouch to go back, 5 on the way back. mt counts through each, ax is where he comes down
+const POUNCE={crouch:46,air:72,rest:54,back:30,high:104};
+function pounce(b){if(!b.mv)return false;const n=++b.mt,go=mv=>{b.mv=mv;b.mt=0},home=END-106,land=()=>{b.x=b.ax;b.y=FLOOR-96;jolt=Math.max(jolt,3);beep(50,.5,28,'square');for(const d of [2,56])splat(b.x+d,FLOOR-3,10,['#8c8490','#57505c','#c8b0a0','#38303c'])};
+ b.w=0;
+ if(b.mv===1){b.y=FLOOR-96;if(n===1){beep(70,.7,130,'sawtooth')}
+  if(n>=POUNCE.crouch){const live=[];each(()=>live.push(p));const q=live[(b.volley||0)%(live.length||1)]||p;b.from=b.x;b.ax=Math.round(Math.max(cam+6,Math.min(END-70,q.x+9-30)));go(2);beep(160,.3,420,'sawtooth')}}
+ else if(b.mv===2||b.mv===5){const u=Math.min(1,n/POUNCE.air);if(b.from===undefined)b.from=b.x;b.x=b.from+(b.ax-b.from)*u;b.y=FLOOR-96-Math.sin(Math.PI*u)*POUNCE.high;
+  if(u>=1){land();if(b.mv===2)go(3);else{b.mv=0;b.vx=-.4;b.volley++;b.cool=b.hp<b.max/2?56:84}}}
+ else if(b.mv===3){if(n>=POUNCE.rest)go(Math.abs(b.x-home)>40?4:0);if(!b.mv){b.volley++;b.cool=60}}
+ else if(b.mv===4){if(n>=POUNCE.back){b.from=b.x;b.ax=home;go(5);beep(160,.3,420,'sawtooth')}}
+ return true}
 // speech in a box, centred on (x,y)
 // speech bubbles are collected while the frame is drawn and laid out together, so that none
 // covers another, or a caption. a bubble that had to move stays where it went for as long as it is up.
@@ -5755,10 +5772,11 @@ function draw(){
    else if(grave()){drawTentacles(b,cm);if(b.talk){drawWorm(b,cm);eruption(b,cm)}if(!b.intro)bar()}
    else if(mourning())deathScene(cm);
    else if(!(b.intro>SMASH.smash)){const fl=!!(b.flash||(b.dying&&(t>>2)&1)),jx=b.dying?(t%3-1)*2:0,pose=(t>>4)&1;
-    const mx=b.x-cm+30+jx+(b.intro>SMASH.leap&&b.intro<SMASH.leap+34?(t>>2&1)*4-2:0),my=b.y+97,calm=!b.intro&&!b.dying,
+    const mx=b.x-cm+30+jx+(b.intro>SMASH.leap&&b.intro<SMASH.leap+34?(t>>2&1)*4-2:0),my=b.y+97,jump=!b.intro&&!b.dying?b.mv|0:0,calm=!b.intro&&!b.dying&&!jump,
      wind=calm&&b.w>0&&b.w<=WINDUP?1-b.w/WINDUP:0,fired=calm&&b.w>(b.hp<b.max/2?56:84)-10,walking=calm&&!wind&&!fired,step=(Math.floor(-b.x/5)%4+4)%4;
+    if(jump===2||jump===5){const u=Math.min(1,b.mt/POUNCE.air);g.globalAlpha=.25+.4*u;g.fillStyle='#050308';g.beginPath();g.ellipse(b.ax-cm+30,FLOOR+1,14+20*u,3+2*u,0,0,7);g.fill();g.globalAlpha=1}
     // rear back to gather it, then snap forward to let go
-    g.save();g.translate(mx,my);g.rotate(wind*.13-(fired?.1:0));g.translate(-mx,-my);
+    g.save();if(jump){const k=jump===1?Math.min(1,b.mt/14):jump===4?Math.min(1,b.mt/10):jump===3?Math.max(0,1-b.mt/26):0,sh=k&&jump!==3?(t&2)-1:0,up=jump===2||jump===5;g.translate(mx+sh,my);if(up)g.rotate((jump===2?-1:1)*Math.cos(Math.PI*Math.min(1,b.mt/POUNCE.air))*.16);g.scale(up?.94:1+k*.12,up?1.07:1-k*.2);g.translate(-mx,-my)}g.translate(mx,my);g.rotate(wind*.13-(fired?.1:0));g.translate(-mx,-my);
     if(walking)blit('mutantw'+step,152,168,s=>paintMutant(s,0,step),mx,my,false,fl);else blit('mutant'+pose,152,168,s=>paintMutant(s,pose),mx,my,false,fl);
     if(wind){const x=mx-11,y=my-56,r=2+wind*5;disc(x,y,r+1,'#123c0c');disc(x,y,r,'#4cc020');disc(x-1,y-1,r*.55,'#d0f848');for(let k=0;k<3;k++)R(x-4+k*3,y+r+(t+k*7)%12,2,3,'#60d830')}
     if(fired)for(let k=0;k<6;k++)R(mx-16-rnd(k+t,12),my-64+rnd(k*7+t,18),3,3,k&1?'#a0f060':'#4cc020');
