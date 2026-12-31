@@ -447,6 +447,7 @@ const FX={
  boom:{n:48,z:f=>[Math.min(15,10+(f>>3)),fade(12,f,48)],t:f=>f<18?exp(150,34,f/17):null},
  roar:{n:92,a:f=>{const u=f/90,e=u<.12?u/.12:u<.55?1:1-(u-.55)/.45;return[lin(70,48,u)*[1,1.42,1.12,1.6][f&3]*(1+.35*Math.sin(Math.PI*Math.min(1,u*2.2))),Math.round(15*e),.5]},b:f=>{const u=f/90,e=u<.12?u/.12:u<.55?1:1-(u-.55)/.45;return[lin(104,66,u)*[1.3,1,1.7,1.15][(f>>1)&3],Math.round(12*e),.125]},z:f=>{const u=f/90,e=u<.1?u/.1:u<.6?1:1-(u-.6)/.4;return[f&1?13:12,Math.round(10*e)]}},
  hurt:{n:34,a:f=>f<30?[exp(640,92,f/29)*(f&2?1:.75),fade(13,f,32),.5]:null,z:f=>f<7?[8+(f>>1),fade(13,f,7)]:null},
+ life:{n:64,a:f=>{const k=['e5','b5','g#5','c#6','b5','e6'][Math.min(5,f/6|0)],m=f<30?f%6:f-30;return[HZ(k),f<30?(m<5?14:9):Math.max(0,15-m*.42),f<30?.25:.5]},b:f=>{const k=['b4','e5','e5','a5','g#5','b5'][Math.min(5,f/6|0)],m=f<30?f%6:f-30;return[HZ(k)*1.002,f<30?9:Math.max(0,11-m*.32),.25]}},
  pickup:{n:30,a:f=>{const k=['a4','c#5','e5','a5','c#6','e6','a6'][Math.min(6,f/3|0)];return[HZ(k),f<21?11:fade(11,f-21,9),.25]},b:f=>{if(f<3)return null;const k=['a4','c#5','e5','a5','c#6','e6','a6'][Math.min(6,(f-3)/3|0)];return[HZ(k)*1.004,f<21?5:fade(5,f-21,9),.5]}},
  // the ground, or anything the size of a house
  quake:{n:46,z:f=>[f&2?14:13,fade(14,f,46)],t:f=>f<20?exp(96,31,f/19):null,a:f=>f<9?[exp(190,60,f/8),fade(9,f,9),.5]:null},
@@ -605,7 +606,7 @@ function cook(){if(cooking)return;const k=state==='title'?0:theme(),need=[String
  for(const id in tunes)if(!need.includes(id)&&id!==trackNow)delete tunes[id];
  const id=need.find(n=>!tunes[n]);if(!id)return;cooking=true;SND.loop(id,RATE).then(b=>{tunes[id]=b}).catch(()=>{tunes[id]=0}).finally(()=>{cooking=false})}
 function musicStep(){if(!ac||ac.state!=='running')return;buses();cook();
- const id=wanted(),b=id&&tunes[id];musicBus.gain.setTargetAtTime(state==='pause'?.18:.55,ac.currentTime,.08);
+ const id=wanted(),b=id&&tunes[id];musicBus.gain.setTargetAtTime(state==='pause'?.18:ac.currentTime<hush1?.14:.55,ac.currentTime,ac.currentTime<hush1?.03:.08);
  if(id===trackNow&&(playing||!id)||id&&!b)return;const now=ac.currentTime;
  if(playing){const {s,v,at,id:was,len}=playing;v.gain.setTargetAtTime(0,now,id?.12:.25);s.stop(now+1.5);left[was]=[stage,(now-at)%len];playing=null}
  trackNow=id;if(!id)return;
@@ -880,8 +881,8 @@ let topT=0,ci=0,hadLives=[],dropped=[]; // dropped: who went down the hole, firs
 // picking something up: a bright two-note chime. it rides along with the effects so player two hears it too
 function chime(){if(scored())return sfx('pickup',.42);beep(988,.09,988);setTimeout(()=>beep(1976,.22,1976),80)}
 function powerUp(){fx.push([++fxId,2,0,0]);chime()}
-// the extra life jingle: a quick rising run that nothing else in the game sounds like
-const oneUp=()=>[660,784,1319,1047,1175,1568].forEach((f,i)=>setTimeout(()=>beep(f,.13,f),i*90));
+// the extra life: its own rising figure in two voices, louder than anything around it
+let hush1=0;const oneUp=()=>{if(!ac)return;hush1=ac.currentTime+.95;sfx('life',.9)};
 // stage 2: now and then the ground shakes under you, long before you see why
 let tremor=0,tremors=0,tremorAt=0,cracks=[];
 const WARN=55; // frames a crack shows before the road drops away under it
