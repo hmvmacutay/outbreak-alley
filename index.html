@@ -400,7 +400,8 @@ const HZ=n=>N(n);
 const FX={
  // the one you start with and hear the most: a dull pop, not a crack
  pistol:{n:9,a:f=>f<5?[exp(620,150,f/4),fade(9,f,6),.5]:null,z:f=>f<7?[Math.min(12,7+f),fade(9,f,8)]:null},
- carbine:{n:9,a:f=>f<4?[[1400,900,560,340][f],[11,8,5,3][f],.25]:null,z:f=>f<8?[[3,5,7,8,9,10,11,11][f],[14,11,8,6,4,3,2,1][f]]:null},
+ // the pistol's sound, tighter: it has to bear being held down for minutes
+ carbine:{n:6,a:f=>f<4?[exp(700,190,f/3),[9,6,4,2][f],.5]:null,z:f=>f<5?[Math.min(12,7+f),[9,6,4,2,1][f]]:null},
  spread:{n:22,a:f=>f<10?[exp(760,95,f/9),fade(13,f,10),.5]:null,b:f=>f>0&&f<9?[exp(1150,240,(f-1)/8)*(f&1?1:.8),fade(9,f,9),.25]:null,z:f=>f<20?[Math.min(13,6+(f>>1)),fade(15,f,20)]:null},
  laser:{n:20,a:f=>f<18?[exp(2600,240,f/17),fade(12,f,18),.125]:null,b:f=>f<18?[exp(2600,240,f/17)*(f&1?1.5:1.01),fade(8,f,18),.25]:null},
  flame:{n:22,z:f=>[f&1?7:10,f<4?6+f*2:fade(13,f-4,18)],a:f=>f<12?[f&1?92:123,fade(5,f,12),.5]:null},
@@ -551,7 +552,7 @@ function streetSounds(){if(!scored()||state!=='play'||opening()){if(state==='tit
  if(!(boss&&boss.on)){if(cam<100)sirenN=0;if(sirenN<3&&cam>[180,1500,2700][sirenN]){sirenN++;sfx('s1',.17)}
   if(--groanAt<=0){groanAt=210+Math.random()*260;if(foes.some(f=>f.hp>0&&f.x>cam-20&&f.x<cam+W+20))sfx('groan',.4,.85+Math.random()*.3)}}
  else if(boss.intro===SMASH.leap)sfx('roar',.85,1.12);else if(boss.dying===1)sfx('death',.8,.62)}
-const GUN_FX={P:['pistol',.25],N:['carbine',.34],S:['spread',.42],M:['carbine',.34],L:['laser',.4],F:['flame',.32],H:['pistol',.27]};
+const GUN_FX={P:['pistol',.25],N:['carbine',.23],S:['spread',.42],M:['carbine',.23],L:['laser',.4],F:['flame',.32],H:['pistol',.27]};
 function beep(f,d,to,type){if(!ac||demo&&ac.state!=='running')return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(scored()?.08:.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
 const remote={l:0,r:0,u:0,d:0,a:0,b:0};
 let ph=0,gi=0,sel=0,tries=3,mark={tally:[]},pu=0,pd=0,painted=-1;
