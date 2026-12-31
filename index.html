@@ -952,7 +952,7 @@ function newWorld(){use(0);world++;S[0].p=p;S[0].lives=lives;
 const smashing=()=>world>1&&!demo&&state==='play'&&hood()&&!!boss&&boss.on&&boss.intro>0;
 // hollow hill keeps three of its moments: the ground going from under them, the climb up the ladder, and what comes
 // up in front of the station. the talk in between, and the hatch, are over in a blink
-const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14);
+const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit';
 function scene(){if(world<2||demo||treat())return false;if(state==='exit')return !hood()&&ph>40;if(hood()&&boss&&boss.on&&(boss.intro>0||boss.dying>0))return false;if(state!=='play')return false;const b=boss,d=b&&b.on?b.dying|0:0;
  if(d>0&&d<(grave()?215:lab()?FIN.fire:100))return false;
  return !!(chute>0||cutscene()||caving()||(duct()||lab())&&b&&b.on&&d>0)}
@@ -5450,7 +5450,7 @@ function drawCorpse(b,cm){const n=b.dying,{S_,flat,dir}=spine(b),x0=b.x+30-cm,N=
  if(n<DEATH.out)for(let k=0;k<12;k++){const dx=(k-5.5)*5+rnd(k,5)-2,r=2.5+rnd(k*7,4),y=FLOOR+4-rnd(k*3,3)+Math.abs(dx)*.04;disc(x0+dx,y,r+1,'#140c08');disc(x0+dx,y,r,k&1?'#5c4028':'#7c5434')}}
 function wormFalls(b){b.y=FLOOR-96;b.w=0;birds=[];if(b.flash)b.flash--;
  if(!b.dying){each(n=>award(n,Math.max(0,lives)*1000),true);each(n=>award(n,4000),true);foes=[];shots=[];beep(80,1,30,'sawtooth')}
- let down=0;each(()=>{if(p.dead)down++},true);const n=++b.dying;if(n>=DEATH.done&&!down){b.dying=DEATH.done;state='exit';shots=[];each(()=>p.inv=0,true);return}
+ let down=0;each(()=>{if(p.dead)down++},true);const n=++b.dying;if(n>=(hard()?DEATH.flat:DEATH.done)&&!down){b.dying=DEATH.done;state='exit';shots=[];each(()=>p.inv=0,true);return}
  b.dying=Math.min(n,DEATH.done);
  const {S_}=spine(b),up=S_.filter(q=>q.y<FLOOR+4),any=()=>up[Math.random()*up.length|0];
  if(n<DEATH.flat&&up.length&&n%(n<DEATH.slam?9:18)===3){const q=any();splat(q.x,q.y-q.h*.4,10);beep(60+n%40,.2,35,'square')}
