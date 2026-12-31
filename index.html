@@ -627,7 +627,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){SP=spFresh();SH=[0,0];surge=0;SMASHED=[];crew=0;dropN=0;loreNext=0;loreAt=null;loreDue=null;rigs=[];rigAt=700;rigN=0;yard=null;droneAt=null;chute=0;tankHits=[0,0];lodged=[];crashN=-1;panelN=0;vigilN=-1;SURF=[];felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;burst7=[];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){SP=spFresh();SH=[0,0];surge=0;SMASHED=[];crew=0;scareAt=null;dropN=0;loreNext=0;loreAt=null;loreDue=null;rigs=[];rigAt=700;rigN=0;yard=null;droneAt=null;chute=0;tankHits=[0,0];lodged=[];crashN=-1;panelN=0;vigilN=-1;SURF=[];felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;burst7=[];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;tremorAt=380+Math.random()*220;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:!theme()&&S.filter(q=>!q.out).length<2?90:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -2770,7 +2770,7 @@ function stepOnce(){
  if(chute>0){chuteStep();prevA=K.a;return}
  // nothing walks out over the hole
  if(lab()&&chute===0&&cam<=LIPC()){if(cam>LIP()-W-40)spawn=Math.max(spawn,30);foes=foes.filter(f=>f.x<LIP()-8)}
- steal();crewStep();
+ steal();crewStep();scareStep();
  if(ride())cam+=pace();
  if(bay()&&boss)hangarStep();
  each(()=>{
@@ -4545,6 +4545,23 @@ function hoodTalk(cam){if(!hood()||state!=='play'){if(state!=='pause')seenWall=s
  const n=t-seenWall;
  if(n<170)say(me,['"WHAT THE HELL IS','HAPPENING IN THIS TOWN?"']);
  else if(two&&n>185&&n<360)say(1,['"I DON\'T KNOW... I\'M NOT','SURE IF I WANT TO','FIND OUT EITHER..."'])}
+// the silver car halfway down the street. something is under it. it bursts out early enough to stop and drop for
+const CARSCARE={x:1580,i:43,far:175,go:96,out:26,ring:240};let scareAt=null;
+const scareGap=()=>{let d=1e9;each(()=>{if(!p.dead)d=Math.min(d,CARSCARE.x-p.x-9)},true);return d};
+function scareStep(){if(!hood()||opening()||demo||boss&&boss.on)return;const C=CARSCARE;
+ if(scareAt===null){const d=scareGap();if(d>=C.go||d<0)return;scareAt=t;spawn=Math.max(spawn,70);jolt=Math.max(jolt,2);for(const k of [4,36])splat(C.x+k,FLOOR-3,7,['#8c8490','#57505c','#c8b0a0','#38303c'])}
+ if(t-scareAt===C.out)foes.push({x:C.x-27,y:FLOOR-15,crawl:true,hp:1,vx:-1.25,wait:40,flash:0})}
+function scareCar(cm){const C=CARSCARE,x=C.x-Math.round(cm);if(x<-60||x>W+20||opening())return;const n=scareAt===null?-1:t-scareAt;
+ if(n<0){if(!demo&&!(boss&&boss.on)&&scareGap()<C.far&&scareGap()>0&&t%150>30)for(const k of [17,23])R(x+k,FLOOR-5,2,2,'#c82020');return}
+ // the noise of it, on whichever device is drawing: a thump, a shriek, then the alarm
+ if(state==='play'&&n!==scareCar.n){scareCar.n=n;if(n===0||n===1&&!scareCar.on){scareCar.on=1;beep(60,.35,34,'square');beep(900,.12,300,'sawtooth')}if(n>3)scareCar.on=0;if(n>8&&n<C.ring-10&&n%26===10){const f=n%52===10?880:660;beep(f,.18,f,'square')}}
+ if(n<C.out){const u=n/C.out,at=Math.round(x+10-37*u*u*(3-2*u)),K0=FOLK[0],pose=(t>>2)&1;g.save();g.beginPath();g.rect(0,0,x+38,FLOOR+10);g.clip();blit('crawl'+K0.skin+pose,64,36,s=>paintCrawl(s,K0,pose),at+12,FLOOR+1,true,false);g.restore()}
+ if(n>=C.ring)return;const k=n<34?Math.round(Math.sin(n*1.3)*2*(1-n/34)):0;if(n<34)parked(x+k,false,C.i);
+ if(n%26<13){for(const d of [4,31]){g.globalAlpha=.3;disc(x+d+2,FLOOR-15,9,'#ffe890');g.globalAlpha=1;R(x+d,FLOOR-16,5,3,'#fffbe0')}
+  g.globalAlpha=.1;g.fillStyle='#ffe890';for(const d of [6,33]){g.beginPath();g.moveTo(x+d,FLOOR-15);g.lineTo(x+d-26,FLOOR+22);g.lineTo(x+d+26,FLOOR+22);g.fill()}g.globalAlpha=1}}
+function scareTalk(cm){if(scareAt===null||!hood()||state!=='play'||boss&&boss.on)return;const n=t-scareAt,a=alone();
+ if(n>14&&n<110)says(placeOf(a)-cm+9,96,['"WHOA! UNDER THE CAR?!"'],voice(a));
+ else if(pair()&&n>125&&n<235)says(placeOf(1)-cm+9,96,['"DON\'T TRUST','ANYTHING HERE."'],voice(1))}
 function hoodBack(cm){
  skies(['#0c0a1c','#14102a','#241434','#3c1830','#5c2428','#843c2c']);
  layer('n1',.2,cm,n=>towers(n,'#181028','#e88030',30,42));
@@ -4568,6 +4585,7 @@ function hoodBack(cm){
    else if(i%3===0){R(gx+30,FLOOR-15,2,15,'#181420');R(gx+25,FLOOR-21,13,8,'#284878');R(gx+37,FLOOR-25,2,8,'#c02828')}
    x=gx+46;}
   cemeteryWall(YARDWALL(),n)},0,d)});
+ scareCar(cm);
  ruin(cm);}
 const rnd=(i,m)=>((i*7919+104729)>>>0)%m;
 function crack(x,y,len,col='#08060a'){for(let i=0,cx=x;i<len;i+=3){cx+=rnd(i+x|0,5)-2;R(cx,y+i,2,3,col);if(rnd(i*5+x|0,7)===0)R(cx+2,y+i+1,4,1,col)}}
@@ -5876,7 +5894,7 @@ function draw(){
   if(n>FOUND.walk)says(x,96,two?['"LOOK! THE POLICE STATION.','WE FOUND IT!"']:['"THE POLICE STATION.','I FOUND IT!"'],tint);
   else if(n>FOUND.burst&&two)says(x,96,['"HURRY, GET INSIDE!"'],tint);
   else if(n<44)says(x,96,['"WHAT IS THAT?!"'],two?'#d83c48':tint)}
- wormTalk(cam);
+ wormTalk(cam);scareTalk(cam);
  if(state==='play'&&grave()&&tremor&&boss&&!boss.on){const k=Math.min(1,tremor/40);for(let i=0;i<22;i++){const h=Math.abs(Math.sin(t/(4+i%3)+i*1.7))*(5+i%4*4)*k,x=(i*47+tremors*31-Math.round(cam))%W;R((x+W)%W,FLOOR-2-h,2+i%3,2+i%2,i&1?'#8c6c54':'#a89084')}}
  if(state==='play'&&grave()&&tremors===1&&tremor&&tremor<85&&!boss.on)says(placeOf(alone())-cam,96,['"WHAT THE HELL IS THAT?"'],voice(alone()));
  digTalk(cam);
@@ -6094,11 +6112,11 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
   sh:shots.slice(-36).map(s=>[n0(s.x),n0(s.y),+s.vx.toFixed(1),+s.vy.toFixed(1),s.k||'',+!!s.big,+s.bad,s.life|0,s.own|0]),
-  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0,b.mv|0,b.mt|0,b.pin|0]:0,gd:[fin,toss,dents,blown],l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],h6:bay()?[crashN,panelN,panelBy,vigilN,crates.map(c=>c.y)]:0,ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n,b.goo|0]),hw:ticker,s5:spPack(),dk:[power,0,felt,stung,fled,grabs,lockHits,gateAt,gateSeen,gateDown,gateClank,healAt],fx};
+  b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0,b.mv|0,b.mt|0,b.pin|0]:0,gd:[fin,toss,dents,blown],l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],h6:bay()?[crashN,panelN,panelBy,vigilN,crates.map(c=>c.y)]:0,ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n,b.goo|0]),hw:ticker,s5:spPack(),cs1:scareAt===null?0:t-scareAt+1,dk:[power,0,felt,stung,fled,grabs,lockHits,gateAt,gateSeen,gateDown,gateClank,healAt],fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
- spUnpack(o.s5);
+ spUnpack(o.s5);scareAt=o.cs1?t-o.cs1+1:null;
  {const [k,n]=o.lr||[0,null];loreNext=k;loreAt=n===null?null:t-n}
  while(S.length<o.p.length)S.push({keys:{l:0,r:0,u:0,d:0,a:0,b:0},prevA:0,p:{...newP(0),gen:-1},lives:3});S.length=o.p.length;
  if(S[0].keys===keys)S[0].keys={l:0,r:0,u:0,d:0,a:0,b:0};
