@@ -13,14 +13,15 @@
 <style>
 :root{color-scheme:dark;--bg:#14121f;--shell:#2b2840;--ink:#f4f0e0;--red:#d83c48;--dim:#9a95b8;--cell:min(70px,16vw);--btn:min(98px,22vw)}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:bold 13px ui-monospace,Menlo,monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{background:var(--bg);color:var(--ink);font-size:13px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #app{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-canvas{width:min(100%,640px);aspect-ratio:320/192;image-rendering:pixelated;background:#0c0a1c;border:4px solid var(--shell)}
+canvas.ink{display:inline-block;vertical-align:middle;margin:.18em .3em;border:0;background:none;aspect-ratio:auto;image-rendering:auto;pointer-events:none;position:static;transform:none;max-width:none}
+#c{width:min(100%,640px);aspect-ratio:320/192;image-rendering:pixelated;background:#0c0a1c;border:4px solid var(--shell)}
 /* start sits between the two pads. upright phones have no room in the row, so it drops just under it */
 #pause{position:absolute;z-index:3;left:50%;top:calc(100% + 40px);transform:translateX(-50%);width:84px;height:36px;font-size:13px;border-radius:18px;opacity:.75;pointer-events:auto}
 #pad{position:relative;width:calc(100% + 16px);max-width:540px;display:flex;justify-content:space-between;align-items:center}
 .row{display:flex;gap:8px;align-items:flex-end}
-button{font:inherit;font-size:22px;color:var(--ink);background:var(--shell);border:0;width:60px;height:60px;border-radius:12px;box-shadow:0 5px 0 #000;touch-action:none}
+button{font-family:inherit;font-size:22px;color:var(--ink);background:var(--shell);border:0;width:60px;height:60px;border-radius:12px;box-shadow:0 5px 0 #000;touch-action:none}
 #a,#b{border-radius:50%;background:var(--red);width:var(--btn);height:var(--btn);font-size:28px;pointer-events:none}
 #ab{position:relative;touch-action:none}
 #d::before,#ab::before{content:"";position:absolute;inset:-22px 0 -22px -14px}
@@ -50,7 +51,7 @@ body.gp #d,body.gp #ab{visibility:hidden}
 @media (orientation:landscape),(orientation:portrait) and (pointer:coarse){
  html,body{background:#000}
  #app{padding:0;gap:0}
- canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border:0;height:auto;aspect-ratio:320/192;
+ #c{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border:0;height:auto;aspect-ratio:320/192;
   width:min(calc(var(--vw) * 100),calc(var(--vh) * 500 / 3))}
  #pad{position:fixed;left:0;right:0;width:auto;bottom:max(12px,calc(var(--vh) * 4));max-width:none;box-sizing:border-box;padding:0 max(14px,var(--sr)) 0 max(14px,var(--sl));pointer-events:none}
  #d,#ab{pointer-events:auto;opacity:.5}
@@ -66,7 +67,7 @@ body.gp #d,body.gp #ab{visibility:hidden}
   --gl:max(8px,calc(var(--sl) - 10px));--gr:max(6px,calc(var(--sr) - 22px));
   --lw:calc(var(--cell) * 3 + var(--gl) + 6px);--rw:calc(var(--btn) * 2 - 20px + var(--gr) + 6px)}
  #app{position:relative}
- body:not(.gp) canvas{left:calc(var(--lw) + (var(--vw) * 100 - var(--lw) - var(--rw)) / 2);width:min(calc(var(--vw) * 100 - var(--lw) - var(--rw)),calc((var(--vh) * 100 - 6px) * 5 / 3));border:0}
+ body:not(.gp) #c{left:calc(var(--lw) + (var(--vw) * 100 - var(--lw) - var(--rw)) / 2);width:min(calc(var(--vw) * 100 - var(--lw) - var(--rw)),calc((var(--vh) * 100 - 6px) * 5 / 3));border:0}
  /* B low and A high, tucked close so the pair takes a narrow strip; START sits under them */
  #b{margin-right:-24px}#a{margin-bottom:60px!important}
  #pad{top:0;bottom:0;align-items:center;padding:0 var(--gr) 0 var(--gl)}
@@ -84,7 +85,8 @@ body.gp #d,body.gp #ab{visibility:hidden}
 #join[hidden]{display:none}
 #join>div{width:100%;max-width:320px;background:var(--bg);border:3px solid var(--shell);border-radius:12px;padding:14px;text-align:center}
 #join h2{margin:0 0 10px;font-size:15px}
-#join input{width:100%;box-sizing:border-box;font:bold 28px ui-monospace,Menlo,monospace;text-align:center;letter-spacing:.3em;padding:6px;margin-bottom:10px;background:var(--shell);color:var(--ink);border:0;border-radius:8px;user-select:text;-webkit-user-select:text}
+#join input{width:100%;box-sizing:border-box;font-size:28px;height:56px;margin:0;display:block;background:var(--shell);color:transparent;caret-color:transparent;border:0;border-radius:8px;user-select:text;-webkit-user-select:text}
+#codebox{position:relative;margin-bottom:10px}#codeview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border:0;background:none;image-rendering:auto}
 #join button{width:100%;height:42px;font-size:15px;margin-top:6px}
 #dbgbtn,#dbg{display:none!important}
 </style>
@@ -101,7 +103,7 @@ body.gp #d,body.gp #ab{visibility:hidden}
 </div></div>
 <div id="join" role="dialog" aria-modal="true" aria-labelledby="joinh" hidden><div>
  <h2 id="joinh">Enter the 4-digit game code</h2>
- <input id="joincode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Game code">
+ <div id="codebox"><canvas id="codeview" width="288" height="56" aria-hidden="true"></canvas><input id="joincode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Game code"></div>
  <button id="joingo">Join</button>
  <button id="joinx">Cancel</button>
 </div></div>
@@ -121,6 +123,35 @@ body.gp #d,body.gp #ab{visibility:hidden}
 </div>
 <script>
 const c=document.getElementById('c');let g=c.getContext('2d');g.scale(2,2);
+// ---- the lettering. every letter in the game is painted from these: seven rows of five, one character a row (nine for
+// letters that hang below the line). no phone or browser font is ever asked for, so it looks the same everywhere
+const LETTERS={"A":'ehhvhhh',"B":'uhhuhhu',"C":'ehggghe',"D":'uhhhhhu',"E":'vgguggv',"F":'vgguggg',"G":'ehgnhhe',"H":'hhhvhhh',"I":'e44444e',"J":'72222ic',"K":'hikokih',"L":'ggggggv',"M":'hrllhhh',"N":'hppljjh',"O":'ehhhhhe',"P":'uhhuggg',"Q":'ehhhlid',"R":'uhhukih',"S":'fgge11u',"T":'v444444',"U":'hhhhhhe',"V":'hhhhha4',"W":'hhhllrh',"X":'hha4ahh',"Y":'hha4444',"Z":'v1248gv',"a":'00e1fhf',"b":'gguhhhu',"c":'00fgggf',"d":'11fhhhf',"e":'00ehvge',"f":'68u8888',"g":'00fhhhf1e',"h":'gguhhhh',"i":'40c444e',"j":'2062222ic',"k":'ggikoki',"l":'c44444e',"m":'00qllhh',"n":'00uhhhh',"o":'00ehhhe',"p":'00uhhhugg',"q":'00fhhhf11',"r":'00moggg',"s":'00fge1u',"t":'88u8886',"u":'00hhhhf',"v":'00hhha4',"w":'00hhlla',"x":'00ha4ah',"y":'00hhhhf1e',"z":'00v248v',"0":'ehjlphe',"1":'4c4444e',"2":'eh168gv',"3":'u11e11u',"4":'26aiv22',"5":'vgu11he',"6":'egguhhe',"7":'v122444',"8":'ehhehhe',"9":'ehhf11e',".":'0000004',",":'00000448',"!":'4444404',"?":'eh16404',"'":'4440000',"\"":'aaa0000',":":'0400040',";":'04000448',"-":'000e000',"+":'044v440',"=":'00v0v00',"/":'11248gg',"\\":'gg84211',"(":'2488842',")":'8422248',"[":'e88888e',"]":'e22222e',"<":'1248421',">":'g84248g',"&":'cik8lid',"%":'pp248jj',"#":'aavavaa',"*":'0level0',"_":'000000v',"$":'4fke5u4',"@":'ehnlngf',"|":'4444444',"~":'008l200',"×":'00ha4ah',"·":'0004000',"—":'000v000',"▶":'gosusog',"◀":'137f731',"▲":'004eevv',"▼":'vvee400',"⚙":'0lerel0',"□":'vhhhhhv'};
+const INK=new Map();
+// E is the letter height in real pixels. strokes thicken with it, so small print stays clean and big print stays solid
+function inkSheet(E,col){const key=E+col;let q=INK.get(key);if(q)return q;if(INK.size>200)INK.clear();
+ const A=Math.max(5,Math.round(E*.6)),pen=E<15?1:E<20?2:Math.ceil(E*.13),w=Math.max(5,A-Math.max(1,Math.round(E*.08))),h=Math.max(7,Math.round(E*.74)),sx=(w-pen)/4,sy=(h-pen)/6,H=Math.ceil(h+sy*2)+1,cv=document.createElement('canvas');
+ cv.width=(w+1)*Object.keys(LETTERS).length;cv.height=H;const c=cv.getContext('2d');c.fillStyle=col;let i=0;const at={};
+ for(const ch in LETTERS){const X=i++*(w+1);at[ch]=X;[...LETTERS[ch]].forEach((v,r)=>{const bits=parseInt(v,32),y=Math.round(r*sy);for(let k=0;k<5;k++)if(bits>>(4-k)&1){const x=Math.round(k*sx);c.fillRect(X+x,y,pen,pen);if(k<4&&bits>>(3-k)&1)c.fillRect(X+x,y,Math.round((k+1)*sx)-x+1,pen);const n=LETTERS[ch][r+1];if(n&&parseInt(n,32)>>(4-k)&1)c.fillRect(X+x,y,pen,Math.round((r+1)*sy)-y+1);else if(n&&pen<2)for(const d of[-1,1])if(k+d>=0&&k+d<5&&parseInt(n,32)>>(4-k-d)&1&&Math.round((r+1)*sy)-y>1)c.fillRect(X+x,y,1,2)}})}
+ q={cv,at,w,h,H,A};INK.set(key,q);return q}
+const letterSize=()=>+(/([\d.]+)px/.exec(g.font)||[0,8])[1],stride=z=>Math.round(z*1.2)/2;
+// the two things the canvas used to do with a font: measure a line, and write it
+const inked=s=>({width:String(s).length*stride(letterSize())});
+let fine=null; // while a backdrop is painted at half size, its small print waits here to be added at full sharpness
+function ink(s,x,y){s=String(s);const z=letterSize(),step=stride(z),m=g.getTransform();if(fine&&z<=11){
+  const L=s.length*step,X=Math.floor(m.a*(x-(g.textAlign==='center'?L/2:0))+m.c*y+m.e),Y=Math.floor(m.b*x+m.d*(y-z*.7)+m.f),bw=Math.ceil(L),bh=Math.ceil(z*.7);
+  if(X+bw>0&&X<g.canvas.width)fine.push([s,x,y,g.font,g.textAlign,g.fillStyle,g.globalAlpha,m,[X,Y,bw,bh],g.getImageData(X,Y,bw,bh).data]);return}
+ const k=Math.hypot(m.a,m.b),flat=!m.b&&!m.c&&m.a>0,al=g.textAlign;x-=al==='center'?s.length*step/2:al==='right'?s.length*step:0;
+ const true2=flat&&Math.abs(k-2)<.001,E=true2?Math.round(z*2):Math.min(120,Math.max(Math.round(z*2),Math.ceil(z*k/4)*4)),q=inkSheet(E,g.fillStyle),u=true2?.5:z/E,smooth=g.imageSmoothingEnabled;
+ if(true2){x=(Math.round(m.a*x+m.e)-m.e)/m.a;y=(Math.round(m.d*y+m.f)-m.f)/m.d}else g.imageSmoothingEnabled=true;
+ const pad=(step-q.w*u)/2;let i=0;for(const ch of s){if(ch!==' '){const X=q.at[ch]??q.at[ch.toUpperCase()]??q.at['□'];g.drawImage(q.cv,X,0,q.w,q.H,true2?x+i*step:x+i*step+pad,y-q.h*u,q.w*u,q.H*u)}i++}
+ if(!true2)g.imageSmoothingEnabled=smooth}
+// and the same letters for the buttons and boxes around the screen. each word is a small picture that wraps like text
+// a word that something was painted over since stays hidden
+function stillBare(c,[X,Y,w,h],was){const now=c.getImageData(X,Y,w,h).data;let n=0;for(let i=0;i<now.length;i+=4)if(Math.abs(now[i]-was[i])+Math.abs(now[i+1]-was[i+1])+Math.abs(now[i+2]-was[i+2])>36)n++;return n*4<now.length*.4}
+function label(el,s){el.textContent='';el.setAttribute('aria-label',el.dataset.say||s);if(!/^(BUTTON|CANVAS)$/.test(el.tagName)&&!el.getAttribute('role'))el.setAttribute('role','img');const col=getComputedStyle(el).color;
+ String(s).split(' ').forEach(word=>{if(!word)return;const q=inkSheet(48,col),cv=document.createElement('canvas'),L=[...word];cv.width=L.length*q.A;cv.height=q.H;cv.className='ink';cv.setAttribute('aria-hidden','true');const c=cv.getContext('2d');
+  L.forEach((ch,i)=>c.drawImage(q.cv,q.at[ch]??q.at[ch.toUpperCase()]??q.at['□'],0,q.w,q.H,i*q.A,0,q.w,q.H));cv.style.width=(cv.width/48).toFixed(3)+'em';cv.style.height=(q.H/48).toFixed(3)+'em';el.appendChild(cv)})}
+
 let END=3800;
 const W=320,VH=192,NUKE=.02,DROPS=[200,700,1250,1800,2400,3000],DUCT_DROPS=[200,1600,2100],FLOOR=200,keys={l:0,r:0,u:0,d:0,a:0,b:0};
 // per stage: blocks [x,width,height], holes [x,width,deep], ledges [x,y,width]
@@ -1011,7 +1042,7 @@ function chip(k){const col=k==='X'?((t>>2)&1?'#d83c48':'#ffe060'):{S:'#f04848',M
 // the carbine's own projection
 function holo(x,y,w,h){const X=Math.round(x-w/2),Y=Math.round(y);g.globalAlpha=.82;R(X,Y,w,h,'#06303c');g.globalAlpha=.28;for(let j=(t>>1)%4;j<h;j+=4)R(X,Y+j,w,1,'#60e8ff');g.globalAlpha=1;
  for(const [a,b] of [[0,0],[w-7,0],[0,h-1],[w-7,h-1]])R(X+a,Y+b,7,1,'#90f4ff');for(const [a,b] of [[0,0],[w-1,0],[0,h-6],[w-1,h-6]])R(X+a,Y+b,1,6,'#90f4ff')}
-const holoWords=(x,y,s,col='#c8fcff',size=8)=>{g.font='bold '+size+'px monospace';g.textAlign='center';g.fillStyle=col;g.fillText(s,x,y)};
+const holoWords=(x,y,s,col='#c8fcff',size=8)=>{g.font='bold '+size+'px monospace';g.textAlign='center';g.fillStyle=col;ink(s,x,y)};
 // the gun it is copying, drawn in light
 function gunArt(x,y,k){const c='#90f4ff',d='#40b0c8';
  R(x-16,y,7,7,d);R(x-9,y-1,16,6,c);R(x-5,y+5,4,6,d);R(x+2,y+5,3,5,d);
@@ -1862,7 +1893,7 @@ function precinct(cm){const x=Math.round(END-166-cm),top=FLOOR-140;if(x>W)return
  for(const k of [4,154])R(x+k,top+8,6,132,'#56648a');
  for(const y of [top+13,top+38])for(const k of [15,40,65,87,112,137]){R(x+k,y,13,17,'#0c0a10');R(x+k+1,y+1,11,15,(k+y)%3?'#141c30':'#e8c060');R(x+k+6,y+1,1,15,'#0c0a10')}
  for(const y of [FLOOR-62,FLOOR-36])for(const k of [14,34,117,137]){R(x+k,y,13,17,'#0c0a10');R(x+k+1,y+1,11,15,(k+y)%5?'#141c30':'#e8c060');R(x+k+6,y+1,1,15,'#0c0a10')}
- R(x+34,FLOOR-80,96,15,'#0c1830');R(x+34,FLOOR-80,96,1,'#8c9ab8');g.fillStyle='#f4f8ff';g.font='bold 11px monospace';g.textAlign='center';g.fillText('POLICE STATION',x+82,FLOOR-69);
+ R(x+34,FLOOR-80,96,15,'#0c1830');R(x+34,FLOOR-80,96,1,'#8c9ab8');g.fillStyle='#f4f8ff';g.font='bold 11px monospace';g.textAlign='center';ink('POLICE STATION',x+82,FLOOR-69);
  // double doors: they swing inward once the worm is dead
  const k=Math.max(0,Math.min(1,((boss&&boss.dying)-130)/45)),leaf=Math.round(27-22*k);
  R(x+52,FLOOR-64,60,64,'#8c9ab8');R(x+54,FLOOR-62,56,62,'#0c0a10');
@@ -1906,7 +1937,7 @@ function loreStep(){if(!lab()||state!=='play'||boss.on||chute)return;
  if(loreDue===null)loreDue=t;
  if(foes.some(f=>f.x>cam-20&&f.x<cam+W)&&t-loreDue<240)return;
  loreAt=t;loreNext++;loreDue=null;foes=[];shots=[]}
-function loreText(s,x,y,col,size,al){g.font='bold '+size+'px monospace';g.textAlign=al||'center';g.fillStyle=col;g.fillText(s,x,y)}
+function loreText(s,x,y,col,size,al){g.font='bold '+size+'px monospace';g.textAlign=al||'center';g.fillStyle=col;ink(s,x,y)}
 function loreBox(x,y,w,h,edge,fill){R(x-1,y-1,w+2,h+2,edge);R(x,y,w,h,fill)}
 // the company mark on the walls, on a plate like the sign at the door
 function labMark(x,y){loreBox(x-18,y-18,36,36,'#38a8a0','#14243a');g.save();g.translate(x,y-13);g.scale(.75,.75);fedoraMark(0,0);g.restore()}
@@ -1929,7 +1960,7 @@ function loreMap(X){g.save();g.translate(X+72,196);g.scale(.85,.85);g.translate(
  for(const [x,y] of [[140,128],[150,134],[196,126],[204,132],[128,160],[222,154]])poly([[x-6,y+6],[x,y-5],[x+6,y+6]],'#3c5c34');
  const way=[[112,166,'HOMES'],[134,144,'CEMETERY'],[162,160,'POLICE'],[186,140,'SEWERS'],[212,160,'HIGHWAY'],[232,134,'HANGAR 6'],[206,118,'LAB']];
  g.strokeStyle='#f4ecd0';g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();way.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.setLineDash([]);
- way.forEach(([x,y,name],i)=>{const lab_=i===6;disc(x,y,lab_?5:4,'#101018');disc(x,y,lab_?4:3,lab_?'#f0e060':'#e02830');g.font='bold 6px monospace';const w=g.measureText(name).width+4,dy=i?5:11;R(x-w/2,y+dy,w,8,'#000c');loreText(name,x,y+dy+6,lab_?'#f0e060':'#fff',6)});
+ way.forEach(([x,y,name],i)=>{const lab_=i===6;disc(x,y,lab_?5:4,'#101018');disc(x,y,lab_?4:3,lab_?'#f0e060':'#e02830');g.font='bold 6px monospace';const w=inked(name).width+4,dy=i?5:11;R(x-w/2,y+dy,w,8,'#000c');loreText(name,x,y+dy+6,lab_?'#f0e060':'#fff',6)});
  // your own street, ringed
  if(loreN(1)>=20&&(loreN(1)>=60||t&8)){g.strokeStyle='#e02830';g.lineWidth=1.5;g.beginPath();g.arc(112,166,10,0,7);g.stroke();g.lineWidth=1}
  g.restore();loreTear(X)}
@@ -2048,8 +2079,8 @@ function rearWarn(cm){if(breather()||(t>>3)&1||!foes.some(f=>f.rider&&f.hp>0&&f.
  R(x,y-3,2,5,'#000');R(x,y+4,2,2,'#000')}
 function marker(f){if(f.charge!==4&&f.charge!==5||(t>>(HARD?2:3))&1)return;const d=f.x+35-cam<W/2?1:-1,x=d>0?5:W-5,y=f.charge===5?FLOOR-84:FLOOR-22;
  for(let i=0;i<9;i++){R(d>0?x+i*2:x-i*2-2,y-9+i,2,19-i*2,'#000')}for(let i=0;i<7;i++){R(d>0?x+1+i*2:x-i*2-3,y-7+i,2,15-i*2,'#ff3828')}
- if(!HARD){g.font='bold 14px monospace';g.textAlign='center';const say=f.charge===5?'MOVE!':'JUMP!';g.fillStyle='#000';g.fillText(say,x+d*37+1,y-15);g.fillStyle='#ffe060';g.fillText(say,x+d*37,y-16);return}
- g.font='bold 14px monospace';g.textAlign='center';g.fillStyle='#ffe060';g.fillText(f.charge===5?'LEAP!':'!',x+d*(f.charge===5?36:24),y+5)}
+ if(!HARD){g.font='bold 14px monospace';g.textAlign='center';const say=f.charge===5?'MOVE!':'JUMP!';g.fillStyle='#000';ink(say,x+d*37+1,y-15);g.fillStyle='#ffe060';ink(say,x+d*37,y-16);return}
+ g.font='bold 14px monospace';g.textAlign='center';g.fillStyle='#ffe060';ink(f.charge===5?'LEAP!':'!',x+d*(f.charge===5?36:24),y+5)}
 // infected bikers run you down from behind: they close up, hang back a moment, raise the pipe and lunge.
 // every so often one springs off a burnt-out car at the roadside instead
 const dogHp=()=>HARD?110:crewNow()>1?40:25;let dropN=0,rigs=[],rigAt=700,rigN=0,wrecks=[],bombGiven=false,homeGiven=false;
@@ -2133,7 +2164,7 @@ function compoundBack(cm){if(!yard)return;const x=yard.x-cm,from=x-380;
   g.fillStyle='#24163a';g.fillRect(0,FLOOR-44,W,40);
   const o=-((cm*.45)%260),from5=Math.floor(cm*.45/260);for(let i=-1;i<3;i++){const X=o+i*260;
    R(X+10,FLOOR-52,130,52,'#2c3040');g.fillStyle='#3c4254';g.beginPath();g.ellipse(X+75,FLOOR-52,65,30,0,Math.PI,0);g.fill();
-   for(let k=14;k<140;k+=9)R(X+k,FLOOR-50,1,46,'#20242f');R(X+40,FLOOR-40,70,36,'#0c0e16');R(X+38,FLOOR-44,74,4,'#c8a020');g.fillStyle='#f0c030';g.font='bold 9px monospace';g.textAlign='center';g.fillText('HANGAR '+(i+from5&1?'5':'4'),X+75,FLOOR-56);
+   for(let k=14;k<140;k+=9)R(X+k,FLOOR-50,1,46,'#20242f');R(X+40,FLOOR-40,70,36,'#0c0e16');R(X+38,FLOOR-44,74,4,'#c8a020');g.fillStyle='#f0c030';g.font='bold 9px monospace';g.textAlign='center';ink('HANGAR '+(i+from5&1?'5':'4'),X+75,FLOOR-56);
    R(X+182,FLOOR-84,4,84,'#181c28');R(X+212,FLOOR-84,4,84,'#181c28');R(X+174,FLOOR-102,50,20,'#20242f');R(X+180,FLOOR-97,38,8,'#ffe090');R(X+170,FLOOR-106,58,5,'#10121a')}
   const o2=-((cm*.75)%190);for(let i=-1;i<3;i++){const X=o2+i*190;R(X+20,FLOOR-30,46,22,'#3c4a30');for(let k=22;k<64;k+=8)R(X+k,FLOOR-30,2,22,'#2c3822');R(X+66,FLOOR-24,18,16,'#4c5a3c');R(X+70,FLOOR-21,10,6,'#8ca0b0');for(const w of [28,52,76])disc(X+w,FLOOR-8,5,'#0c0c10')}
   R(0,FLOOR-10,W,6,'#4c4858');for(let k=-((cm)%20);k<W;k+=20){R(k,FLOOR-10,10,6,'#c8a020')}
@@ -2144,13 +2175,13 @@ function compoundBack(cm){if(!yard)return;const x=yard.x-cm,from=x-380;
   for(let px=Math.ceil(from/1);px<x;px+=64)if(px>-6&&px<W+6)R(px,FLOOR-56,3,52,'#585c70')}
  for(const fx of [x-300,x-130,x+150])if(fx>-40&&fx<W+40){R(fx,FLOOR-92,3,88,'#20222c');R(fx-9,FLOOR-96,21,7,'#383c4c');for(let k=0;k<3;k++)R(fx-7+k*6,FLOOR-94,4,3,'#fffbe0');
   g.globalAlpha=.13;g.fillStyle='#fff6c0';g.beginPath();g.moveTo(fx-6,FLOOR-90);g.lineTo(fx+9,FLOOR-90);g.lineTo(fx+40,FLOOR-4);g.lineTo(fx-36,FLOOR-4);g.fill();g.globalAlpha=1}
- const sx=x-250;if(sx>-110&&sx<W+10){R(sx+10,FLOOR-44,3,40,'#585464');R(sx+88,FLOOR-44,3,40,'#585464');R(sx,FLOOR-72,101,32,'#e8e0d0');R(sx+2,FLOOR-70,97,28,'#a01c24');g.textAlign='center';g.fillStyle='#fff';g.font='bold 9px monospace';g.fillText('RESTRICTED AREA',sx+50,FLOOR-59);g.fillStyle='#ffe060';g.fillText('HANGAR 6  500 M',sx+50,FLOOR-47)}
+ const sx=x-250;if(sx>-110&&sx<W+10){R(sx+10,FLOOR-44,3,40,'#585464');R(sx+88,FLOOR-44,3,40,'#585464');R(sx,FLOOR-72,101,32,'#e8e0d0');R(sx+2,FLOOR-70,97,28,'#a01c24');g.textAlign='center';g.fillStyle='#fff';g.font='bold 9px monospace';ink('RESTRICTED AREA',sx+50,FLOOR-59);g.fillStyle='#ffe060';ink('HANGAR 6  500 M',sx+50,FLOOR-47)}
  // the gate across the road
  if(x>-90&&x<W+90){
   R(x+22,FLOOR-44,34,40,'#3c4254');R(x+20,FLOOR-48,38,5,'#20222c');R(x+27,FLOOR-36,24,13,yard.bike?'#10121a':'#ffe090'); // guard booth
   R(x+12,FLOOR-70,7,66,'#2c2e3a');R(x+12,FLOOR-70,7,3,'#8c90a8');
   if(!yard.bike){g.save();g.globalAlpha=.9;chainlink(x-6,x+12,FLOOR-62,'#c8ccdc');g.restore();R(x-7,FLOOR-63,20,3,'#a8acc0');R(x-7,FLOOR-6,20,3,'#a8acc0');R(x-7,FLOOR-63,3,59,'#a8acc0');
-   for(let k=0;k<5;k++)R(x-7+k*4,FLOOR-38,4,9,k&1?'#14141c':'#f0c030');g.fillStyle='#fff';R(x-8,FLOOR-56,22,9,'#a01c24');g.fillStyle='#fff';g.font='bold 7px monospace';g.textAlign='center';g.fillText('STOP',x+3,FLOOR-49)}
+   for(let k=0;k<5;k++)R(x-7+k*4,FLOOR-38,4,9,k&1?'#14141c':'#f0c030');g.fillStyle='#fff';R(x-8,FLOOR-56,22,9,'#a01c24');g.fillStyle='#fff';g.font='bold 7px monospace';g.textAlign='center';ink('STOP',x+3,FLOOR-49)}
   else{R(x+2,FLOOR-64,12,3,'#a8acc0');g.strokeStyle='#c8ccdc';g.lineWidth=1;g.beginPath();g.moveTo(x+12,FLOOR-62);g.lineTo(x+2,FLOOR-44);g.lineTo(x+9,FLOOR-38);g.moveTo(x+12,FLOOR-50);g.lineTo(x+4,FLOOR-52);g.stroke();
    if(!yard.dog){R(x-4,FLOOR-30,10,3,'#f0c030');R(x+2,FLOOR-28,3,24,'#a8acc0')}}}}
 function compoundFront(cm){if(!yard)return;
@@ -2350,7 +2381,7 @@ function gate(cm){const x=Math.round(END-132-cm),top=FLOOR-84;if(x>W)return;
   rubble(x+14,FLOOR+2,26,['#54505c','#38303c','#6c6878']);rubble(x+86,FLOOR+2,26,['#54505c','#38303c','#6c6878']);return}
  for(let k=20;k<112;k+=9){const h=top+6-Math.round(Math.sin((k-14)/98*Math.PI)*14),o=sh&&k>38&&k<92?sh:0;R(x+k-1+o,h,4,FLOOR-h,'#0c0a10');R(x+k+o,h,1,FLOOR-h,'#6c6878');R(x+k-1+o,h-4,4,4,'#0c0a10');R(x+k+o,h-6,2,3,'#a8a0b0')}
  for(const y of [top+16,FLOOR-16]){R(x+14+sh,y,98,4,'#0c0a10');R(x+14+sh,y+1,98,1,'#6c6878')}
- R(x+30+sh,top-20,68,13,'#0c0a10');R(x+31+sh,top-19,66,11,'#3c3444');g.fillStyle='#e8e0d0';g.font='bold 9px monospace';g.textAlign='center';g.fillText('CEMETERY',x+64+sh,top-10);
+ R(x+30+sh,top-20,68,13,'#0c0a10');R(x+31+sh,top-19,66,11,'#3c3444');g.fillStyle='#e8e0d0';g.font='bold 9px monospace';g.textAlign='center';ink('CEMETERY',x+64+sh,top-10);
  R(x+55+sh,top+22,1,12,'#7c0814');}
 // the manhole in the parking level. it stays shut until there is nowhere else to go, and then they drag the lid off
 function cell(cm){if(station()&&sunk){damage(cm);exitGate(cm)}const k=boss.on&&boss.dying?Math.max(0,Math.min(1,(boss.dying-(AFTER.end-70))/45)):0,m=Math.round(MH()-cm);
@@ -2382,14 +2413,14 @@ function exitGate(cm){const x=Math.round(END-120-cm),top=FLOOR-96;if(x>W+8||x<-1
  // the sign: lit green, then hanging by one end and stuttering
  const hit=jam>20,sx=x+70,sy=top-18,dim=hit&&(t>>3)%5<2;
  if(jam<95){g.save();if(hit){g.translate(sx,sy);g.rotate(.24);g.translate(-sx,-sy)}
-  R(sx-1,sy-1,38,14,'#0c0c10');R(sx,sy,36,12,dim?'#14301c':'#1c8c40');g.fillStyle=dim?'#587860':'#f4fff4';g.font='bold 9px monospace';g.textAlign='center';g.fillText('EXIT',sx+18,sy+9);g.restore()}
+  R(sx-1,sy-1,38,14,'#0c0c10');R(sx,sy,36,12,dim?'#14301c':'#1c8c40');g.fillStyle=dim?'#587860':'#f4fff4';g.font='bold 9px monospace';g.textAlign='center';ink('EXIT',sx+18,sy+9);g.restore()}
  // slabs off the ceiling, one on another, until ramp and shutter are both gone
  for(const [a,up,w,h,at] of FALLING){const n=jam-at+6;if(n<=0)continue;const rest=FLOOR-up-h,y=Math.min(rest,36+n*n*2.6),lean=((a+up)%5-2)*1.6;
   poly([[x+a-1,y+lean-1],[x+a+w+1,y-lean-1],[x+a+w-2,y+h-lean+1],[x+a+3,y+h+lean+1]],'#14141c');
   poly([[x+a,y+lean],[x+a+w,y-lean],[x+a+w-3,y+h-lean],[x+a+4,y+h+lean]],'#66666e');poly([[x+a,y+lean],[x+a+w,y-lean],[x+a+w-1,y-lean+3],[x+a+1,y+lean+3]],'#9c9ca4');
   R(x+a+w*.35,y+5,2,h-8,'#383840');R(x+a+w*.35,y+h-5,w*.25,2,'#383840');if(a&2)R(x+a+w-3,y+3,8,2,'#8c5424')}
  // the sign ends up lying on top of the heap
- if(jam>=95){g.save();g.translate(x+40,FLOOR-44);g.rotate(-.5);R(-19,-7,38,14,'#0c0c10');R(-18,-6,36,12,'#14301c');g.fillStyle='#587860';g.font='bold 9px monospace';g.textAlign='center';g.fillText('EXIT',0,3);g.restore()}}
+ if(jam>=95){g.save();g.translate(x+40,FLOOR-44);g.rotate(-.5);R(-19,-7,38,14,'#0c0c10');R(-18,-6,36,12,'#14301c');g.fillStyle='#587860';g.font='bold 9px monospace';g.textAlign='center';ink('EXIT',0,3);g.restore()}}
 // what the fight does to the level: cracks spreading over the floor and pillars, and holes opening overhead
 function damage(cm){const lvl=Math.min(7,boss.on&&boss.dying?Math.max(6,shaken+2):shaken);if(!lvl)return;
  const id='dmg#'+lvl;let c=LAY[id];if(!c){c=LAY[id]=document.createElement('canvas');c.width=W;c.height=240;const keep=g;g=c.getContext('2d');paintDamage(lvl);g=keep}
@@ -2447,7 +2478,7 @@ function barricades(G){
   const c=x+240;R(c,58,26,7,'#05060a');poly([[c,62],[c+25,74+rnd(i,8)],[c+22,80+rnd(i,8)],[c-2,68]],'#9ca0ac');R(c+18,60,1,16+rnd(i*5,10),'#14141c')}
  // the note, daubed up where nobody running through could miss it
  const x=830;g.textAlign='center';g.font='bold 13px monospace';
- for(const [line,y] of [['USE THE SANDBAGS',92],['STAY DOWN!',109]]){g.save();g.translate(x,y);g.rotate(-.025);g.fillStyle='#3c0408';g.fillText(line,1,1);g.fillStyle='#c01c24';g.fillText(line,0,0);g.restore()}
+ for(const [line,y] of [['USE THE SANDBAGS',92],['STAY DOWN!',109]]){g.save();g.translate(x,y);g.rotate(-.025);g.fillStyle='#3c0408';ink(line,1,1);g.fillStyle='#c01c24';ink(line,0,0);g.restore()}
  for(let k=0;k<22;k++){const a=x-56+k*5.3+rnd(k,4),b=k%2?111:94;R(a,b,1.5,3+rnd(k*7,k%2?17:11),'#a01018')}
  smear(x+72,104,17)}
 // tall windows over the moonlit city. something comes through each one as you get to it, with no warning:
@@ -2494,7 +2525,7 @@ function armoured(x,name){const y=FLOOR-4;g.fillStyle='rgba(0,0,0,.5)';g.fillRec
  R(x+6,y-68,70,3,'#56627a');R(x+2,y-60,2,48,'#465068');R(x,y-30,114,3,'#1a1e2a');R(x,y-27,114,1,'#56627a');
  for(const k of [10,30,50]){R(x+k,y-58,13,9,'#0c1018');for(let m=2;m<12;m+=4)R(x+k+m,y-58,1,9,'#56627a');R(x+k-1,y-59,15,1,'#56627a')}
  poly([[x+84,y-55],[x+95,y-54],[x+103,y-41],[x+84,y-41]],'#141c28');R(x+86,y-52,1,10,'#56627a');R(x+92,y-52,1,10,'#56627a');R(x+79,y-58,2,46,'#1a1e2a');R(x+73,y-36,4,2,'#8890a0');
- g.fillStyle='#c8ccd8';g.font='bold 10px monospace';g.textAlign='center';g.fillText(name,x+40,y-36);
+ g.fillStyle='#c8ccd8';g.font='bold 10px monospace';g.textAlign='center';ink(name,x+40,y-36);
  R(x+114,y-28,6,20,'#585c68');R(x+116,y-28,2,20,'#8c909c');R(x+108,y-34,6,4,'#c8b870');R(x,y-22,3,6,'#8c2430');R(x+20,y-72,22,4,'#14181c');R(x+22,y-74,8,3,'#4c2830');R(x+32,y-74,8,3,'#283450');
  for(const k of [18,44,94]){disc(x+k,y-7,13,'#08080a');disc(x+k,y-7,10,'#1c1c20');disc(x+k,y-7,5,'#585c66');for(let m=0;m<6;m++)R(x+k+Math.cos(m)*3-.5,y-7+Math.sin(m)*3-.5,1.5,1.5,'#1c1c20')}
  for(const k of [6,56])R(x+k,y-14,22,3,'#3c4456')}
@@ -2515,7 +2546,7 @@ function garage(G,n){
  // pillars against the wall, scuffed and striped
  for(let x=G+8;x<n-190;x+=236){R(x-1,58,22,FLOOR-58,'#14151a');R(x,58,20,FLOOR-58,'#54565c');R(x,58,4,FLOOR-58,'#74767c');R(x+16,58,4,FLOOR-58,'#404248');
   for(let k=0;k<24;k+=8)poly([[x+k*.8,FLOOR-30],[x+k*.8+5,FLOOR-30],[x+k*.8+1,FLOOR-12],[x+k*.8-4<x?x:x+k*.8-4,FLOOR-12]],'#c8a020');
-  g.fillStyle='#e8e8d8';g.font='bold 9px monospace';g.textAlign='center';g.fillText('B1',x+10,FLOOR-40);spall(x+10,82+rnd(x,30),14,18,x);fissure(x+10,94,1.7,34,1.6,x+1)}
+  g.fillStyle='#e8e8d8';g.font='bold 9px monospace';g.textAlign='center';ink('B1',x+10,FLOOR-40);spall(x+10,82+rnd(x,30),14,18,x);fissure(x+10,94,1.7,34,1.6,x+1)}
  // what was left down here
  for(let x=G+26,i=0;x<n-200;i++){if(i%4===2){armoured(x,i&4?'POLICE':'SWAT');x+=152}else{g.save();g.translate(x,FLOOR-6);g.scale(.85,.85);g.translate(-x,6-FLOOR);sleeper(x,i);g.restore();x+=80}}
  armoured(END-308,'SWAT');
@@ -2567,9 +2598,9 @@ function rideTunnel(cm){R(0,0,W,240,'#14121a');
    // tiled wall, a band of dirty green, ribs
    for(let y=98;y<FLOOR-4;y+=9)for(let x=-((y/9|0)&1)*8;x<n;x+=16)R(x+1,y+1,14,7,(x+y*3)%11?'#2c3438':'#242a30');R(0,132,n,12,'#24503c');
    for(let x=0;x<n;x+=160){R(x,92,12,FLOOR-96,'#4c4854');R(x,92,3,FLOOR-96,'#6c687c')}
-   for(let x=90;x<n;x+=320){R(x,120,30,40,'#181418');R(x+3,123,24,34,'#a85010');g.fillStyle='#fff';g.font='bold 8px monospace';g.textAlign='center';g.fillText('SOS',x+15,143)}
-   for(let x=250;x<n;x+=320){R(x,104,44,14,'#14603c');g.fillStyle='#fff';g.font='bold 8px monospace';g.textAlign='center';g.fillText('◀ EXIT',x+22,114)}
-   g.fillStyle='#a01820';g.font='bold 14px monospace';g.textAlign='left';g.fillText('NO WAY BACK',360,162);for(let k=0;k<9;k++)R(362+k*10,165,2,4+(k*7)%9,'#a01820');
+   for(let x=90;x<n;x+=320){R(x,120,30,40,'#181418');R(x+3,123,24,34,'#a85010');g.fillStyle='#fff';g.font='bold 8px monospace';g.textAlign='center';ink('SOS',x+15,143)}
+   for(let x=250;x<n;x+=320){R(x,104,44,14,'#14603c');g.fillStyle='#fff';g.font='bold 8px monospace';g.textAlign='center';ink('◀ EXIT',x+22,114)}
+   g.fillStyle='#a01820';g.font='bold 14px monospace';g.textAlign='left';ink('NO WAY BACK',360,162);for(let k=0;k<9;k++)R(362+k*10,165,2,4+(k*7)%9,'#a01820');
    R(0,FLOOR-17,n,13,'#3c3448');R(0,FLOOR-17,n,2,'#6c647c');for(let x=0;x<n;x+=32)R(x,FLOOR-15,8,3,'#c8a020')});
  // sodium lamps whipping past overhead, one in four dead or stuttering
  const o=((cm*.9)%110+110)%110;for(let i=-1;i<4;i++){const x=i*110-o+60,k=Math.floor((cm*.9)/110)+i;if(k%4===0||k%7===3&&(t>>2)&1)continue;
@@ -2597,7 +2628,7 @@ function rideField(cm){for(const [y,h,c] of [[0,90,'#141038'],[90,30,'#2c1c50'],
      g.fillStyle='#2c2c4c';g.beginPath();g.moveTo(x+44,154);g.lineTo(x+26,176);g.lineTo(x+40,176);g.lineTo(x+68,154);g.fill();for(let k=28;k<98;k+=8)R(x+k,150,3,3,(k%3)?'#141028':'#ffe090');R(x+6,151,98,2,'#a83c3c');for(const k of [30,78]){R(x+k,160,3,22,'#2c2c4c');disc(x+k+1,182,4,'#141028')}}g.restore()});
  for(let i=0;i<14;i++){const x=((i*29-cm*.45)%406+406)%406-20;R(x,FLOOR-25,3,3,(i+(t>>3))%4?'#3080ff':'#c0e0ff')}
  tile('a3',640,cm*.9,n=>{g.globalAlpha=.6;chainlink(0,n,FLOOR-36,'#8c90a8');g.globalAlpha=1;R(0,FLOOR-37,n,2,'#a8acc0');for(let x=0;x<n;x+=14){R(x,FLOOR-42,8,1,'#c8ccdc');R(x+3,FLOOR-44,1,5,'#c8ccdc')}
-   for(let x=0;x<n;x+=64)R(x,FLOOR-44,3,40,'#585c70');for(let x=200;x<n;x+=320){R(x,FLOOR-32,66,18,'#e8e0d0');R(x+2,FLOOR-30,62,14,'#a01c24');g.fillStyle='#fff';g.font='bold 9px monospace';g.textAlign='center';g.fillText('AIRFIELD',x+33,FLOOR-20)}
+   for(let x=0;x<n;x+=64)R(x,FLOOR-44,3,40,'#585c70');for(let x=200;x<n;x+=320){R(x,FLOOR-32,66,18,'#e8e0d0');R(x+2,FLOOR-30,62,14,'#a01c24');g.fillStyle='#fff';g.font='bold 9px monospace';g.textAlign='center';ink('AIRFIELD',x+33,FLOOR-20)}
    R(0,FLOOR-10,n,6,'#4c4858')});
  rideRoad(cm)}
 function rideBack(cm){const AT=RIDE_AT,SET=[cityRide,rideTunnel,rideBridge,rideField];let i=0;while(i<3&&cm+W>AT[i+1])i++;const sx=i?AT[i]-cm:-99;
@@ -2605,7 +2636,7 @@ function rideBack(cm){const AT=RIDE_AT,SET=[cityRide,rideTunnel,rideBridge,rideF
  SET[i-1](cm);g.save();g.beginPath();g.rect(sx,-60,W-sx+8,400);g.clip();SET[i](cm);g.restore();
  // the thing you pass to get from one to the next
  if(i===1){R(sx-22,0,26,FLOOR-4,'#4c4854');R(sx-22,0,4,FLOOR-4,'#8c8898');for(let y=60;y<FLOOR-10;y+=16){R(sx-18,y,8,8,'#f0c030');R(sx-10,y+8,8,8,'#181418')}}
- else if(i===2){R(sx-8,0,30,FLOOR-4,'#4c4854');R(sx+18,0,4,FLOOR-4,'#8c8898')}else{R(sx-4,70,10,FLOOR-74,'#585c70');R(sx-30,70,62,22,'#14603c');g.fillStyle='#fff';g.font='bold 8px monospace';g.textAlign='center';g.fillText('AIRPORT ▶',sx+1,84)}}
+ else if(i===2){R(sx-8,0,30,FLOOR-4,'#4c4854');R(sx+18,0,4,FLOOR-4,'#8c8898')}else{R(sx-4,70,10,FLOOR-74,'#585c70');R(sx-30,70,62,22,'#14603c');g.fillStyle='#fff';g.font='bold 8px monospace';g.textAlign='center';ink('AIRPORT ▶',sx+1,84)}}
 // things left across the chase road. they sit at fixed places, midway between the roadside wrecks, so both players see the same ones
 const OBST=[['car',1520],['car',3200],['car',5420],['gap',10480],['cart',11600]];
 let SMASHED=[];const roadBits=()=>OBST.filter((o,j)=>!SMASHED.includes(j));
@@ -2783,7 +2814,7 @@ function brokenSpan(cm){const x=Math.round(GX-cm),sx=Math.round(OUTSIGN-cm);
   for(let i=0;i<40;i++){const a=x+16+((i*53+(t>>2))%(GW-34)),y=FLOOR+2+(i*13)%40;R(a,y,6+i%3*4,1,i%4?'#24447c':'#8ca0d0')}
   for(const [px,d] of [[x,1],[x+GW,-1]]){R(px-d*10,FLOOR-4,14,4,'#8c8490');for(const [y,l] of [[0,20],[10,14],[20,24]]){g.strokeStyle='#c86830';g.lineWidth=1.4;g.beginPath();g.moveTo(px,FLOOR+y);g.lineTo(px+d*l*.6,FLOOR+y+2);g.lineTo(px+d*l,FLOOR+y+9);g.stroke()}
    for(let k=0;k<3;k++){const m=(t*2+k*9)%30;R(px+d*(3+k*4),FLOOR-2+m*1.4,2,2,'#6c6470')}}}
- if(sx>-60&&sx<W+40){R(sx+18,FLOOR-36,4,32,'#585464');R(sx-14,FLOOR-60,68,26,'#181418');R(sx-12,FLOOR-58,64,22,'#f0a020');g.fillStyle='#181418';g.font='bold 10px monospace';g.textAlign='center';g.fillText('BRIDGE OUT',sx+20,FLOOR-44);if((t>>3)&1){R(sx-12,FLOOR-66,6,6,'#ff3020');R(sx+46,FLOOR-66,6,6,'#ff3020')}}}
+ if(sx>-60&&sx<W+40){R(sx+18,FLOOR-36,4,32,'#585464');R(sx-14,FLOOR-60,68,26,'#181418');R(sx-12,FLOOR-58,64,22,'#f0a020');g.fillStyle='#181418';g.font='bold 10px monospace';g.textAlign='center';ink('BRIDGE OUT',sx+20,FLOOR-44);if((t>>3)&1){R(sx-12,FLOOR-66,6,6,'#ff3020');R(sx+46,FLOOR-66,6,6,'#ff3020')}}}
 // the scenery is pushed back behind a dark haze, and whatever is in the road is dulled so the riders stand out
 let dullC=null;
 function roadHaze(cm){g.fillStyle='rgba(6,6,18,.46)';g.fillRect(0,-60,W,FLOOR+56);const h=g.createLinearGradient(0,FLOOR-44,0,FLOOR-4);h.addColorStop(0,'rgba(40,40,72,0)');h.addColorStop(.45,'rgba(34,34,62,.55)');h.addColorStop(1,'rgba(24,22,40,.45)');g.fillStyle=h;g.fillRect(0,FLOOR-44,W,40);
@@ -2819,9 +2850,9 @@ function spFront(cm){if(state!=='play'&&state!=='pause')return;const n=SP.n,two=
  if(spIs('swarm')){if(n>70&&n<160)said(a,['"THERE\'S TOO MANY','OF THEM!"']);else if(n>170&&n<260)said(b,['"I CAN\'T SHAKE THEM!"'])}
  if(spIs('out')){if(n>=44)gleam((n>>2)&1);if(n<44)said(b,['"THE BRIDGE IS OUT!"']);else if(n<92)said(a,['"WAIT... WHAT\'S','THIS SWITCH?"'])}
  if(spIs('slow')){const q=SP.real,x0=(rear_()+front_())/2-cm+14,y0=FLOOR-17,v=g.createRadialGradient(x0,y0,40,x0,y0,190);v.addColorStop(0,'rgba(4,8,30,0)');v.addColorStop(1,'rgba(4,8,30,.72)');g.globalAlpha=Math.min(1,q/14);g.fillStyle=v;g.fillRect(0,-60,W,320);g.globalAlpha=1;gleam((q>>3)&1);
-  if(q>8){const left=Math.max(0,1-q/SLOMO.wait);g.font='bold '+(26+((q>>3)&1)*2)+'px monospace';g.textAlign='center';for(const [d,c] of [[2,'#000'],[0,'#ffe060']]){g.fillStyle=c;g.fillText('PRESS  A !',W/2+d,80+d)}
+  if(q>8){const left=Math.max(0,1-q/SLOMO.wait);g.font='bold '+(26+((q>>3)&1)*2)+'px monospace';g.textAlign='center';for(const [d,c] of [[2,'#000'],[0,'#ffe060']]){g.fillStyle=c;ink('PRESS  A !',W/2+d,80+d)}
    R(W/2-61,90,122,6,'#000');R(W/2-60,91,120*left,4,left<.35?'#ff4030':'#60e0ff');
-   if(two)for(const i of [0,1]){const on=SP.hit>>i&1,x=W/2-46+i*56,c=i?'#ff6060':'#58a8ff';disc(x,106,5,'#000');disc(x,106,4,on?c:'#2c2c38');g.font='bold 8px monospace';g.textAlign='left';g.fillStyle='#000';g.fillText(on?'P'+(i+1)+' READY':'P'+(i+1)+'...',x+8,110);g.fillStyle=on?c:'#a8a8b8';g.fillText(on?'P'+(i+1)+' READY':'P'+(i+1)+'...',x+7,109)}}}
+   if(two)for(const i of [0,1]){const on=SP.hit>>i&1,x=W/2-46+i*56,c=i?'#ff6060':'#58a8ff';disc(x,106,5,'#000');disc(x,106,4,on?c:'#2c2c38');g.font='bold 8px monospace';g.textAlign='left';g.fillStyle='#000';ink(on?'P'+(i+1)+' READY':'P'+(i+1)+'...',x+8,110);g.fillStyle=on?c:'#a8a8b8';ink(on?'P'+(i+1)+' READY':'P'+(i+1)+'...',x+7,109)}}}
  if(spIs('boost')&&n<60)said(SP.hit&1?0:1,two?['"HOLD ON!!"']:['"HERE GOES NOTHING!"']);
  if(spIs('fall')&&n<70)said(a,['"NO, NO, NO...!"']);
  if(spIs('leap')){g.globalAlpha=.18*Math.sin(Math.PI*SP.arc);R(0,0,W,260,'#000018');g.globalAlpha=1}
@@ -2856,7 +2887,7 @@ function tile(key,w,off,paint,dy=0){let c=LAY[key];if(!c){c=LAY[key]=document.cr
 // the chase road: every layer is painted once, then only slid along. the nearer it is, the faster it goes by
 function roadSigns(cm){const off=cm*.7;
  for(const [x0,w,label] of [[250,62,'HANGAR 6 ▶'],[730,46,'EXIT 9']])for(let x=((x0-off)%960+960)%960-960;x<W;x+=960){if(x+w<0||yard&&x+(cm-yard.cam0)*.7>=W)continue;
-  R(x+6,FLOOR-52,3,35,'#585464');R(x+w-9,FLOOR-52,3,35,'#585464');R(x,FLOOR-58,w,19,'#e8f0e8');R(x+1,FLOOR-57,w-2,17,'#14603c');g.fillStyle='#fff';g.font='bold 8px monospace';g.textAlign='center';g.fillText(label,x+w/2,FLOOR-45)}}
+  R(x+6,FLOOR-52,3,35,'#585464');R(x+w-9,FLOOR-52,3,35,'#585464');R(x,FLOOR-58,w,19,'#e8f0e8');R(x+1,FLOOR-57,w-2,17,'#14603c');g.fillStyle='#fff';g.font='bold 8px monospace';g.textAlign='center';ink(label,x+w/2,FLOOR-45)}}
 function cityRide(cm){
  dusk();
  tile('r1',640,cm*.12,n=>towers(n,'#2c1c48','#f0a040',40,40));
@@ -2898,7 +2929,7 @@ function bike(x,y,PAL){const pose=(t>>1)&1;blit('bike'+PAL.t+pose,108,76,s=>pain
  if(t&2)R(x-20,y+24,8,3,'#ff8030')}
 // the hangar rolls into view at the end of the road
 function hangar(n){const x=Math.round(W+20-Math.min(170,n)*1.15);R(x,58,W,FLOOR-58,'#4c5460');for(let k=0;k<W;k+=12)R(x+k,58,2,FLOOR-58,'#3c424c');
- for(let k=0;k<9;k++)R(x+k*6,58-k*3,W,3,'#6c7480');R(x+26,104,120,FLOOR-104,'#0c0e14');R(x+26,100,120,5,'#c8a020');R(x+44,74,96,18,'#14181c');g.fillStyle='#f0c030';g.font='bold 11px monospace';g.textAlign='center';g.fillText('HANGAR 6',x+92,87)}
+ for(let k=0;k<9;k++)R(x+k*6,58-k*3,W,3,'#6c7480');R(x+26,104,120,FLOOR-104,'#0c0e14');R(x+26,100,120,5,'#c8a020');R(x+44,74,96,18,'#14181c');g.fillStyle='#f0c030';g.font='bold 11px monospace';g.textAlign='center';ink('HANGAR 6',x+92,87)}
 // the last volley brings the floor down: it tips into a ramp and everyone slides to the level below
 function giveWay(){
  if(!station())return;
@@ -3494,7 +3525,7 @@ const SWAT={skin:'#8cac6c',shirt:'#303844',pants:'#2c303c',hair:'#201818',kind:6
 function riotShield(cx,y,left,flip,flash){const x=Math.round(cx-6),top=Math.round(y),lit=flash&&(flash>>1)&1;
  R(x-1,top-2,14,36,'#0c0e14');R(x,top-1,12,34,lit?'#f4f0e0':'#4c5870');R(x+1,top,10,32,lit?'#f4f0e0':'#3c465c');R(flip?x+1:x+9,top,2,32,'#8c9cbc');
  R(x+2,top+3,8,6,'#0c0e14');R(x+3,top+4,6,4,'#90b8d0');R(x+3,top+4,2,2,'#e8f8ff');
- g.font='bold 5px monospace';g.textAlign='center';g.fillStyle='#e8ecf4';g.fillText('SWAT',x+6,top+17);for(const j of [1,9])for(const k of [1,30])R(x+j,top+k,2,2,'#c8d0e0');
+ g.font='bold 5px monospace';g.textAlign='center';g.fillStyle='#e8ecf4';ink('SWAT',x+6,top+17);for(const j of [1,9])for(const k of [1,30])R(x+j,top+k,2,2,'#c8d0e0');
  [[[3,20],[5,23],[4,26],[7,30]],[[10,12],[7,14],[9,18],[5,19]],[[1,8],[4,12],[2,16],[6,22],[10,27]]].slice(0,4-left).forEach(c=>{for(let i=1;i<c.length;i++){const[a,b]=c[i-1],[d,e]=c[i];for(let k=0;k<=4;k++)R(x+a+(d-a)*k/4|0,top+b+(e-b)*k/4|0,1,1,'#f4f8ff')}})}
 function paintSwat(S,pose,armor,full){const cx=30,gy=78,hy=gy-27+(pose&1?2:0),x=cx+5,sy=hy-19,hx=x+5,head=sy-7;paintGhoul(S,SWAT,pose);
  if(!armor){ragged(S,x+1,sy+8,7,9,'#a4b088');wound(S,x+2,sy+9,4,5,true);S.cap(x-8,sy+2,1.4,x-3,sy+11,1.2,'#14181c');bleed(S,x,sy+4,8,4);bleed(S,hx-1,head-2,5,2);return}
@@ -4327,7 +4358,7 @@ const LAY={};
 // phone can keep on its graphics chip, and it stutters. every piece is painted while the card is up.
 const PIECE=512;
 function piece(key,i,w,paint){const id=key+'#'+i;let c=LAY[id];
- if(!c){c=LAY[id]=document.createElement('canvas');c.width=Math.min(PIECE,w-i*PIECE);c.height=240;const keep=g;g=c.getContext('2d');g.translate(-i*PIECE,0);paint(w);g=keep}
+ if(!c){c=LAY[id]=document.createElement('canvas');c.width=Math.min(PIECE,w-i*PIECE);c.height=240;const keep=g,was=fine;fine=[];g=c.getContext('2d');g.translate(-i*PIECE,0);paint(w);const late=fine.filter(q=>stillBare(g,q[8],q[9]));fine=was;if(late.length){const d=document.createElement('canvas');d.width=c.width*2;d.height=c.height*2;d.k=2;g=d.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,d.width,d.height);for(const [s,x,y,f,al,col,a,m] of late){g.setTransform(m.a*2,m.b*2,m.c*2,m.d*2,m.e*2,m.f*2);g.font=f;g.textAlign=al;g.fillStyle=col;g.globalAlpha=a;ink(s,x,y)}c=LAY[id]=d}g=keep}
  return c}
 function sideDoor(x){const F=FLOOR;R(x-31,F-68,62,68,'#0c100c');R(x-28,F-65,56,65,'#48504c');R(x-1,F-65,2,65,'#0c100c');
  for(const d of [-18,10]){R(x+d,F-54,8,12,'#0c100c');R(x+d+1,F-53,6,10,'#1c2c2c')}
@@ -4341,7 +4372,7 @@ function landingDoor(x){const F=FLOOR;R(x-24,76,40,48,'#0c100c');R(x-21,79,34,45
  R(x-46,124,106,5,'#0c0a0c');R(x-45,125,104,3,'#585c54');for(let k=-44;k<60;k+=17)R(x+k,110,2,14,'#484c44');R(x-45,109,104,2,'#585c54');R(x-24,110,40,14,'#3c4440');
  for(const d of [38,52])R(x+d,129,3,F-129,'#484c44');for(let y=135;y<F;y+=9)R(x+38,y,17,2,'#585c54')}
 function layer(key,par,cm,paint,dx=0,dy=0){const w=W+Math.ceil((END-W)*par)+8,sx=Math.max(0,Math.round(cm*par)),end=Math.min(w,sx+W+4),first=sx/PIECE|0,last=(end-1)/PIECE|0;
- for(let i=first;i<=last;i++){const c=piece(key,i,w,paint),a=Math.max(sx,i*PIECE),n=Math.min(end,i*PIECE+c.width)-a;if(n>0)g.drawImage(c,a-i*PIECE,0,n,240,dx+a-sx,dy,n,240)}
+ for(let i=first;i<=last;i++){const c=piece(key,i,w,paint),a=Math.max(sx,i*PIECE),q=c.k||1,n=Math.min(end,i*PIECE+c.width/q)-a;if(n>0)g.drawImage(c,(a-i*PIECE)*q,0,n*q,240*q,dx+a-sx,dy,n,240)}
  // none are left to be painted while you walk
  if(state==='intro')for(let i=0;i*PIECE<w;i++)piece(key,i,w,paint)}
 // a shambling corpse seen from far off
@@ -4369,7 +4400,7 @@ function dusk(){const cols=['#14163c','#22225a','#3c2c6c','#643874','#a04c6c','#
 function highSky(cm){
  dusk();
  layer('t1',.2,cm,n=>towers(n,'#342458','#d89060',66,46));
- layer('t2',.45,cm,n=>{towers(n,'#181230','#f0b050',44,58);for(let i=8;i*58<n;i+=5){const x=i*58;R(x+6,FLOOR-52,38,13,'#c8b890');g.fillStyle='#7c1010';g.font='bold 8px monospace';g.textAlign='center';g.fillText(i%2?'NO EXIT':'RUN',x+25,FLOOR-43)}});
+ layer('t2',.45,cm,n=>{towers(n,'#181230','#f0b050',44,58);for(let i=8;i*58<n;i+=5){const x=i*58;R(x+6,FLOOR-52,38,13,'#c8b890');g.fillStyle='#7c1010';g.font='bold 8px monospace';g.textAlign='center';ink(i%2?'NO EXIT':'RUN',x+25,FLOOR-43)}});
 }
 // vans, box trucks and loaded pickups, all facing the way out of town. dim ones are further back in the jam
 function vehicle(x,y,w,h,kind,col,dim){const load=w*7+h+kind*13, // the luggage must not reshuffle as the screen scrolls
@@ -4433,7 +4464,7 @@ function highway(cm,d){
    vehicle(x,FLOOR-5-h,w,h,k,['#38344c','#4c2c34','#2c3c48','#44402c','#34283c'][rnd(i*11,5)],true);x+=w+2+rnd(i*7,9)}
   // guard rail, overhead signs, wrecked barriers
   R(0,FLOOR-13,n,3,'#8c8898');for(let x=0;x<n;x+=24){if(x%312<48)continue;R(x,FLOOR-13,3,13,'#585464')}
-  for(let x=197;x<n;x+=430){R(x,FLOOR-70,4,70,'#585464');R(x+66,FLOOR-70,4,70,'#585464');R(x-4,FLOOR-84,78,24,'#e8f0e8');R(x-3,FLOOR-83,76,22,'#14603c');g.fillStyle='#fff';g.font='bold 9px monospace';g.textAlign='center';g.fillText('HIGHWAY 9 ▶',x+35,FLOOR-69)}
+  for(let x=197;x<n;x+=430){R(x,FLOOR-70,4,70,'#585464');R(x+66,FLOOR-70,4,70,'#585464');R(x-4,FLOOR-84,78,24,'#e8f0e8');R(x-3,FLOOR-83,76,22,'#14603c');g.fillStyle='#fff';g.font='bold 9px monospace';g.textAlign='center';ink('HIGHWAY 9 ▶',x+35,FLOOR-69)}
   for(let x=40;x<n;x+=224){R(x,FLOOR-15,34,5,'#c8a020');for(let k=2;k<34;k+=10)R(x+k,FLOOR-15,5,5,'#181418');R(x+4,FLOOR-10,3,10,'#585060');R(x+27,FLOOR-10,3,10,'#585060')}
   R(0,FLOOR-4,n,4,'#484048');R(0,FLOOR,n,40,'#1c181c');R(0,FLOOR,n,2,'#6c6068');for(let x=0;x<n;x+=48)R(x,FLOOR+19,20,2,'#c8a020');},0,d)}
 function sewerBack(cm){
@@ -4441,7 +4472,7 @@ function sewerBack(cm){
   // the big main overhead, and outfalls leaking into the tunnel
   R(0,66,n,14,'#3c5044');R(0,68,n,3,'#6c8474');for(let x=30;x<n;x+=74)R(x,63,7,20,'#2c3c34');
   for(let x=70;x<n;x+=190){disc(x,142,24,'#43584c');disc(x,142,18,'#050807');for(let k=-12;k<=12;k+=8)R(x+k,124,2,36,'#2c3c34');R(x-5,164,10,36,'#3c7c24');R(x-2,164,3,36,'#78c840')}
-  for(let x=170;x<n;x+=380){R(x,100,30,14,'#c8b890');g.fillStyle='#7c1010';g.font='bold 8px monospace';g.textAlign='center';g.fillText('EXIT ▲',x+15,110)}
+  for(let x=170;x<n;x+=380){R(x,100,30,14,'#c8b890');g.fillStyle='#7c1010';g.font='bold 8px monospace';g.textAlign='center';ink('EXIT ▲',x+15,110)}
   // years of filth: slime down the brickwork, blood, hand marks and rubbish banked against the wall
   for(let i=0,x=12;x<n;i++,x+=29){R(x,80,2+rnd(i,3),14+rnd(i*7,60),i&1?'#2c4c1c':'#3c3c14');R(x+rnd(i,17),150+rnd(i*3,30),3+rnd(i,6),2,'#4c3818')}
   for(let i=0,x=40;x<n;i++,x+=97)gore_(x+rnd(i,40),104+rnd(i*5,56),i);
@@ -4562,7 +4593,7 @@ function emblem(x,y,r){disc(x,y,r,'#14202a');disc(x,y,r*.84,'#7ca8a0');disc(x,y,
 function skyline(cm){const x=Math.round(236-(cm-GARDEN)*.8);if(x<-100||x>W)return;
  R(x,86,88,110,'#161424');R(x+30,70,28,18,'#161424');R(x+43,58,2,12,'#3c3850');R(x-4,86,96,5,'#2a2740');
  for(let j=0;j<4;j++)for(let i=0;i<6;i++)if(rnd(i+j*7,3))R(x+8+i*13,98+j*20,6,9,rnd(i*5+j,4)?'#0a0814':'#e8a848');
- R(x+19,72,50,12,'#0c0a14');g.font='bold 9px monospace';g.textAlign='center';g.fillStyle=(t>>4)%7?'#78a8f8':'#30486c';g.fillText('POLICE',x+44,81)}
+ R(x+19,72,50,12,'#0c0a14');g.font='bold 9px monospace';g.textAlign='center';g.fillStyle=(t>>4)%7?'#78a8f8':'#30486c';ink('POLICE',x+44,81)}
 // a rusted bunker hatch in the long grass. shut until you knock on it from below
 function bunker(cm){const x=Math.round(HATCH-cm);if(x<-80||x>W+40)return;
  const open=digging()&&trip>=TOP?Math.max(0,Math.min(1,(trip-TOP-36)/18)):1;
@@ -4695,9 +4726,9 @@ function tallTree(x,i){const h=112+rnd(i*3,44),c='#0e0c18',c2='#171426';
   R(x-4,FLOOR-h*.5,8,h*.5,c);limb(x,FLOOR-h*.5,-1.95,28,5);limb(x,FLOOR-h*.46,-1.15,26,4)}}
 // written by hand in blood: heavy uneven letters, runs from their feet, and the print left at the end
 function daub(x,y,s,tilt){const q=(a,m)=>(a*73+31)%m;g.save();g.translate(x,y);g.rotate(tilt);g.font='bold 14px monospace';g.textAlign='center';
- const w=g.measureText(s).width;let at=-w/2;
- [...s].forEach((c,i)=>{const cw=g.measureText(c).width,cx=at+cw/2,cy=q(i,3)-1;at+=cw;if(c===' ')return;
-  g.fillStyle='#10040a';g.fillText(c,cx+1,cy+2);g.fillStyle='#6c0c14';g.fillText(c,cx+1,cy);g.fillStyle='#b41c24';g.fillText(c,cx,cy);g.fillText(c,cx,cy+1);
+ const w=inked(s).width;let at=-w/2;
+ [...s].forEach((c,i)=>{const cw=inked(c).width,cx=at+cw/2,cy=q(i,3)-1;at+=cw;if(c===' ')return;
+  g.fillStyle='#10040a';ink(c,cx+1,cy+2);g.fillStyle='#6c0c14';ink(c,cx+1,cy);g.fillStyle='#b41c24';ink(c,cx,cy);ink(c,cx,cy+1);
   if(q(i*3+1,5)<3){const dx=Math.round(cx-2+q(i,5)),len=3+q(i*5+2,11);R(dx,cy,1,len,'#8c1018');R(dx,cy+len,2,2,'#8c1018')}});
  const hx=w/2+9;disc(hx,-4,4,'#8c1018');for(let k=0;k<4;k++)R(hx-4+k*2.6,-15+(k===0||k===3?2:0),2,8,'#8c1018');R(hx+4,-6,4,2,'#8c1018');R(hx-2,0,1,9,'#8c1018');
  for(let k=0;k<9;k++)R(-w/2-6+q(k,w+14|0),-12+q(k*7+3,24),1,1,'#8c1018');g.restore()}
@@ -4991,7 +5022,7 @@ function hoodBack(cm){
 const rnd=(i,m)=>((i*7919+104729)>>>0)%m;
 function crack(x,y,len,col='#08060a'){for(let i=0,cx=x;i<len;i+=3){cx+=rnd(i+x|0,5)-2;R(cx,y+i,2,3,col);if(rnd(i*5+x|0,7)===0)R(cx+2,y+i+1,4,1,col)}}
 function rubble(x,y,w,cols){for(let i=0;i<w;i+=3){const h=3+Math.sin(i/w*3.14)*7+rnd(i+x|0,4);R(x+i,y-h,4,h,cols[rnd(i*3+x|0,cols.length)]);R(x+i,y-h,3,1,'#b0a8a0')}R(x+w*.3,y-14,2,10,'#685850');R(x+w*.6,y-12,9,2,'#685850')}
-function words(x,y,s,col,size=9){g.font='bold '+size+'px monospace';g.textAlign='center';g.fillStyle=col;g.fillText(s,x,y)}
+function words(x,y,s,col,size=9){g.font='bold '+size+'px monospace';g.textAlign='center';g.fillStyle=col;ink(s,x,y)}
 function window_(x,y,lit){R(x-1,y-1,26,32,'#0a080c');R(x,y,24,30,lit?'#c87830':'#141420');R(x+11,y,2,30,'#0a080c');R(x,y+14,24,2,'#0a080c')}
 function chopper(y,n=t%1500){if(n>620)return;const x=Math.round(W+40-n*.68);
   R(x-12,y,24,9,'#08080c');R(x+10,y+2,20,3,'#08080c');R(x+28,y-4,3,9,'#08080c');R(x-9,y+2,7,4,'#50607c');R(x-10,y+11,22,1,'#08080c');R(x-(t&2?24:12),y-3,t&2?48:24,1,'#8c8c98');if(t&16)R(x+29,y-5,2,2,'#ff3020')}
@@ -5628,8 +5659,8 @@ function breakout(n){const two=pair()?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=i=>3
  // spotted: said out loud, the bubble staying with the first one down the pier
  if(n>220&&n<lands(0)+30){const said=two>1?['"A BOAT! THIS IS OUR WAY','OUT OF THIS ISLAND."']:['"A BOAT! I SHOULD BE','ABLE TO ESCAPE WITH IT."'],
   seat=PORT.boat+SEAT[0]*1.2,at0=n<lands(0)-J?sx(at(0)):n<lands(0)?sx(PORT.edge+(seat-PORT.edge)*(n-lands(0)+J)/J):sx(seat);
-  g.font='bold 8px monospace';const w=Math.max(...said.map(l=>g.measureText(l).width))+10,h=said.length*10+5,y=84,x=Math.max(w/2+3,Math.min(W-w/2-3,at0));
-  g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,'#3c6cd8');R(x-w/2,y,w,h,'#100c18');R(Math.max(x-w/2+4,Math.min(x+w/2-8,at0-2)),y+h+1,4,3,'#3c6cd8');g.fillStyle='#f4f0e0';said.forEach((l,i)=>g.fillText(l,x,y+10+i*10))}
+  g.font='bold 8px monospace';const w=Math.max(...said.map(l=>inked(l).width))+10,h=said.length*10+5,y=84,x=Math.max(w/2+3,Math.min(W-w/2-3,at0));
+  g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,'#3c6cd8');R(x-w/2,y,w,h,'#100c18');R(Math.max(x-w/2+4,Math.min(x+w/2-8,at0-2)),y+h+1,4,3,'#3c6cd8');g.fillStyle='#f4f0e0';said.forEach((l,i)=>ink(l,x,y+10+i*10))}
  if(n>ENDING.sail-24){g.globalAlpha=Math.min(1,(n-ENDING.sail+24)/24);R(0,0,W,330,'#000');g.globalAlpha=1}}
 function ending(n){const two=pair()?2:1,sail=n-ENDING.sail,hy=142;
  // dawn: night at the top, gold along the water
@@ -5697,9 +5728,9 @@ function screams(cm){if(state==='title'||state==='over'){fell=false;return}
  if(!out&&!down)return;
  let top=1e9,i=0;each(()=>{if(!p.dead)top=Math.min(top,p.y)},true);
  each(()=>{const n=i++;if(p.dead||down&&(p.on||p.y<-6))return;
-  g.font='bold 8px monospace';g.textAlign='center';const say='"AAARRRGHHHHH!"',w=g.measureText(say).width+10,
+  g.font='bold 8px monospace';g.textAlign='center';const say='"AAARRRGHHHHH!"',w=inked(say).width+10,
    x=Math.max(w/2+3,Math.min(W-w/2-3,p.x-cm+9)),y=Math.max(34,Math.min(140,top-44))+n*21+((t>>1)&1);
-  R(x-w/2-1,y-1,w+2,17,n?'#d83c48':'#3c6cd8');R(x-w/2,y,w,15,'#100c18');g.fillStyle='#f4f0e0';g.fillText(say,x,y+10)},true)}
+  R(x-w/2-1,y-1,w+2,17,n?'#d83c48':'#3c6cd8');R(x-w/2,y,w,15,'#100c18');g.fillStyle='#f4f0e0';ink(say,x,y+10)},true)}
 function helpTalk(cm){const b=boss;if(!rescuing()||state!=='play')return;const n=b.res,two=pair(),c=closeUp(cm),
   x=i=>{const v=(cur===i?p:S[i].p).x-cm+9;return c?(v-c.left)*c.z:v},say=(i,l)=>says(x(i),88,l,i?'#d83c48':'#3c6cd8'),a=S[0].out?1:0,z=two&&!S[1].out?1:a;
  if(n>HELP.line&&n<HELP.line+90)say(a,two?['"DID HE JUST... SAVE US?"']:['"DID HE JUST... SAVE ME?"']);
@@ -5736,7 +5767,7 @@ function fedoraMark(x,y){const C='#e8f4f0',T='#38a8a0',K='#0c1420';
 function gateWorld(cm){const sx=Math.round(END-232-cm),dx=Math.round(DX()-cm),top=FLOOR-118;
  if(sx>-80&&sx<W+80){R(sx-70,70,140,56,'#05080e');R(sx-68,72,136,52,'#14243a');R(sx-68,72,136,2,'#38a8a0');R(sx-68,122,136,2,'#38a8a0');
   for(const [a,b] of [[-66,75],[63,75],[-66,118],[63,118]])R(sx+a,b,3,3,'#8890a0');
-  fedoraMark(sx-42,80);g.textAlign='center';g.fillStyle='#e8f4f0';g.font='bold 15px monospace';g.fillText('FEDORA',sx+20,98);g.font='bold 7px monospace';g.fillStyle='#78d0c8';g.fillText('PHARMACEUTICALS',sx+20,111);
+  fedoraMark(sx-42,80);g.textAlign='center';g.fillStyle='#e8f4f0';g.font='bold 15px monospace';ink('FEDORA',sx+20,98);g.font='bold 7px monospace';g.fillStyle='#78d0c8';ink('PHARMACEUTICALS',sx+20,111);
   R(sx+44,72,9,3,'#14243a');crack(sx+50,112,12,'#05080e')}
  if(dx>W+20||dx<-140)return;
  // seen at an angle: its face looks back down the corridor. the far jamb is higher and shorter than the near one
@@ -5967,7 +5998,7 @@ function pounce(b){if(!b.mv)return false;const n=++b.mt,go=mv=>{b.mv=mv;b.mt=0},
 let bubbles=[],captions=[],held=new Map();
 // asap is for a line about this very second: it goes to the front, and is dropped the moment it stops being true
 let asap=false,spoken=new Set(),hush=0; // hush: frames since anybody last spoke
-function says(x,y,lines,col,fill){if(!speaking&&spLines())return;g.font='bold 8px monospace';const w=Math.max(...lines.map(l=>g.measureText(l).width))+10,h=lines.length*10+5;
+function says(x,y,lines,col,fill){if(!speaking&&spLines())return;g.font='bold 8px monospace';const w=Math.max(...lines.map(l=>inked(l).width))+10,h=lines.length*10+5;
  bubbles.push({x:Math.max(w/2+3,Math.min(W-w/2-3,x)),y,w,h,lines,col,fill,now:asap,key:lines.join('|')})}
 // one thing on screen at a time. lines wait their turn in a queue, and hold while a banner or an alert is up
 let line=null,waiting=[],heard=new Set(),lineAt=0,lineStage=0,bannerAt=-9;
@@ -5988,7 +6019,7 @@ function speak(){if(demo){bubbles=[];captions=[];return}const top=32+letter;
  if(!line&&waiting.length&&!busy){line={...waiting.shift(),age:0};if(line.col!=='#a82030')spoken.add(line.key)}
  if(!line||busy)return;
  const {x,w,h,lines,col,fill}=line,y=Math.max(top,Math.min(222-letter-h,line.y));
- g.font='bold 8px monospace';g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,col);R(x-w/2,y,w,h,fill||'#100c18');g.fillStyle=fill?'#fff':'#f4f0e0';lines.forEach((l,i)=>g.fillText(l,x,y+10+i*10))}
+ g.font='bold 8px monospace';g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,col);R(x-w/2,y,w,h,fill||'#100c18');g.fillStyle=fill?'#fff':'#f4f0e0';lines.forEach((l,i)=>ink(l,x,y+10+i*10))}
 // a wounded officer slumped against the wall of his own station
 function paintOfficer(S){const gy=58;leg(S,24,gy-6,1.5,.1,'#1c2440','#181418',5,13);leg(S,22,gy-5,1.75,.5,'#283050','#201c20',5,13);
  S.cap(16,gy-30,8,22,gy-8,7,'#2c4488');S.ell(20,gy-26,2,2.4,'#f0c030');heroHead(S,17,gy-40,{skin:'#d8a080',hair:'#605448'});
@@ -6017,15 +6048,15 @@ function crate(x,y,k,z=14,cross='#d83c48'){g.save();g.translate(Math.round(x),Ma
 // one score, or one each in the players' colours
 function scores(y,size,withBest){
  if(S.length<2){txt('SCORE '+(S[0].score||0)+(withBest?'   BEST '+best:''),y,size);return}
- g.font='bold '+size+'px monospace';g.textAlign='center';S.forEach((q,i)=>{const s='P'+(i+1)+'  '+(q.score||0),x=W/2+(i?58:-58);g.fillStyle='#000';g.fillText(s,x+1,y+1);g.fillStyle=i?'#f04854':'#5c8cf8';g.fillText(s,x,y)});
+ g.font='bold '+size+'px monospace';g.textAlign='center';S.forEach((q,i)=>{const s='P'+(i+1)+'  '+(q.score||0),x=W/2+(i?58:-58);g.fillStyle='#000';ink(s,x+1,y+1);g.fillStyle=i?'#f04854':'#5c8cf8';ink(s,x,y)});
  if(withBest)txt('BEST '+best,y+13,9,'#9a95b8')}
-function txt(s,y,size,col){g.font='bold '+size+'px monospace';g.textAlign='center';g.fillStyle='#000';g.fillText(s,W/2+1,y+1);g.fillStyle=col||'#fff';g.fillText(s,W/2,y);const w=g.measureText(s).width;captions.push({x:W/2,y:y-size,w,h:size+3})}
+function txt(s,y,size,col){g.font='bold '+size+'px monospace';g.textAlign='center';g.fillStyle='#000';ink(s,W/2+1,y+1);g.fillStyle=col||'#fff';ink(s,W/2,y);const w=inked(s).width;captions.push({x:W/2,y:y-size,w,h:size+3})}
 // the first crate: the words sit over it, with a bouncing arrow down to it
 function pointAt(c,cm){const x=Math.round(c.x-cm+11);if(x<6||x>W-6)return;
  const tip=Math.round(c.y-26-vy+lift()-g.getTransform().f/2-Math.abs(Math.sin(t/9))*6),tx=Math.max(56,Math.min(W-56,x));
  for(const [o,col] of [[1,'#000'],[0,'#f0c030']]){R(x-3-o,tip-17-o,6+o*2,9+o*2,col);poly([[x-8-o*2,tip-9-o],[x+8+o*2,tip-9-o],[x,tip+o*2]],col)}
- g.font='bold 11px monospace';g.textAlign='center';g.fillStyle='#000';g.fillText('SHOOT THE CRATE',tx+1,tip-21);g.fillStyle='#f0c030';g.fillText('SHOOT THE CRATE',tx,tip-22);
- captions.push({x:tx,y:tip-33,w:g.measureText('SHOOT THE CRATE').width,h:14})}
+ g.font='bold 11px monospace';g.textAlign='center';g.fillStyle='#000';ink('SHOOT THE CRATE',tx+1,tip-21);g.fillStyle='#f0c030';ink('SHOOT THE CRATE',tx,tip-22);
+ captions.push({x:tx,y:tip-33,w:inked('SHOOT THE CRATE').width,h:14})}
 // cinema bars for the story moments: they slide in, and slide away when control comes back
 let letter=0;const LETTER=18;
 const cine=()=>state==='exit'||state==='clear'||state==='play'&&!!(chute>0||cutscene()||caving()||(duct()||lab())&&boss&&boss.on&&boss.dying>0);
@@ -6268,17 +6299,17 @@ function draw(){
   // heard, not shown. watched here so that player two hears it on their own device as well
   let up=false;each(n=>{if(state==='play'&&lives>hadLives[n])up=true;hadLives[n]=lives},true);if(up)oneUp();
   if(!demo&&!letter&&(state==='play'||state==='pause'||state==='exit'))each(n=>{for(let k=0;k<Math.min(lives-1,4);k++)herb(n?W-63+k*15:6+k*15,4,n?'#d83c48':'#3c6cd8',12);},true);
-  if(role&&mate&&(state==='play'||state==='pause')){const s=readout();g.font='bold 7px monospace';g.textAlign='center';g.fillStyle='rgba(0,0,0,.65)';g.fillRect(W/2-84,182,168,10);g.fillStyle='#fff';g.fillText(s,W/2,190)}
+  if(role&&mate&&(state==='play'||state==='pause')){const s=readout();g.font='bold 7px monospace';g.textAlign='center';g.fillStyle='rgba(0,0,0,.65)';g.fillRect(W/2-84,182,168,10);g.fillStyle='#fff';ink(s,W/2,190)}
   // a player with nothing left says so in their own corner and colour while the other fights on
-  if(!letter&&(state==='play'||state==='pause'||state==='exit'))S.forEach((q,n)=>{if(!q.out&&!demo)return;g.font='bold 11px monospace';g.textAlign='center';for(const [word,y] of [['GAME',12],['OVER',23]]){const x=n?W-20:20;g.fillStyle='#000';g.fillText(word,x+1,y+1);g.fillStyle=n?'#f04854':'#5c8cf8';g.fillText(word,x,y)}
-   if(state==='play'&&q.lives<1&&spare(n)>=0&&(t>>4)&1){const x=n?W-20:20;g.font='bold 8px monospace';g.fillStyle='#000';g.fillText('PRESS A',x+1,33);g.fillStyle='#fff';g.fillText('PRESS A',x,32)}});
+  if(!letter&&(state==='play'||state==='pause'||state==='exit'))S.forEach((q,n)=>{if(!q.out&&!demo)return;g.font='bold 11px monospace';g.textAlign='center';for(const [word,y] of [['GAME',12],['OVER',23]]){const x=n?W-20:20;g.fillStyle='#000';ink(word,x+1,y+1);g.fillStyle=n?'#f04854':'#5c8cf8';ink(word,x,y)}
+   if(state==='play'&&q.lives<1&&spare(n)>=0&&(t>>4)&1){const x=n?W-20:20;g.font='bold 8px monospace';g.fillStyle='#000';ink('PRESS A',x+1,33);g.fillStyle='#fff';ink('PRESS A',x,32)}});
  }
  g.setTransform(2,0,0,2,0,-60);
  if(digging()){const at=trip<UP?UNDER:TOP,a=1-Math.abs(trip-at)/30;if(a>0){g.globalAlpha=Math.min(1,a*1.2);R(0,0,W,300,'#000');g.globalAlpha=1}}
  whiteOut();
  // under the dialogue and captions, over everything else
  if(letter){const lb=Math.max(0,letter-(lab()?Math.max(0,48-Math.round(vy)):0));R(0,30,W,letter,'#000');R(0,30+VH-lb,W,lb,'#000')}
- if(state==='title'){splashScreen();const note=netText();if(note){g.font='bold 11px monospace';const w=g.measureText(note).width+12;R((W-w)/2,119,w,16,'rgba(8,4,12,.85)');txt(note,130,11,'#f0c030')}
+ if(state==='title'){splashScreen();const note=netText();if(note){g.font='bold 11px monospace';const w=inked(note).width+12;R((W-w)/2,119,w,16,'rgba(8,4,12,.85)');txt(note,130,11,'#f0c030')}
   if(role!=='guest'){if(t-codeAt<150&&t>=codeAt)txt(thirty?'SECRET CODE: 30 LIVES!':'30 LIVES OFF',Math.min(219,TY(choices().length-1)+27),12,(t>>3)&1?'#fff':'#f0c030');else if(thirty)txt('30 LIVES ON',Math.min(219,TY(choices().length-1)+27),10,'#f0c030')}
   choices().forEach((s,i)=>{const y=TY(i),on=tsel===i;R(80,y-15,160,22,on?'#d83c48':'#2b2840');txt((on?'▶ ':'')+s,y,12,'#fff')})}
  if(climb&&!caving()&&climb.n<CINE+180&&state==='play'){const y=96+((climb.n>>3)&1)*4;txt('GO UP',84,20,'#f0c030');
@@ -6290,7 +6321,7 @@ function draw(){
   txt('STAGE '+stage,64,24);txt(ride()?'THE CHASE':NAMES[theme()],86,14,'#f0c030');
   (ride()?RIDE_STORY():STORY[theme()]).forEach((line,i)=>txt(line,110+i*14,10,'#e8e0d0'));scores(154,11);
   S.forEach((q,i)=>{const n=i===cur?lives:q.lives,x=W/2-20,y=164+i*20,col=i?'#f04854':'#5c8cf8';g.textAlign='left';g.font='bold 14px monospace';
-   if(q.out){g.textAlign='center';g.fillStyle=col;g.fillText('GAME OVER',W/2,y+12);return}herb(x,y-1,i?'#d83c48':'#3c6cd8',15);g.textAlign='left';g.font='bold 14px monospace';g.fillStyle='#fff';g.fillText('× '+n,x+20,y+12)});
+   if(q.out){g.textAlign='center';g.fillStyle=col;ink('GAME OVER',W/2,y+12);return}herb(x,y-1,i?'#d83c48':'#3c6cd8',15);g.textAlign='left';g.font='bold 14px monospace';g.fillStyle='#fff';ink('× '+n,x+20,y+12)});
   if(ph<30){g.globalAlpha=1-ph/30;R(0,0,W,300,'#000');g.globalAlpha=1}}
  if(state==='play'&&!line&&items.some(i=>i.k==='C'))txt('PICK UP THE CARBINE',96,13,'#f0c030');
  if(state==='play'&&wormDying()&&boss.dying>DEATH.flat+10){const two=pair(),x=placeOf(alone())-cam;
@@ -6404,7 +6435,7 @@ const CODE='llrrdudu';let typed='',typedAt=0,codeAt=-999;
 function lifeCode(u,d,l,r){const k=[u&&'u',d&&'d',l&&'l',r&&'r'].filter(Boolean);if(!k.length)return;
  if(t-typedAt>180||t<typedAt)typed='';typedAt=t;
  typed=(typed+(k.length>1?'?':k[0])).slice(-CODE.length);
- if(typed!==CODE)return;typed='';thirty=!thirty;codeAt=t;dbgLives.textContent='30 lives: '+(thirty?'ON':'off');audio();
+ if(typed!==CODE)return;typed='';thirty=!thirty;codeAt=t;label(dbgLives,'30 lives: '+(thirty?'ON':'off'));audio();
  if(thirty)oneUp();else beep(300,.25,120)}
 // ---- the start screen: painted once at full screen resolution, then only a few things move on it ----
 let splash=null,splashDrips=[],splashEye=[0,0];
@@ -6499,13 +6530,13 @@ function splashScreen(){splash=splash||paintSplash();g.drawImage(splash,0,30,320
 // ---- the debug menu: jump straight to any stage ----
 const dbg=document.getElementById('dbg'),dbgBtn=document.getElementById('dbgbtn'),maps=document.getElementById('maps');
 const MAPS=['Neighborhood','Cemetery','Police station','Sewers','Highway','Hangar 6','Access route','Laboratory'];
-MAPS.forEach((name,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+name;b.addEventListener('click',()=>jump(i+1));maps.appendChild(b)});
+MAPS.forEach((name,i)=>{const b=document.createElement('button');maps.appendChild(b);label(b,(i+1)+'. '+name);b.addEventListener('click',()=>jump(i+1))});
 const dbgLives=document.getElementById('dbgl');
-dbgLives.addEventListener('click',()=>{thirty=!thirty;dbgLives.textContent='30 lives: '+(thirty?'ON':'off')});
+dbgLives.addEventListener('click',()=>{thirty=!thirty;label(dbgLives,'30 lives: '+(thirty?'ON':'off'))});
 const dbgList=[...maps.children,dbgLives,document.getElementById('dbgx')];
 function mark_(i){dsel=(i+dbgList.length)%dbgList.length;dbgList.forEach((e,n)=>e.classList?.toggle('sel',n===dsel))}
 function jump(n){dbg.hidden=true;if(state!=='title'||role==='guest')return;audio();tsel=0;twoUp=false;reset();if(n>1){stage=n;begin()}}
-function debugMenu(){return;if(state!=='title'||role==='guest')return;audio();dbg.hidden=!dbg.hidden;mark_(0);document.getElementById('dbginfo').textContent=[padNote,best?'Best '+best:''].filter(Boolean).join(' · ')}
+function debugMenu(){return;if(state!=='title'||role==='guest')return;audio();dbg.hidden=!dbg.hidden;mark_(0);label(document.getElementById('dbginfo'),[padNote,best?'Best '+best:''].filter(Boolean).join(' · '))}
 dbgBtn.addEventListener('click',debugMenu);document.getElementById('dbgx').addEventListener('click',()=>{dbg.hidden=true});
 addEventListener('keydown',e=>{if(e.key==='y'||e.key==='Y')debugMenu();else if(e.key==='Escape')dbg.hidden=true});
 const n0=v=>Math.round(v);
@@ -6583,7 +6614,7 @@ function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.li
 // the other player is gone: stop where we are, say so, and offer the way back
 const lostBox=document.getElementById('lost');let lost=0,lostWait=0,lostHeld=true;
 function dropLink(who){lost=who;lostWait=0;lostHeld=true;lostBox.hidden=false;beep(330,.5,110,'square');
- document.getElementById('lostp').textContent='Player '+who+' has left the game.'}
+ label(document.getElementById('lostp'),'Player '+who+' has left the game.')}
 function leaveLost(){if(!lost)return;lost=0;lostBox.hidden=true;audio();if(role)setRole(role);toTitle()}
 // A or B also answers it, but only once let go and pressed again, so mid-fight mashing does not skip past it
 function lostStep(){const down=!!(keys.a||keys.b);if(++lostWait>40&&down&&!lostHeld)leaveLost();lostHeld=down}
@@ -6746,7 +6777,11 @@ function webRoom(){
  function send(){if(conn&&conn.open)conn.send({n:++seq,p:mine})}
  function host(){code=String(1000+Math.floor(Math.random()*9000));status='';const me=peer=new Peer(PRE+code);
   me.on('connection',c=>{if(conn&&conn.open){c.on('open',()=>c.close());return}wire(c)});watch(me)}
- function join(){peer=new Peer();watch(peer);status='';ask.hidden=false;input.value='';input.focus()}
+ // the digits are painted over the field, one box each
+ function digits(){const cv=document.getElementById('codeview'),x=cv.getContext('2d'),v=input.value.replace(/\D/g,''),q=inkSheet(48,'#f4f0e0');x.clearRect(0,0,288,56);
+  for(let i=0;i<4;i++){const X=64+i*44;if(v[i])x.drawImage(q.cv,q.at[v[i]],0,q.w,q.H,X,10,q.w,q.H);else{x.fillStyle=i===v.length?'#f4f0e0':'#6c678c';x.fillRect(X,44,q.w,4)}}}
+ input.addEventListener('input',digits);
+ function join(){peer=new Peer();watch(peer);status='';ask.hidden=false;input.value='';digits();input.focus()}
  function watch(me){
   me.on('disconnected',()=>{if(peer===me&&!me.destroyed)me.reconnect()});
   me.on('error',e=>{if(peer!==me)return;
@@ -6773,7 +6808,7 @@ try{window.focus()}catch(e){}
 // ======== stage 8, room by room: showroom, trial office, factory, bridge, control room and research, containment ========
 const LAB8=(()=>{const ADD=1220,W1=1083,W2=2172,WB=2822,WR=W2+ADD,W3=3614+ADD,SPAN=[WB+76,WR+8],GONE=LABS[1][LABS[1].length-1],
  roomOf=x=>x<W1?0:x<W2?1:x<WB?4:x<WR?5:x<W3?2:3;
-const h=(i,m)=>Math.abs((i*7919+i*i*131)%m),box=(x,y,w,H,o,c)=>{R(x-1,y-1,w+2,H+2,o);R(x,y,w,H,c)},T=(s,x,y,c,z,a)=>{g.font='bold '+z+'px monospace';g.textAlign=a||'center';g.fillStyle=c;g.fillText(s,x,y)};
+const h=(i,m)=>Math.abs((i*7919+i*i*131)%m),box=(x,y,w,H,o,c)=>{R(x-1,y-1,w+2,H+2,o);R(x,y,w,H,c)},T=(s,x,y,c,z,a)=>{g.font='bold '+z+'px monospace';g.textAlign=a||'center';g.fillStyle=c;ink(s,x,y)};
 const glow=(x,w,c,al,to=FLOOR)=>{for(const [k,a] of [[0,1],[12,.8],[24,.6]]){g.globalAlpha=al*a;poly([[x+k/3,55],[x+w-k/3,55],[x+w+40-k,to],[x-40+k,to]],c)}g.globalAlpha=1};
 const paper=(x,y,r,c='#d8d8cc')=>{const C=Math.cos(r),q=Math.sin(r)*.6,P=(u,v)=>[x+u*C-v*q,y+u*q+v*C*.6];poly([P(-5,-6),P(5,-6),P(5,6),P(-5,6)],c);for(let v=-3;v<4;v+=3){const [a,b]=P(-3,v);R(a,b,4,1,'#6c7078')}};
 // 1. the showroom: bright panels, products under lights, a floor somebody used to polish
@@ -7150,6 +7185,7 @@ return{dig:DIG,dug,dugUnder,digger,outOf,room,gap,back,below,dark,desk,slab:shel
 let last=0,acc=0;
 // silent the moment you look away, back when you return
 document.addEventListener('visibilitychange',()=>{if(ac&&ac.state!=='closed')document.hidden?ac.suspend():ac.resume()});
+for(const el of document.querySelectorAll('#d i,#pad button,#dbgbtn,#lost h2,#lost button,#join h2,#join button,#dbg h2,#dbg>div>button,small'))if(el.textContent.trim()){const s=el.textContent.trim();if(el.hasAttribute('aria-label'))el.dataset.say=el.getAttribute('aria-label');label(el,s);if(el.tagName==='I'){el.removeAttribute('role');el.removeAttribute('aria-label')}}
 function loop(n){requestAnimationFrame(loop);musicStep();acc+=Math.min(100,n-(last||n));last=n;let ran=false;while(acc>=1000/60-2){tick();acc-=1000/60;ran=true}dbgBtn.hidden=state!=='title'||role==='guest';if(dbgBtn.hidden)dbg.hidden=true;pauseBtn.hidden=!!demo||!!lost||role==='guest'||state!=='play'&&state!=='pause';if(ran){draw();feel()}if(ran){frames++;if(n-fpsAt>=1000){fps=fpsAt?Math.round(frames*1000/(n-fpsAt)):0;frames=0;fpsAt=n}}}
 requestAnimationFrame(loop);
 </script>
