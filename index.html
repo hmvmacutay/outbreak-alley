@@ -508,13 +508,16 @@ function surgeTalk(cm){if(!surfacing()||state!=='play')return;const two=S.length
 function quakeTalk(cm){if(!city()||state!=='play'||climbed)return;const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  // the cave-in takes the power with it
  if(climb){const n=climb.n;if(n>=55&&n<170)say(two?1:me,two?['"THE POWER\'S GONE!','GET YOUR LIGHT ON!"']:['"THE POWER\'S GONE...','LIGHT ON."']);return}
- if(boss.on&&boss.reach){if(boss.reach>15&&boss.reach<110)say(me,two?['"HE\'S DOWN!','COME ON!"']:['"ALRIGHT, HE\'S DOWN.','GOTTA KEEP MOVING."']);return}
+ if(fin)return;asap=true;
+ // every time he drops it means a little less, and the last time they are sure
+ if(boss.on&&boss.reach){if(boss.reach>15&&boss.reach<110)say(me,ci<2?two?['"HE\'S DOWN!','COME ON!"']:['"ALRIGHT, HE\'S DOWN.','GOTTA KEEP MOVING."']:ci===2?['"WHY WON\'T HE','STAY DOWN?!"']:ci===3?['"STAY DOWN','THIS TIME!"']:['"THAT HAS TO BE','THE LAST OF HIM."']);asap=false;return}
+ asap=false;
  if(blk===null||modAt!==null&&t-modAt<240)return;const n=t-blk;
  if(n>=12&&n<110)say(me,['"WHAT\'S HAPPENING?!"']);
  else if(n>=125&&n<225)say(me,two?['"...DID YOU HEAR THAT?"']:['"WHAT IS THAT NOISE?"']);
  if(known===null){if(boss.on&&n>=360)known=t;return}
- const k=t-known;if(k>=8&&k<100)say(me,['"NO WAY...','IT\'S STILL ALIVE?"']);
- else if(k>=112&&k<215)say(two?1:me,two?['"HE FOLLOWED US DOWN.','KEEP MOVING!"']:['"HE FOLLOWED ME','DOWN HERE..."'])}
+ const k=t-known;if(!boss.on)return;asap=true;if(k>=8&&k<100)say(me,['"NO WAY...','IT\'S STILL ALIVE?"']);
+ else if(k>=112&&k<215)say(two?1:me,two?['"HE FOLLOWED US DOWN.','KEEP MOVING!"']:['"HE FOLLOWED ME','DOWN HERE..."']);asap=false}
 function moduleStep(){if(!city()||state!=='play'||sw||climb||climbed)return;
  if(sniffAt===null&&cam>=SNIFF_AT&&(!boss.on||boss.reach)&&!line&&!waiting.length&&!talking()){sniffAt=t;beep(900,.2,1800,'triangle');beep(2000,.12,300,'sawtooth')}
  if(modAt!==null)return;let got=false;each(()=>{if(!p.dead&&p.x+14>=MOD_X)got=true},true);if(!got)return;
@@ -1585,8 +1588,8 @@ function drawToss(cm){if(!toss)return;const x=toss.x-cm,y=toss.y,lit=toss.n&&(to
  disc(x,y,5,'#10140c');disc(x,y,4,lit?'#ff3020':'#5c7c3c');disc(x-1,y-1,1.5,lit?'#ffe060':'#94b864');R(x-2,y-7,4,3,'#a8acb8');R(x+1,y-6,3,1,'#f0c030')}
 // dazed: what goes round his head
 function daze(x,y){for(let i=0;i<3;i++){const a=t/9+i*2.1;disc(x+Math.cos(a)*16,y+Math.sin(a)*5,2,'#ffe060');disc(x+Math.cos(a)*16,y+Math.sin(a)*5,1,'#fff')}}
-function chaseTalk(cm){if(!city()||state!=='play'||climbed||climb||!boss.on)return;const me=S[0].out?1:0,col=me?'#d83c48':'#3c6cd8',say=l=>says(((me===cur?p:S[me].p)||p).x-cm+9,96,l,col);
- if(boss.mv===4&&boss.mt<110&&lamps[boss.pin]<=0)say(['"THE PIPE!','SHOOT IT!"']);
+function chaseTalk(cm){if(!city()||state!=='play'||climbed||climb||!boss.on)return;const me=S[0].out?1:0,col=me?'#d83c48':'#3c6cd8',say=l=>{asap=true;says(((me===cur?p:S[me].p)||p).x-cm+9,96,l,col);asap=false};
+ if(boss.mv===4&&!boss.reach&&boss.mt<110&&lamps[boss.pin]<=0)say(pair()?['"THE PIPE!','SHOOT IT!"']:['"THAT PIPE...','IT COULD FINISH HIM!"']);
  else if(boss.mv===5&&toss)say(['"GRENADE!"'])}
 // how much each chase takes to stop him. a shot to the body counts 1, one to the heart 3
 const CHASE_HP=[24,32,40,48];
@@ -4463,13 +4466,13 @@ function digTalk(cam){if(!digging()||state!=='play')return;
   if(trip>12&&trip<FALL+20)say(me,two?['"THE GROUND! HOLD ON!"']:['"THE GROUND...','IT\'S GIVING WAY!"']);
   else if(trip>UNDER+60&&trip<UNDER+180)say(me,two?['"THE WHOLE GROUND JUST','GAVE OUT. YOU OKAY?"']:['"THE WHOLE GROUND','JUST GAVE OUT..."']);
   else if(trip>UNDER+180&&trip<TALKED-5)say(two?1:me,two?['"YEAH... ARE WE UNDER','THE CEMETERY?"']:['"AM I... UNDER','THE CEMETERY?"'])}
- else if(trip<TOP-10)say(me,['"A LADDER! THIS WAY UP!"']);
+ else if(trip<TOP-10)say(me,pair()?['"A LADDER! THIS WAY UP!"']:['"A LADDER! THAT\'S MY WAY UP."']);
  else if(trip>TOP+180&&trip<TOP+290)say(me,['"AN OLD BUNKER... IT COMES','UP RIGHT BY THE STATION."']);
  else if(trip>TOP+300&&trip<TOP+415)say(two?1:me,['"WHO BUILT THIS','UNDER A CEMETERY?"'])}
 function yardTalk(cam){if(state==='title'){armed=praised=null;briefed=met=false}
  if(!grave()||state!=='play'||trip)return;
  const sum=S.reduce((a,q)=>a+(q.score||0),0);if(armed===null)armed=sum;
- if(praised===null&&sum-armed>=600&&!boss.on&&!tremor)praised=t;
+ if(praised===null&&sum-armed>=600&&!boss.on&&!tremor&&hush>200)praised=t; // not on the heels of the ground shaking
  if(praised===null||boss.on)return;
  const n=t-praised,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
  // said once a game. the clock starts over on a retry, which must not count as the line being fresh again
@@ -4494,8 +4497,9 @@ let first2=null;
 function upgradeTalk(cam){if(lab())return; // old news by the last fight
  if(state==='title')second=first2=null;
  if(state!=='play'||cutscene()||caving())return;
- if(second===null){if(first2!==null&&!talking()){second=t;finder=S[first2]&&!S[first2].out?first2:1-first2}return}
+ if(second===null){if(first2!==null&&!talking()&&!(city()&&boss.on&&!boss.reach)){second=t;finder=S[first2]&&!S[first2].out?first2:1-first2}return}
  const n=t-second;if(n<0||n>=280){second=-1e9;return}
+ if(city()&&boss.on&&!boss.reach){if(n<=80)second=t;return} // not while he is after you
  const say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cam+9,62,l,i?'#d83c48':'#3c6cd8');
  if(n>80&&n<260)say(finder,['"LEVEL 2 UPGRADE? NICE.','WONDER IF THERE\'S MORE."'])}
 // an easter egg: enough chips and somebody remembers a game from their childhood. once a game
@@ -4517,14 +4521,14 @@ function nadeTalk(cam){if(state==='title')lobbed=null;
  if(dropping()){const n=sag;
   if(n>8&&n<118)say(me,['"THEY\'RE BRINGING THE','WHOLE FLOOR DOWN!"']);
   else if(n>135&&n<235)say(other,two?['"HOLD ON!"']:['"OH NO..."'],48);
-  else if(n>LAND+6&&n<SAG-2)say(me,two?['"THE PARKING LEVEL...','STAY CLOSE."']:['"THE PARKING LEVEL...','KEEP MOVING."']);
+  else if(n>LAND+6&&n<SAG-2)say(me,two?['"THE PARKING LEVEL...','STAY CLOSE."']:['"THE PARKING LEVEL...','THERE HAS TO BE A WAY OUT."']);
   return}
  if(sunk)return;
  if(lobbed===null){if(!talking()&&shots.some(q=>q.k==='n'))lobbed=t;else return}
  const n=t-lobbed;if(n<0||n>=480){lobbed=-1e9;return}
- if(n<110)say(me,['"GRENADE! MOVE!"']);
+ if(n<110)say(me,two?['"GRENADE! MOVE!"']:['"IS THAT A GRENADE?!"']);
  else if(n>130&&n<300)say(other,two?['"THE SWAT GUYS ARE','THROWING GRENADES','AT US!"']:['"SINCE WHEN CAN THEY','THROW GRENADES?!"']);
- else if(n>320&&n<470)say(me,['"WATCH THE FLOOR!','IT\'S BREAKING APART!"'])}
+ else if(n>320&&n<470)say(me,two?['"WATCH THE FLOOR!','IT\'S BREAKING APART!"']:['"THE FLOOR...','IT\'S BREAKING APART!"'])}
 function hoodTalk(cam){if(!hood()||state!=='play'){if(state!=='pause')seenWall=shrugged=null;return}
  const two=S.length>1&&!S[1].out&&!S[0].out,who=i=>((i===cur?p:S[i].p)||p).x-cam+9,say=(i,lines)=>says(who(i),96,lines,i?'#d83c48':'#3c6cd8'),me=two||!S[0].out?0:1;
  if(boss.on){const n=boss.intro;if(boss.dying){if(state==='play')eulogy(me,two,who);return}
@@ -5266,7 +5270,7 @@ function pleadTalk(cam){const b=boss;if(!station()||!b||!b.on||state!=='play'||b
  if(pleaded===null)pleaded=t;const n=berserk!==null?-1:t-pleaded;
  if(n>10&&n<150)say(me,['"STOP!','STOP SHOOTING!"']);
  else if(n>165&&n<310)say(two?1:me,two?['"WE\'RE NOT','THE BAD GUYS!"']:['"I\'M NOT ONE','OF THEM!"']);
- else if(n>360&&n<500)say(me,['"IT\'S NO USE.','HE CAN\'T HEAR US."'].map(s=>two?s:s.replace('US','ME')));
+ else if(n>360&&n<500)say(me,['"IT\'S NO USE.','HE CAN\'T HEAR '+(two?'US':'ME')+'."']);
  else if(two&&n>515&&n<650)say(1,['"THEN WE HAVE TO','PUT HIM DOWN."'])}
 // what gets shouted about the windows, and when he loses it
 let sniped=null,bombed=null,berserk=null;
@@ -5276,13 +5280,13 @@ function highTalk(cam){if(state==='title')sniped=bombed=null;
  const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l,y=62)=>says(((i===cur?p:S[i].p)||p).x-cam+9,y,l,i?'#d83c48':'#3c6cd8');
  const once=(v,len)=>{const n=t-v;return n>=0&&n<len?n:-1};
  if(!sunk){if(sniped===null&&!talking()&&shots.some(q=>q.bad&&!q.k&&q.y<FLOOR-70))sniped=t;if(bombed===null&&!talking()&&shots.some(q=>q.k==='b'))bombed=t;
-  if(sniped!==null&&once(sniped,140)>=0)say(two?1:me,['"SNIPER! UP IN','THE WINDOWS!"'],48);
+  if(sniped!==null&&once(sniped,140)>=0)say(two?1:me,two?['"SNIPER! UP IN','THE WINDOWS!"']:['"THERE\'S A SNIPER','IN THE WINDOWS!"'],48);
   else if(bombed!==null&&once(bombed,140)>=0)say(me,['"BOMBS! THEY\'RE DROPPING','THEM FROM ABOVE!"'],48)}
  if(b.on&&!b.intro&&!b.dying&&b.hp<=b.max/2){if(berserk===null)berserk=t;const n=t-berserk;
   if(n>=0&&n<90)says(b.x-cam+24,88,['"KILL... KILL','YOU ALL!!!"'],'#a82030');
   else if(n>=90&&n<200)say(me,['"HE\'S LOSING IT!"']);
-  else if(n>=210&&n<340)say(two?1:me,['"THE CEILING!','WATCH OUT!"']);
-  else if(n>=360&&n<490&&jam)say(me,['"THE EXIT!','IT\'S CAVING IN!"'])}}
+  else if(n>=210&&n<340)say(two?1:me,two?['"THE CEILING!','WATCH OUT!"']:['"THE CEILING\'S','COMING DOWN!"']);
+  else if(n>=360&&n<490&&jam)say(me,two?['"THE EXIT!','IT\'S CAVING IN!"']:['"NO... THE EXIT\'S','CAVING IN!"'])}}
 // both of you at once, so it does not wait its turn like other lines. it follows you down, and in from above
 let fell=false;
 function screams(cm){if(state==='title'||state==='over'){fell=false;return}
@@ -5298,7 +5302,7 @@ function helpTalk(cm){const b=boss;if(!rescuing()||state!=='play')return;const n
   x=i=>{const v=(cur===i?p:S[i].p).x-cm+9;return c?(v-c.left)*c.z:v},say=(i,l)=>says(x(i),88,l,i?'#d83c48':'#3c6cd8'),a=S[0].out?1:0,z=two&&!S[1].out?1:a;
  if(n>HELP.line&&n<HELP.line+90)say(a,two?['"DID HE JUST... SAVE US?"']:['"DID HE JUST... SAVE ME?"']);
  else if(n>HELP.turn+10&&n<HELP.turn+110)say(z,['"I DON\'T THINK HE\'S','HERE TO HELP."']);
- else if(n>HELP.turn+135&&n<HELP.grown-20)say(a,['"HE SURE LOOKS PISSED.','LOOK! HE\'S CHANGING AGAIN!"']);
+ else if(n>HELP.turn+135&&n<HELP.grown-20)say(a,two?['"HE SURE LOOKS PISSED.','LOOK! HE\'S CHANGING AGAIN!"']:['"HE SURE LOOKS PISSED.','WAIT... HE\'S CHANGING AGAIN!"']);
  else if(n>HELP.shoot+26&&n<HELP.roar)say(a,['"WHAT THE F-"']);
  else if(n>HELP.slam[1])say(z,two?['"THE FLOOR! HOLD ON!"']:['"THE FLOOR...!"'])}
 // stage 7 starts in the dark with no sign of him. now and then he lets them know he is near
@@ -5385,7 +5389,7 @@ function alarmLight(cm){if(!duct()||!alerted()||state==='title'||state==='intro'
  g.globalAlpha=1}
 function breakerTalk(cm){if(!breaking())return;const n=t-power,two=S.length>1&&!S[0].out&&!S[1].out,x=i=>(cur===i?p:S[i].p).x-cm+9,a=S[0].out?1:0,say=(i,l)=>says(x(i),96,l,i?'#d83c48':'#3c6cd8'),b=two?1:a;
  if(n>5&&n<95)say(a,two?['"LOOK. A BREAKER BOX."']:['"A BREAKER BOX..."']);
- else if(n>100&&n<ALERT.flip)say(b,two?['"FLIP IT. I CAN\'T','SEE A THING."']:['"LET\'S GET SOME','LIGHT IN HERE."']);
+ else if(n>100&&n<ALERT.flip)say(b,two?['"FLIP IT. I CAN\'T','SEE A THING."']:['"I NEED SOME','LIGHT IN HERE."']);
  else if(n>ALERT.lit+30&&n<ALERT.alarm)say(a,['"MUCH BETTER."']);
  else if(n>ALERT.alarm+10&&n<ALERT.alarm+80){say(b,two?['"...WHAT DID WE JUST DO?"']:['"...WHAT DID I JUST DO?"'])}
  else if(n>ALERT.alarm+80)say(a,two?['"THEY KNOW WE\'RE HERE!"']:['"THEY KNOW I\'M HERE!"'])}
@@ -5559,24 +5563,27 @@ function pounce(b){if(!b.mv)return false;const n=++b.mt,go=mv=>{b.mv=mv;b.mt=0},
 // speech bubbles are collected while the frame is drawn and laid out together, so that none
 // covers another, or a caption. a bubble that had to move stays where it went for as long as it is up.
 let bubbles=[],captions=[],held=new Map();
+// asap is for a line about this very second: it goes to the front, and is dropped the moment it stops being true
+let asap=false,spoken=new Set(),hush=0; // hush: frames since anybody last spoke
 function says(x,y,lines,col,fill){if(!speaking&&spLines())return;g.font='bold 8px monospace';const w=Math.max(...lines.map(l=>g.measureText(l).width))+10,h=lines.length*10+5;
- bubbles.push({x:Math.max(w/2+3,Math.min(W-w/2-3,x)),y,w,h,lines,col,fill,key:lines.join('|')})}
+ bubbles.push({x:Math.max(w/2+3,Math.min(W-w/2-3,x)),y,w,h,lines,col,fill,now:asap,key:lines.join('|')})}
 // one thing on screen at a time. lines wait their turn in a queue, and hold while a banner or an alert is up
 let line=null,waiting=[],heard=new Set(),lineAt=0,lineStage=0,bannerAt=-9;
 const banner=()=>t-bannerAt<2&&t>=bannerAt;
 function speak(){if(demo){bubbles=[];captions=[];return}const top=32+letter;
- if(state!=='play'&&state!=='pause'&&state!=='exit'&&state!=='clear'||lineStage!==stage){line=null;waiting=[];heard=new Set();lineStage=stage}
+ if(state!=='play'&&state!=='pause'&&state!=='exit'&&state!=='clear'||lineStage!==stage){line=null;waiting=[];heard=new Set();spoken=new Set();lineStage=stage}
  const dt=state==='pause'?0:Math.max(0,Math.min(6,t-lineAt));lineAt=t;
  const now=new Map(bubbles.map(b=>[b.key,b]));bubbles=[];
- for(const [k,b] of now)if(!heard.has(k)&&line?.key!==k&&!waiting.some(q=>q.key===k))waiting.push({...b,wait:0});
+ for(const [k,b] of now)if(!heard.has(k)&&!spoken.has(k)&&line?.key!==k&&!waiting.some(q=>q.key===k))waiting[b.now?'unshift':'push']({...b,wait:0});
  if(state!=='pause')heard=new Set(now.keys());
  const busy=banner()||captions.length>0&&state==='play';
  // a line stays long enough to read, longer if nothing else is waiting to be said
  if(line){const live=now.get(line.key);if(live){line.x=live.x;line.y=live.y}if(!busy)line.age+=dt;
-  if(line.age>=320||!live&&line.age>=(waiting.length?60:90)||waiting.length&&line.age>=150)line=null}
+  if(line.age>=320||!live&&line.age>=(waiting.length||line.now?60:90)||waiting.length&&line.age>=150||waiting[0]?.now&&!line.now&&line.age>=45)line=null}
  for(const q of waiting){const live=now.get(q.key);if(live){q.x=live.x;q.y=live.y}else q.wait+=dt}
- waiting=waiting.filter(q=>q.wait<420); // too old to still make sense
- if(!line&&waiting.length&&!busy)line={...waiting.shift(),age:0};
+ hush=line?0:hush+dt;
+ waiting=waiting.filter(q=>q.wait<(q.now?1:420)); // too old to still make sense
+ if(!line&&waiting.length&&!busy){line={...waiting.shift(),age:0};if(line.col!=='#a82030')spoken.add(line.key)}
  if(!line||busy)return;
  const {x,w,h,lines,col,fill}=line,y=Math.max(top,Math.min(222-letter-h,line.y));
  g.font='bold 8px monospace';g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,col);R(x-w/2,y,w,h,fill||'#100c18');g.fillStyle=fill?'#fff':'#f4f0e0';lines.forEach((l,i)=>g.fillText(l,x,y+10+i*10))}
@@ -5885,7 +5892,7 @@ function draw(){
   if(ph<30){g.globalAlpha=1-ph/30;R(0,0,W,300,'#000');g.globalAlpha=1}}
  if(state==='play'&&!line&&items.some(i=>i.k==='C'))txt('PICK UP THE CARBINE',96,13,'#f0c030');
  if(state==='play'&&wormDying()&&boss.dying>DEATH.flat+10){const two=pair(),x=placeOf(alone())-cam;
-  says(x,96,two&&boss.dying>DEATH.flat+80?['"IT\'S NOT MOVING.','GET INSIDE!"']:two?['"TELL ME THAT THING','IS DEAD."']:['"IT\'S FINALLY STILL...','GET INSIDE."'],two&&boss.dying>DEATH.flat+80?'#d83c48':voice(alone()))}
+  says(x,96,two&&boss.dying>DEATH.flat+80?['"IT\'S NOT MOVING.','GET INSIDE!"']:two?['"TELL ME THAT THING','IS DEAD."']:['"IT\'S FINALLY STILL...','TIME TO GET INSIDE."'],two&&boss.dying>DEATH.flat+80?'#d83c48':voice(alone()))}
  if(state==='play'&&grave()&&cutscene()&&!trip&&!wormDying()){const n=boss.intro,x=placeOf(alone())-cam,two=pair(),tint=voice(alone());
   if(n>FOUND.walk)says(x,96,two?['"LOOK! THE POLICE STATION.','WE FOUND IT!"']:['"THE POLICE STATION.','I FOUND IT!"'],tint);
   else if(n>FOUND.burst&&two)says(x,96,['"HURRY, GET INSIDE!"'],tint);
