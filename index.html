@@ -404,7 +404,9 @@ const FX={
  carbine:{n:6,a:f=>f<4?[exp(700,190,f/3),[9,6,4,2][f],.5]:null,z:f=>f<5?[Math.min(12,7+f),[9,6,4,2,1][f]]:null},
  spread:{n:22,a:f=>f<10?[exp(760,95,f/9),fade(13,f,10),.5]:null,b:f=>f>0&&f<9?[exp(1150,240,(f-1)/8)*(f&1?1:.8),fade(9,f,9),.25]:null,z:f=>f<20?[Math.min(13,6+(f>>1)),fade(15,f,20)]:null},
  laser:{n:20,a:f=>f<18?[exp(2600,240,f/17),fade(12,f,18),.125]:null,b:f=>f<18?[exp(2600,240,f/17)*(f&1?1.5:1.01),fade(8,f,18),.25]:null},
- flame:{n:22,z:f=>[f&1?7:10,f<4?6+f*2:fade(13,f-4,18)],a:f=>f<12?[f&1?92:123,fade(5,f,12),.5]:null},
+ // fire is one long breath: a whoosh as it lights, then swells laid over each other so it never clicks or restarts
+ flame:{n:29,gain:2.1,z:f=>[f<2?8:f<5?9:f<9?10:11,f<3?[7,11,12][f]:f<14?10:Math.round(10*Math.cos((f-14)/14*Math.PI/2)**2)]},
+ burn:{n:29,gain:2.1,z:f=>[11,Math.round(10*Math.sin(Math.min(28,f)/28*Math.PI)**2)]},
  hit:{n:7,a:f=>f<4?[[420,250,170,120][f],[12,9,6,3][f],.5]:null,z:f=>f<6?[[6,9,11,12,12,12][f],[11,8,6,4,2,1][f]]:null},
  death:{n:32,a:f=>f<26?[exp(370,62,f/25)*(f&2?1.22:1),fade(12,f,30),.5]:null,b:f=>f<26?[exp(262,49,f/25)*(f&2?1:1.18),fade(8,f,28),.25]:null,z:f=>f>=3&&f<18?[Math.min(14,9+(f>>2)),fade(12,f-3,15)]:null},
  groan:{n:62,a:f=>[lin(87,66,f/60)*(((f/5)|0)&1?1.06:1)*(f<14?1+f/70:1.2),Math.round(9*Math.sin(Math.PI*Math.min(1,f/60))),.125],b:f=>[lin(131,98,f/60)*(((f/4)|0)&1?1.05:1),Math.round(4*Math.sin(Math.PI*Math.min(1,f/60))),.25]},
@@ -428,7 +430,7 @@ function effect(id,rate=44100){const e=FX[id],n=Math.ceil((e.n+1)/60*rate),b=new
   let s=0;for(let o=0;o<OV;o++){if(A&&A[1]){pa=(pa+A[0]/rate/OV)%1;s+=(pa<A[2]?1:-1)*A[1]/15*.27}if(B&&B[1]){pb=(pb+B[0]/rate/OV)%1;s+=(pb<B[2]?1:-1)*B[1]/15*.27}if(T){pt=(pt+T/rate/OV)%1;const k=pt*32|0;s+=((k<16?15-k:k-16)/7.5-1)*.34}
    if(Z&&Z[1]){nc+=CPU/NOISE[Z[0]|0]/rate/OV;while(nc>=1){nc--;const x=(sh^(sh>>(Z[2]?6:1)))&1;sh=(sh>>1)|(x<<14)}s+=(sh&1?-1:1)*Z[1]/15*.3}}
   s/=OV;hp=s-last+.996*hp;last=s;d[i]=hp}
- const z=Math.min(n,rate*.004|0);for(let i=0;i<z;i++)d[n-1-i]*=i/z;return level(b,.8,.19)}
+ const z=Math.min(n,rate*.004|0);for(let i=0;i<z;i++)d[n-1-i]*=i/z;if(e.gain){for(let i=0;i<n;i++)d[i]*=e.gain;return b}return level(b,.8,.19)}
 // ---------------------------------------------------------------- music
 // a part is a string of sixteenths: a note, '.' for nothing, '-' to hold the one before. '|' is only for reading
 function part(P,s,play){const k=s.replace(/\|/g,' ').trim().split(/\s+/);k.forEach((n,i)=>{if(n==='.'||n==='-')return;let l=1;while(k[i+l]==='-')l++;play(P.at(i),n,l*P.six)});return k.length}
@@ -552,7 +554,9 @@ function streetSounds(){if(!scored()||state!=='play'||opening()){if(state==='tit
  if(!(boss&&boss.on)){if(cam<100)sirenN=0;if(sirenN<3&&cam>[180,1500,2700][sirenN]){sirenN++;sfx('s1',.17)}
   if(--groanAt<=0){groanAt=210+Math.random()*260;if(foes.some(f=>f.hp>0&&f.x>cam-20&&f.x<cam+W+20))sfx('groan',.4,.85+Math.random()*.3)}}
  else if(boss.intro===SMASH.leap)sfx('roar',.85,1.12);else if(boss.dying===1)sfx('death',.8,.62)}
-const GUN_FX={P:['pistol',.25],N:['carbine',.23],S:['spread',.42],M:['carbine',.23],L:['laser',.4],F:['flame',.32],H:['pistol',.27]};
+// however fast it spits, the fire itself is one sound: lit once, then kept going every 14 frames
+function flameFx(g){const n=t-(fxAt.fire??-99);if(n>=0&&n<14)return;sfx(n<0||n>30?'flame':'burn',g,.94+Math.random()*.12);fxAt.fire=t}
+const GUN_FX={P:['pistol',.25],N:['carbine',.23],S:['spread',.42],M:['carbine',.23],L:['laser',.4],F:['flame',.5],H:['pistol',.27]};
 function beep(f,d,to,type){if(!ac||demo&&ac.state!=='running')return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(scored()?.08:.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
 const remote={l:0,r:0,u:0,d:0,a:0,b:0};
 let ph=0,gi=0,sel=0,tries=3,mark={tally:[]},pu=0,pd=0,painted=-1;
@@ -1341,7 +1345,7 @@ function fire(){
  for(const a of k==='S'?(p.lvl>1?[-.3,-.1,.1,.3]:[-.22,0,.22]):[k==='F'?(Math.random()-.5)*.3:0])shots.push({v:vid,x:ox,y:oy,vx:Math.cos(base+a)*v,vy:Math.sin(base+a)*v,k,bad:false,own:cur,dmg:(k==='L'?4:k==='F'?2:1)*p.lvl,big:p.lvl>1,pierce:k==='L'||k==='F',life:k==='F'?24:120,seen:[]});
  if(ride())for(let i=n0s;i<shots.length;i++)shots[i].vx+=RS;
  if(cur===(role==='guest'?1:0))shot=1;
- p.cool=p.rapid?Math.ceil(GUNS[k].cool/2):GUNS[k].cool;p.kick=6;if(scored()){const [n,g]=GUN_FX[k];sfx(n,g,.96+Math.random()*.08)}else beep(k==='L'?1400:k==='F'?150:700,.06,k==='F'?60:120)}
+ p.cool=p.rapid?Math.ceil(GUNS[k].cool/2):GUNS[k].cool;p.kick=6;if(scored()){const [n,g]=GUN_FX[k];if(k==='F')flameFx(g);else sfx(n,g,.96+Math.random()*.08)}else beep(k==='L'?1400:k==='F'?150:700,.06,k==='F'?60:120)}
 function move(press){
  if(ride())return rideMove(press);
  const d=K.r-K.l;if(d)p.dir=d;p.prone=p.on&&!!K.d&&!d&&!low();p.vx+=(d*1.6-p.vx)*(p.on?.4:.3);if(Math.abs(p.vx)<.1)p.vx=0;
