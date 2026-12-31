@@ -2466,7 +2466,7 @@ const spFresh=()=>({ph:'',n:0,real:0,hit:0,nice:0,pack:[],k:0,wet:[],at:[],held:
  // from the slow motion to the landing nobody steers
  spHeld=()=>ride()&&state==='play'&&(spIs('slow','boost','leap','land','fall','sunk')||surge>.2),
  spLines=()=>ride()&&!!boss&&!boss.dying&&(SP.ph&&!spIs('done')||SP.again>0&&(SP.again<RETRY+100||SP.again>RETRY+CHARGE-10&&SP.again<RETRY+CHARGE+110)),
- spSafe=()=>ride()&&(SH[cur]>0||spIs('out','slow','boost','leap','land','fall','sunk')||SP.again>0&&SP.again<=RETRY);
+ spSafe=()=>ride()&&(SH[cur]>0||SP.ph&&!spIs('done')||SP.again>0&&SP.again<=RETRY);
 let speaking=false;
 function spSay(i,y,l){speaking=true;says(placeOf(i)-cam+9,y,l,voice(i));speaking=false}
 const everyone=fn=>each(fn,true),front_=()=>{let q=-1e9;everyone(()=>{q=Math.max(q,p.x)});return q},rear_=()=>{let q=1e9;everyone(()=>{q=Math.min(q,p.x)});return q};
@@ -2504,15 +2504,15 @@ function spAfter(){if(!ride()||state!=='play')return;const n=++SP.n;
  const doom=spIs('slow','fall')||spIs('out')&&n>62,rear=rear_()-cam,lead=front_()-cam,slow=spIs('slow');
  for(const b of SP.pack){if(b.dead)continue;
   if(b.fall){b.fy+=b.vy;b.vy+=.3;b.wx+=2.6;if(b.fy>44&&!b.wet){b.wet=1;splat(b.wx+12,FLOOR+38,26,['#c8e0ff','#6090d0','#ffffff']);beep(70,.3,40,'square')}if(b.fy>90)b.dead=1;continue}
-  // two at a time: pipe up as the warning, then a lunge at where you were. hop it, slip it or shoot him first
+  // two at a time: pipe up, then a swing that only just misses. they are here to frighten; the switch is the real test
   b.mn++;if(b.rest>0)b.rest--;let to=b.to,mark=null;const calm=SP.ph!=='swarm';
   if(!calm&&!b.fr){const up=[];S.forEach((q,i)=>{const v=i===cur?p:q.p;if(!q.out&&!v.dead&&!v.inv&&!v.safe)up.push(v.x-cam)});if(up.length)mark=up[b.k%up.length]}
   if(doom&&!b.fr){b.m=3;b.st=spIs('fall')||slow&&n>9?2:1;to=rear+[-38,-58,-48,-80,0,-70,-30,-64][b.k%8]+(slow?Math.min(16,n*.7):0)}
   else if(doom){b.m=3;b.st=1;to=lead+[52,0,0,66,0,84][b.k%6]-(slow?Math.min(14,n*.6):0)}
   else if(b.m===3){b.m=0;b.st=0;b.rest=999}
   else if(b.m===0){b.st=0;if(mark!==null&&!b.rest&&b.x>-20&&SP.pack.filter(o=>!o.dead&&o.m).length<2&&!SP.pack.some(o=>o.m===1&&o.mn<26)){b.m=1;b.mn=0;beep(420,.12,620,'square')}}
-  else if(b.m===1){b.st=1;if(mark===null){b.m=0;b.rest=40}else{to=Math.max(-10,mark-66);if(b.mn>=42){b.m=2;b.mn=0;b.aim=mark-26;beep(200,.15,90,'sawtooth')}}}
-  else if(b.m===2){b.st=2;to=b.aim;if(b.mn>3&&b.mn<14)everyone(()=>{if(!p.dead&&p.on&&touch(cam+b.x+20,FLOOR-24,22,10))hurt()});if(b.mn>=24){b.m=0;b.rest=70+(b.k*37)%50}}
+  else if(b.m===1){b.st=1;if(mark===null){b.m=0;b.rest=40}else{to=Math.max(-10,mark-66);if(b.mn>=42){b.m=2;b.mn=0;b.aim=mark-56;beep(200,.15,90,'sawtooth')}}}
+  else if(b.m===2){b.st=2;to=b.aim;if(b.mn===9){splat(cam+b.x+42,FLOOR-18,6,['#ffe060','#ffffff','#c8ccd8']);beep(900,.06,400,'square')}if(b.mn>=24){b.m=0;b.rest=70+(b.k*37)%50}}
   b.x+=Math.max(-5,Math.min(b.m===2?6:4,(to-b.x)*(b.m===2?.3:.07)));
   for(const s of shots)if(!s.bad&&!s.done&&Math.abs(s.x-(cam+b.x+14))<12&&Math.abs(s.y-(FLOOR-22))<20){s.done=1;b.hp--;b.flash=5;if(b.hp<=0){b.dead=1;bikeDown(cam+b.x+15,FLOOR-13);fx.push([++fxId,3,cam+b.x+15|0,FLOOR-13]);award(s.own|0,300)}}
   if(b.flash)b.flash--;
