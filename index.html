@@ -1090,7 +1090,7 @@ function hitBoss(dmg,weak,fire,laser,by=1){if(city()&&boss.reach)return;
   else{if(t-healAt<HEAL.drop||!laser){boss.flash=2;return}
    // a clean one in the heart is what kills him. anywhere else barely counts
    dmg=weak?LORD.heart:LORD.limb;if(weak)gush()}}
- if(city()&&boss.mv===5){boss.flash=3;clang();return}
+ if(city()&&(boss.mv===5||boss.mv===7)){boss.flash=3;clang();return}
  if(city()&&boss.mv===2&&!fire){boss.hp-=dmg;boss.flash=4;clang();if(boss.hp<=0)floorHim();return}
  if(city()){boss.stag=Math.max(boss.stag||0,weak?Math.min(45,(boss.stag||0)+20):Math.min(14,(boss.stag||0)+7));boss.x-=(weak?6:2)*(boss.vx<0?-1:1);boss.hp-=dmg;
   // fire dazzles him: he stops and reels, though not again straight away
@@ -1515,8 +1515,9 @@ function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;if(Math.abs(b.vx)!==1)b.vx=1
  // nobody left standing: once he has finished what he was doing, he roars over it, backs off and tries again
  if(!b.away&&!b.reach&&!nearest(b.x+15))b.away=1;
  if(b.mv&&!b.reach){chargeMoves(b);return}
+ if(fin)return;
  // beaten: he stays where he dropped until you have left him behind
- if(b.reach){b.reach++;if(b.x<cam-130){b.on=false;b.reach=0}return}
+ if(b.reach&&!fin){b.reach++;if(b.x<cam-130){b.on=false;b.reach=0}return}
  if(b.away===1){b.away=2;b.side=b.x+24>cam+W/2?1:-1;b.mv=6;b.mt=0;return}
  if(b.away){retreat(b);return}
  b.w++;if(b.face>0)b.face--;
@@ -1532,7 +1533,7 @@ function chase(b){if(b.flash)b.flash--;b.y=FLOOR-96;if(Math.abs(b.vx)!==1)b.vx=1
  if(b.w%90===1){beep(55,.5,30,'sawtooth')}
  each(()=>{if(touch(b.x+10,FLOOR-78,28,78))hurt()})}
 const WIND=42,DAZE=80,PINNED=150,NADE={grab:30,throw:56,fuse:60};
-let fin=0,toss=null,blown=null;
+let fin=0,toss=null,blown=null;const RISE_AGAIN=44;
 const rest_=b=>{b.mv=0;b.mt=0;b.cd=150};
 // away: 1 you are down, 2 roaring then walking off, 3 gone and waiting, 4 heard and about to step back in
 function retreat(b){b.w=Math.max(b.w,40);
@@ -1559,10 +1560,18 @@ function chargeMoves(b){const n=b.mt=(b.mt|0)+1,contact=(top,h,x=10,w=28)=>each(
   if(n>NADE.throw+40)b.mt=NADE.throw+40}}
 // his last word down here: a grenade, and the roof comes in
 function lastThrow(){const b=boss;
- if(!fin){fin=1;toss=null;shots=shots.filter(s=>!s.bad);
-  // wherever he was, he is up again and behind you
-  const x=b.on&&!b.reach&&b.x>cam-8&&b.x<cam+W-44?b.x:cam+6;
-  Object.assign(b,{on:true,away:0,x,y:FLOOR-96,reach:0,stag:0,face:0,flash:6,mv:5,mt:0,max:CHASE_HP[3],hp:CHASE_HP[3]});const q=nearest(x+24);b.vx=q&&q.x+9<x+24?-1:1;flash=4;return}
+ const throws=()=>{Object.assign(b,{mv:5,mt:0,reach:0});const q=nearest(b.x+24);b.vx=q&&q.x+9<b.x+24?-1:1;flash=3};
+ // he is never just there. on his feet and in view, he throws from where he stands. still down in view, he drags
+ // himself up first. left behind, he comes through the wall after you, the way he always has
+ if(!fin){fin=1;toss=null;shots=shots.filter(s=>!s.bad);const seen=b.on&&b.x>cam-30&&b.x<cam+W-30,down=seen&&b.reach;
+  Object.assign(b,{on:true,away:0,stag:0,face:0,cd:0,mv:7,mt:0,max:CHASE_HP[3],hp:CHASE_HP[3],reach:down?1:0});
+  if(down){beep(55,.9,35,'sawtooth');return}
+  if(!seen){b.x=cam-66;b.vx=1;flash=6;beep(70,1,200,'sawtooth');beep(45,.8,30,'square');for(let i=0;i<5;i++)boom(cam+6+i*7,FLOOR-20-i*19)}}
+ if(b.mv===7){b.mt++;
+  if(b.reach){if(b.mt%9===0)splat(b.x+24,FLOOR-6,4,['#8c8490','#57505c','#6c0810']);if(b.mt<RISE_AGAIN){b.reach=12;return}b.reach=0;flash=4;beep(120,.7,50,'sawtooth');beep(60,.6,30,'square')}
+  if(b.x<cam+6){b.vx=1;b.x=Math.min(cam+6,b.x+3);if(b.mt%8===0)beep(48,.1,30,'square');return}
+  if(b.x>cam+W-60){b.vx=-1;b.x=Math.max(cam+W-60,b.x-3);return}
+  throws();return}
  const g_=toss;if(!g_)return;
  if(g_.y<FLOOR-4){g_.x+=g_.vx;g_.vy+=.15;g_.y=Math.min(FLOOR-4,g_.y+g_.vy);return}
  if(++g_.n%(g_.n<36?12:6)===0)beep(1100+g_.n*10,.05,600,'square');
@@ -1997,6 +2006,8 @@ function drawStrain(b,cm){const x=b.x-cm+24,left=!!b.face,dir=left?1:-1,w=b.w|0,
  else if(w&&n<0&&(t>>2)&1){disc(mx,my,3.5,'#ff3020');disc(mx,my,1.5,'#fff')}}
 function drawWarden(b,cm){if(station())return drawStrain(b,cm);
  if(city()&&b.reach){const x=b.x-cm+24,jx=b.reach<16?(t&2)-1:0;R(x-46,FLOOR-1,92,4,'#4c040c');
+  // hauling himself back up: he tips upright from where he lay
+  if(b.mv===7&&b.mt>RISE_AGAIN-20){const k=(RISE_AGAIN-b.mt)/20,o=jailerArt(0,false);g.save();g.translate(x,FLOOR);g.rotate(-1.35*k*k);g.scale(.9,.9);g.translate(-x,-FLOOR);blit('j0'+o.ph+o.beat+BELT.key,280,240,s=>paintJailer(s,0,{...o,...BELT}),x+jx,FLOOR+1,false,false);g.restore();return}
   blit('fallen1',300,116,s=>paintFallen(s,1),x+24+jx,FLOOR+4,true,b.reach<10&&!!(t&2));return}
  if(duct()||lab()){if(lab()&&b.dying>=BOOM)return stump(b,cm);return drawThirdFight(b,cm)}
  const d=b.vx<0,w=b.w|0,form=road()?1:duct()?2:lab()?3:0,m=form>0||city(),fl=!!(b.flash||(lab()&&b.dying&&(t>>2)&1)),jx=lab()&&b.dying?(t%3-1)*2:0;
@@ -2017,7 +2028,7 @@ function drawWarden(b,cm){if(station())return drawStrain(b,cm);
  if(form===3){const fx0=b.x-cm+24,fy=b.y+96;g.translate(fx0,fy);g.scale(1.16,1.16);g.translate(-fx0,-fy)}
  if(form<2){const fx0=b.x-cm+24,fy=b.y+96;g.translate(fx0,fy);g.scale(.9,.9);g.translate(-fx0,-fy)}
  if(form<2){const q=road()&&nearest(b.x+24),stands=q&&(b.y<FLOOR-100||Math.abs(q.x+9-b.x-24)<=60),walking=!down&&(city()||!w&&!stands),
-  mv=city()&&!down?b.mv|0:0,
+  mv=city()&&!down&&b.mv!==7?b.mv|0:0,
   air=road()&&w>200&&w<296?w<230?6:w<260?7:w<280?5:0:pose,P=down?0:mv?[0,2,3,4,4,4,3][mv]:air,o=down?{ph:0,beat:0,sway:0}:jailerArt(P,walking&&!mv);
   const cx=b.x-cm+24;
   // he bunches up before he drops
