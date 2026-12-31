@@ -5177,7 +5177,7 @@ function alive(cm){if(zone)return;
 function hearse(x){const y=FLOOR,c='#24222e',hi='#8c8ca4',dk='#14121a',w=92;
  R(x,y-16,w,11,O);R(x+1,y-15,w-2,9,c);R(x+1,y-15,20,1,hi);R(x+20,y-30,72,16,O);R(x+22,y-29,69,15,c);R(x+20,y-30,72,2,'#a8a8bc');
  for(let k=0;k<7;k++)R(x+20,y-30+k,Math.max(0,5-k),1,O);
- R(x+25,y-28,14,10,O);R(x+26,y-27,12,8,'#5c8098');crack(x+31,y-27,7,'#d8e8f0');
+ R(x+25,y-28,14,10,O);R(x+26,y-27,12,8,'#5c8098');crack(x+31,y-27,7,'#d8e8f0',5);
  R(x+43,y-28,40,11,O);R(x+44,y-27,38,9,'#3c2c40');for(const k of [44,75])for(let j=0;j<9;j++)R(x+k+(k>50?j*.5:0),y-27+j,7-j*.5,1,'#a090a8');R(x+54,y-20,18,2,'#c8a058');
  R(x+1,y-8,w-2,2,'#686880');R(x-1,y-13,4,4,'#ffe890');R(x+w-3,y-13,3,5,'#e03030');R(x-2,y-7,6,3,'#787c88');R(x+w-4,y-7,6,3,'#787c88');for(const q of [15,74]){disc(x+q,y-5,6,O);disc(x+q,y-5,3,'#a8a8b8');R(x+q-1,y-6,2,2,O)}
  // back door hanging open
@@ -5196,7 +5196,7 @@ function excavator(x){const y=FLOOR,c='#d8a020',hi='#f8d868',dk='#8c6010';
  // tracks, engine, cab
  R(x-1,y-15,80,15,O);R(x,y-14,78,12,'#3c3a44');for(let k=0;k<78;k+=6)R(x+k+((t>>9)&1),y-14,3,2,'#787684');for(let k=0;k<5;k++){disc(x+9+k*15,y-7,4,'#14121a');disc(x+9+k*15,y-7,2,'#787684')}
  R(x+15,y-32,36,18,O);R(x+16,y-31,34,16,c);R(x+16,y-31,34,2,hi);for(let k=0;k<4;k++)R(x+20+k*6,y-26,3,8,dk);R(x+19,y-38,4,7,O);R(x+20,y-38,2,6,'#686470');
- R(x+49,y-52,30,38,O);R(x+50,y-51,28,36,c);R(x+50,y-51,28,2,hi);R(x+54,y-46,20,17,O);R(x+55,y-45,18,15,'#1c2430');crack(x+66,y-45,13,'#90b0c0');specks(x+62,y-38,7,6,16,5);R(x+53,y-25,22,2,dk)}
+ R(x+49,y-52,30,38,O);R(x+50,y-51,28,36,c);R(x+50,y-51,28,2,hi);R(x+54,y-46,20,17,O);R(x+55,y-45,18,15,'#1c2430');crack(x+66,y-45,13,'#90b0c0',9);specks(x+62,y-38,7,6,16,5);R(x+53,y-25,22,2,dk)}
 function heap(x){const y=FLOOR;for(let k=0;k<16;k++){const w=26-Math.pow(k/16,2.4)*9;R(x+23-w-1,y-k-1,w*2+2,1,O);R(x+23-w,y-k-1,w*2,1,k>13?'#a87c50':k%4===0?'#54361f':'#6c4828')}for(let k=0;k<9;k++)R(x+2+rnd(k*7,40),y-3-rnd(k*5,11),4,2,k%2?'#8c6440':'#3c2818');R(x+34,y-40,2,26,'#a87848');R(x+31,y-42,8,3,'#a87848')}
 function bag(wx,id,cm){const x=Math.round(wx-cm),y=FLOOR,n=since('b'+id),up=n>SIT*.34,L=lead(),near=id!==2&&n<0&&Math.abs(L-wx-18)<150,tw=near&&(t+id*31)%64<9?((t>>1)&1)*2:n>=0&&!up?((t>>1)&1)*2+1:0,c='#6c7680',hi='#b4bcc4';
  if(up){R(x-1,y-4,40,4,O);R(x,y-3,38,3,c);R(x+4,y-4,30,1,hi);R(x+16,y-6,18,3,O);R(x+17,y-5,16,1,'#a83038');return}
