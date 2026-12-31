@@ -1092,6 +1092,7 @@ function hitBoss(dmg,weak,fire,laser,by=1){if(city()&&boss.reach)return;
    dmg=weak?LORD.heart:LORD.limb;if(weak)gush()}}
  if(city()&&(boss.mv===5||boss.mv===7)){boss.flash=3;clang();return}
  if(city()&&boss.mv===2&&!fire){boss.hp-=dmg;boss.flash=4;clang();if(boss.hp<=0)floorHim();return}
+ if(city()&&boss.mad){boss.hp-=dmg;boss.flash=3;clang();if(boss.hp<=0)floorHim();return}
  if(city()){boss.stag=Math.max(boss.stag||0,weak?Math.min(45,(boss.stag||0)+20):Math.min(14,(boss.stag||0)+7));boss.x-=(weak?6:2)*(boss.vx<0?-1:1);boss.hp-=dmg;
   // fire dazzles him: he stops and reels, though not again straight away
   if(fire&&!boss.face){boss.mv=0;boss.cd=150;boss.face=240;boss.stag=90;beep(300,.6,80,'sawtooth')}if(boss.hp<=0)floorHim()}else if(!boss.rise)boss.hp-=dmg;boss.flash=4;clang()}
@@ -1543,15 +1544,15 @@ function retreat(b){b.w=Math.max(b.w,40);
  if(++b.mt<36)return;
  b.away=0;b.mt=0;b.vx=1;b.x=cam-44;b.w=40;b.cd=90;b.stag=0}
 function chargeMoves(b){const n=b.mt=(b.mt|0)+1,contact=(top,h,x=10,w=28)=>each(()=>{if(touch(b.x+x,top,w,h))hurt()});
- if(b.mv===1){contact(FLOOR-78,78);if(n%10===0)splat(b.x+24-b.vx*14,FLOOR-3,4,['#8c8490','#57505c','#c8b0a0']);if(n>=WIND){b.mv=2;b.mt=0;beep(220,.5,70,'sawtooth')}}
+ if(b.mv===1){if(b.mad&&b.x<cam+2)b.x+=1.5;contact(FLOOR-78,78);if(n%10===0)splat(b.x+24-b.vx*14,FLOOR-3,4,['#8c8490','#57505c','#c8b0a0']);if(n>=WIND){b.mv=2;b.mt=0;beep(220,.5,70,'sawtooth')}}
  else if(b.mv===2){b.x+=b.vx*2.7;
   // bent low behind his shoulder, so there is room to jump him
   contact(FLOOR-26,26,14,20);if(n%5===0){splat(b.x+24-b.vx*20,FLOOR-3,3,['#8c8490','#57505c']);beep(45,.1,30,'square')}
   // the third time, a gas main in his way stops him dead
   if(ci===3&&pipesLive()){const i=LAMPS.findIndex((wx,i)=>wx<CAVE&&lamps[i]<=0&&inView(wx)&&(b.x+24-wx)*b.vx>=0&&(b.x+24-wx)*b.vx<4);
-   if(i>=0){b.x=LAMPS[i]-24;b.mv=4;b.mt=0;b.pin=i;flash=4;beep(90,.6,30,'sawtooth');splat(LAMPS[i],FLOOR-60,14,['#c88840','#8c5424','#585c68']);return}}
+   if(i>=0){b.x=LAMPS[i]-24;b.mv=4;b.mt=0;b.charged=true;b.mad=false;b.pin=i;flash=4;beep(90,.6,30,'sawtooth');splat(LAMPS[i],FLOOR-60,14,['#c88840','#8c5424','#585c68']);return}}
   const wall=b.vx>0?cam+W-50:cam+2;
-  if((b.x-wall)*b.vx>=0||n>100){b.x=b.vx>0?Math.min(b.x,wall):Math.max(b.x,wall);b.mv=3;b.mt=0;flash=5;beep(50,.8,25,'sawtooth');beep(90,.5,40,'square');boom(b.x+24+b.vx*24,FLOOR-30);boom(b.x+24+b.vx*24,FLOOR-64)}}
+  if((b.x-wall)*b.vx>=0||n>100){b.x=b.vx>0?Math.min(b.x,wall):Math.max(b.x,wall);b.mv=3;b.mt=0;b.charged=true;b.mad=false;flash=5;beep(50,.8,25,'sawtooth');beep(90,.5,40,'square');boom(b.x+24+b.vx*24,FLOOR-30);boom(b.x+24+b.vx*24,FLOOR-64)}}
  else if(b.mv===3){if(n>=DAZE)rest_(b)}
  else if(b.mv===6){if(n===1){beep(90,.9,35,'sawtooth');beep(55,.9,30,'square')}if(n>=36){b.mv=0;b.mt=0}}
  else if(b.mv===4){if(n>=PINNED||lamps[b.pin]>=FUSE)rest_(b)}
@@ -1560,11 +1561,13 @@ function chargeMoves(b){const n=b.mt=(b.mt|0)+1,contact=(top,h,x=10,w=28)=>each(
   if(n>NADE.throw+40)b.mt=NADE.throw+40}}
 // his last word down here: a grenade, and the roof comes in
 function lastThrow(){const b=boss;
+ // from here to the cave-in it is only you, him and the grenade
+ for(const f of foes)if(f.x>cam-20&&f.x<cam+W)splat(f.x+wide(f)/2,f.y+tall(f)/2,18);foes=[];birds=[];spawn=Math.max(spawn,40);
  const throws=()=>{Object.assign(b,{mv:5,mt:0,reach:0});const q=nearest(b.x+24);b.vx=q&&q.x+9<b.x+24?-1:1;flash=3};
  // he is never just there. on his feet and in view, he throws from where he stands. still down in view, he drags
  // himself up first. left behind, he comes through the wall after you, the way he always has
  if(!fin){fin=1;toss=null;shots=shots.filter(s=>!s.bad);const seen=b.on&&b.x>cam-30&&b.x<cam+W-30,down=seen&&b.reach;
-  Object.assign(b,{on:true,away:0,stag:0,face:0,cd:0,mv:7,mt:0,max:CHASE_HP[3],hp:CHASE_HP[3],reach:down?1:0});
+  Object.assign(b,{on:true,mad:false,away:0,stag:0,face:0,cd:0,mv:7,mt:0,max:CHASE_HP[3],hp:CHASE_HP[3],reach:down?1:0});
   if(down){beep(55,.9,35,'sawtooth');return}
   if(!seen){b.x=cam-66;b.vx=1;flash=6;beep(70,1,200,'sawtooth');beep(45,.8,30,'square');for(let i=0;i<5;i++)boom(cam+6+i*7,FLOOR-20-i*19)}}
  if(b.mv===7){b.mt++;
@@ -1587,11 +1590,15 @@ function chaseTalk(cm){if(!city()||state!=='play'||climbed||climb||!boss.on)retu
  else if(boss.mv===5&&toss)say(['"GRENADE!"'])}
 // how much each chase takes to stop him. a shot to the body counts 1, one to the heart 3
 const CHASE_HP=[24,32,40,48];
-function floorHim(){const b=boss;b.mv=0;b.hp=1;b.reach=1;b.stag=0;b.face=0;flash=4;splat(b.x+24,FLOOR-40,34);beep(50,.9,25,'sawtooth');beep(90,.5,40,'square');
+// from the second chase on he will not go down before he has come at you once. beaten too soon, it only enrages him:
+// nothing slows him now, he roars, and he runs
+function enraged(){const b=boss;if(ci<2||b.charged||fin)return false;b.hp=Math.max(b.hp,Math.ceil(b.max/4));
+ if(!b.mad){b.mad=true;b.stag=0;b.face=0;if(b.mv!==1&&b.mv!==2){const q=nearest(b.x+15);b.mv=1;b.mt=0;b.vx=q&&q.x<b.x+15?-1:1;flash=2;beep(130,.7,50,'sawtooth');beep(70,.6,30,'square')}}return true}
+function floorHim(){const b=boss;if(enraged())return;b.mv=0;b.hp=1;b.reach=1;b.stag=0;b.face=0;flash=4;splat(b.x+24,FLOOR-40,34);beep(50,.9,25,'sawtooth');beep(90,.5,40,'square');
  award(cur,2000);items.push({x:b.x+40,y:FLOOR-60,vy:-3,k:pickGun()})}
 // a gas main going off beside him takes most of the fight out of him
 function blastHim(x){const b=boss;if(!city()||!b.on||b.reach||Math.abs(b.x+24-x)>70)return;b.hp-=Math.ceil(b.max*.6);b.stag=75;b.flash=8;splat(b.x+24,FLOOR-45,30);if(b.hp<=0)floorHim()}
-function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,away:0,mv:0,cd:90,w:0,x:cam-24,vx:1,stag:45,hp:CHASE_HP[ci-1],max:CHASE_HP[ci-1],reach:0,face:0});
+function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,charged:false,mad:false,away:0,mv:0,cd:90,w:0,x:cam-24,vx:1,stag:45,hp:CHASE_HP[ci-1],max:CHASE_HP[ci-1],reach:0,face:0});
  flash=6;beep(70,1,200,'sawtooth');beep(45,.8,30,'square');for(let i=0;i<5;i++)boom(cam+8+i*7,FLOOR-20-i*19)}}
 // how each boss makes an entrance. intro counts down, and nothing can hurt either side until it is over
 function arrive(){const b=boss;b.on=true;if(bay()){Object.assign(b,{x:-999,w:150,hp:HOLD,max:HOLD,res:0});flash=8;beep(880,.5,440,'square');beep(660,1.4,330,'sawtooth')}if(duct()||lab()){b.intro=lab()?LAST.len:AGAIN.len;b.y=-300;foes=[];shots=[]}if(hood()){b.intro=SMASH.len;b.x=END-106;b.y=FLOOR-96;b.sx=b.x;foes=[];shots=[];birds=[]}else if(grave()){b.intro=FOUND.len;b.x=END-150;b.y=FLOOR+4;foes=[];shots=[];birds=[]}else if(station()){b.intro=CUT;b.x=OFFICER()-24;b.y=FLOOR-BT();b.face=1;b.mad=0;b.vx=-1;b.w=0;foes=[];shots=[];birds=[]}}
