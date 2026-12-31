@@ -930,8 +930,10 @@ function surface(){const off=cam;topside=true;climbed=false;climb=null;tomb=null
  beep(70,1.2,25,'sawtooth')}
 // ---- a new world. escape, and the whole thing starts over with everything you earned: lives, score, retries, weapons.
 // the story has been told, so nobody talks and no scene plays; in exchange the dead are tougher, faster and more
-let world=1,skipping=false,blink=0,wasB=1;
-const hard=()=>demo?0:Math.min(3,world-1),mixing=()=>hard()>0&&(hood()||grave());
+let world=1,putOff=false,skipping=false,blink=0,wasB=1;
+const hard=()=>demo?0:Math.min(3,world-1),mixing=()=>hard()>0&&(hood()||grave()),
+ // the first street the second time round: two more of them from the jam to the end of the checkpoint, and one at a time from behind
+ rush=()=>hard()>0&&hood()?cam>400&&cam<2750?2:1:0,walled=x=>[0,9,24].some(a=>ground(x+a)<=FLOOR-30),sneak=()=>rush()>1&&cam>820&&!foes.some(f=>f.back)&&Math.random()<.24;
 // tougher without touching anyone's health, which the fights are timed by: a share of every hit is shrugged off, and
 // what is left over counts toward the next one
 const blunt=(o,dmg,k)=>{if(!hard()||dmg>=90)return dmg;o.owe=(o.owe||0)+dmg/(1+k*hard());const n=Math.floor(o.owe+1e-6);o.owe-=n;return n};
@@ -3136,12 +3138,14 @@ function stepOnce(){
  if(!ride()&&!road()&&!dropping()&&!briefing()&&!opening()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&!arriving()&&!waking()&&!breaking()&&!reading()&&!lorePending()&&!(bay()&&(cam>1450&&cam<2070||cam>2700))&&!(duct()&&!DUCT_WARDEN&&cam>=END-W-260)&&--spawn<=0){
   // 1 and 2: walkers. 3: cops and dogs. 4 (sewers): spitters and spiders, busier the closer you get
   const near=Math.min(1,cam/(END-W)),cap=bay()?2:duct()||lab()?6:city()?3:station()&&!sunk&&cam>3000?1:3;
-  if(foes.filter(f=>f.ledge===undefined&&!f.gunner&&!f.win&&f.op===undefined).length<(duct()?alerted()?3:2:cap)+Math.min(3,hard()+(mixing()?1:0))){
-   const r=Math.random(),mixed=mixing(),big=(under()&&!bay()&&!duct()&&!lab()&&r<.1||mixed&&r<.08+.03*hard()&&cam>420)&&!foes.some(f=>f.big),suit=city()&&r<.14&&foes.filter(f=>f.suit).length<2,spit=(suit||lab()&&r<.28)&&!big,crawl=(city()&&r>.86||mixed&&r>.8||duct()&&r>.78||lab()&&r>.68)&&!big,dog=(station()&&r<.22||bay()&&r>.82),swat=(station()&&r<.42||duct()&&alerted()&&r<.3)&&!dog&&!big&&cam>500&&foes.filter(f=>f.swat).length<(duct()?1:2),behind=!big&&!spit&&!swat&&stage>1&&Math.random()<(under()?.1:.04)&&cam>(under()?60:200);
-   const f={x:behind?cam-12:cam+W+4,y:0,crawl,big,spit,suit,dog,swat,wait:40,hp:big||swat?6:suit?4:crawl||dog?1:2,vx:(behind?1:-1)*(swat?.5:big?.45:dog?1.5:behind?1.6:crawl?1.2:.65+Math.random()*.3),flash:0};if(grave()&&Math.random()<.45)f.climber=true;while(under()&&!behind&&holeAt(f.x+wide(f)/2))f.x+=8;f.y=FLOOR-tall(f);if(duct()&&swat){f.shield=4;f.vx*=.9}foes.push(f)}
+  if(foes.filter(f=>f.ledge===undefined&&!f.gunner&&!f.win&&f.op===undefined).length<(duct()?alerted()?3:2:cap)+Math.min(3,hard()+(mixing()?1:0))+rush()){
+   const r=Math.random(),mixed=mixing(),big=(under()&&!bay()&&!duct()&&!lab()&&r<.1||mixed&&r<.08+.03*hard()&&cam>420)&&!foes.some(f=>f.big),suit=city()&&r<.14&&foes.filter(f=>f.suit).length<2,spit=(suit||lab()&&r<.28)&&!big,crawl=(city()&&r>.86||mixed&&r>.8||duct()&&r>.78||lab()&&r>.68)&&!big,dog=(station()&&r<.22||bay()&&r>.82),swat=(station()&&r<.42||duct()&&alerted()&&r<.3)&&!dog&&!big&&cam>500&&foes.filter(f=>f.swat).length<(duct()?1:2),behind=!big&&!spit&&!swat&&stage>1&&Math.random()<(under()?.1:.04)&&cam>(under()?60:200),back=!big&&!crawl&&sneak()||rush()>1&&cam>820&&walled(cam+W+4)&&!foes.some(f=>f.back);
+   const f={x:behind||back?cam-12:cam+W+4,y:0,crawl,big,spit,suit,dog,swat,wait:40,hp:big||swat?6:suit?4:crawl||dog?1:2,vx:back?1.3:(behind?1:-1)*(swat?.5:big?.45:dog?1.5:behind?1.6:crawl?1.2:.65+Math.random()*.3),flash:0};if(back){f.back=1;if(scored())sfx('groan',.7,1.1);else beep(110,.35,70,'sawtooth')}if(grave()&&Math.random()<.45)f.climber=true;while(under()&&!behind&&holeAt(f.x+wide(f)/2))f.x+=8;f.y=FLOOR-tall(f);if(duct()&&swat){f.shield=4;f.vx*=.9}
+   // never inside the bus, the van or the truck, where nothing could reach it
+   if(hood()&&walled(f.x))putOff=true;else foes.push(f)}
   // once the alarm is up, the ones still wearing badges come with their guns
   if(duct()&&alerted()&&!armsOut()&&!SPOTS.some((q,i)=>felt[i]==null&&q.at-cam<220&&cam-q.at<60)&&cam<END-W-60&&Math.random()<.3&&foes.filter(f=>f.gunner).length<1){const x=cam+W-30;if(!holeAt(x+9)&&!holeAt(x-4)&&ground(x+9)===FLOOR&&!foes.some(f=>f.gunner&&Math.abs(f.x-x)<50))foes.push({x,y:FLOOR-33,gunner:true,wait:30,charge:0,hp:3,vx:-.1,flash:4})}
-  spawn=duct()?alerted()?80+Math.random()*50:140+Math.random()*65:city()?108-40*near+Math.random()*45:under()?46+Math.random()*30:station()?80+Math.random()*50:80+Math.random()*60;spawn/=1+(hood()||grave()?.85:.4)*hard()}
+  spawn=duct()?alerted()?80+Math.random()*50:140+Math.random()*65:city()?108-40*near+Math.random()*45:under()?46+Math.random()*30:station()?80+Math.random()*50:80+Math.random()*60;spawn/=1+(hood()?1.8:grave()?.85:.4)*hard();if(putOff){putOff=false;spawn=Math.min(spawn,hard()?8:20)}}
  // test subjects break out of their tanks as you come by
  if(!over&&below()&&!digging()&&ci<RISE.length&&cam+W-40>=RISE[ci][0]){RISE[ci++].forEach((x,i)=>foes.push({x,y:FLOOR,up:RISING+i*24,hp:2,wait:40,vx:-.7,flash:0}));beep(70,.6,40,'sawtooth')}
  if(!over&&lab()&&!reading()&&!lorePending()&&ci<TANKS.length&&cam+W-TANK_AT>=TANKS[ci]){const x=TANKS[ci++];foes.push({x,y:FLOOR-46,big:true,lard:true,hp:10,vx:-.35,wait:40,flash:8});splat(x+10,FLOOR-40,34,['#70e0a0','#a0f0c8','#d8f8f0','#308868']);splat(x+14,FLOOR-50,20,['#e8fff8','#a8ccd4']);beep(900,.25,90,'square');beep(70,.8,35,'sawtooth')}
