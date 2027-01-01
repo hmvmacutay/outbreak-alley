@@ -451,6 +451,8 @@ const FX={
  // the ground, or anything the size of a house
  quake:{n:46,z:f=>[f&2?14:13,fade(14,f,46)],t:f=>f<20?exp(96,31,f/19):null,a:f=>f<9?[exp(190,60,f/8),fade(9,f,9),.5]:null},
  howl:{n:56,a:f=>{const p=f<13?exp(170,340,f/12):exp(340,112,(f-13)/42);return[p*(f&2?1.13:1),f<4?4+f*2:fade(13,f-4,52),.25]},b:f=>{const p=f<13?exp(255,510,f/12):exp(510,168,(f-13)/42);return[p*(f&1?1.1:.93),f<4?2+f:fade(8,f-4,52),.125]},z:f=>[f&1?10:9,f<4?3:fade(6,f-4,50)]},
+ // a slow wail, up and back down. each turn ends where the next begins
+ siren:{n:132,a:f=>[330*2**(.85*(.5-.5*Math.cos(f/132*2*Math.PI))),9,.25],b:f=>[332*2**(.85*(.5-.5*Math.cos((f-5)/132*2*Math.PI))),5,.5]},
  rattle:{n:34,a:f=>[f%4<2?262:196,f%4<3?7:0,.125],z:f=>[8,f%4<2?7:0,1]},
  slam:{n:36,a:f=>f<12?[exp(520,70,f/11),fade(14,f,12),.5]:null,b:f=>[311,fade(8,f,36),.25],z:f=>f<34?[Math.min(15,9+(f>>2)),fade(15,f,34)]:null,t:f=>f<14?exp(230,42,f/13):null},
  s1:{n:200,a:f=>{const k=f%50;return[k<25?466:349,k%25<23?9:0,.5]},b:f=>f<8?null:(k=>[k<25?466:349,k%25<23?3:0,.25])((f-8)%50)},
@@ -579,7 +581,7 @@ return{loop,effect,FX,SONGS,names}})();
 // ---- playing it. everything is made once, kept in memory, and played from there
 const RATE=32000,heardFx={},tunes={},left={},SONG=['jones','worm','boss','boss','','','','boss'];let musicBus=null,fxBus=null,playing=null,trackNow=null,cooking=false,fxAt={},sentFx={},groanAt=300;const passed=new Set();
 const scored=()=>state!=='title'||!!demo;
-function buses(){if(musicBus&&musicBus.context===ac)return;playing=null;trackNow=null;musicBus=ac.createGain();fxBus=ac.createGain();musicBus.gain.value=.55;fxBus.gain.value=.38;
+function buses(){if(musicBus&&musicBus.context===ac)return;playing=null;trackNow=null;musicBus=ac.createGain();fxBus=ac.createGain();musicBus.gain.value=VOL;fxBus.gain.value=.47;
  // a hand on the volume, so a room full of explosions never breaks up
  const lim=ac.createDynamicsCompressor();lim.threshold.value=-9;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.002;lim.release.value=.12;musicBus.connect(lim);fxBus.connect(lim);lim.connect(ac.destination);buses.out=lim}
 // gap: how many frames must pass before the same one may start again, so a pile-up does not turn into a roar
@@ -589,7 +591,7 @@ function sfx(id,g=1,rate=1,gap=0){if(skipping)return;if(role==='host'&&guestLink
  if(!ac||demo&&ac.state!=='running')return;if(gap&&t>=fxAt[id]&&t-fxAt[id]<gap)return;fxAt[id]=t;buses();
  const b=heardFx[id]||(heardFx[id]=SND.effect(id,RATE)),s=ac.createBufferSource(),v=ac.createGain();s.buffer=b;s.playbackRate.value=rate;v.gain.value=g;s.connect(v).connect(fxBus);s.start()}
 // what should be playing this moment. nothing at all is an answer too: before he comes, and once it is over
-const spawning=()=>!demo&&(state==='play'||state==='intro')&&(opening()||state==='play'&&(landing()||briefing()||arriving()||waking())),VOL=.55,volume=()=>spawning()&&world<2&&!(opening()&&state==='play'&&op>SCENE().chop-20)?VOL*.38:VOL;
+const spawning=()=>!demo&&(state==='play'||state==='intro')&&(opening()||state==='play'&&(landing()||briefing()||arriving()||waking())),VOL=.4,volume=()=>spawning()&&world<2&&!(opening()&&state==='play'&&op>SCENE().chop-20)?VOL*.38:VOL;
 function wanted(){if(demo||state==='title'||state==='over'||state==='exit'||state==='clear')return null;const k=theme(),own=String(k+1);
  if(state==='ending')return '1';if(state==='intro'||spawning())return own;
  if(lab()&&reading())return own;if(cutscene())return null;
@@ -604,8 +606,12 @@ function wanted(){if(demo||state==='title'||state==='over'||state==='exit'||stat
 function cook(){if(cooking)return;const k=state==='title'?0:theme(),need=[String(k+1),SONG[k],k<7?String(k+2):'1'].filter(Boolean);
  {const held=Object.keys(tunes);if(held.length>8)for(const id of held)if(!need.includes(id)&&id!==trackNow)delete tunes[id]}
  const id=need.find(n=>!tunes[n]);if(!id)return;cooking=true;SND.loop(id,RATE).then(b=>{tunes[id]=b}).catch(()=>{tunes[id]=0}).finally(()=>{cooking=false})}
-function musicStep(){if(!ac||ac.state!=='running')return;buses();cook();
- const id=wanted(),b=id&&tunes[id];musicBus.gain.setTargetAtTime(state==='pause'?.18:ac.currentTime<hush1?.14:volume(),ac.currentTime,ac.currentTime<hush1?.03:volume()<VOL?.12:.3);
+// every screen sounds its own: the breaker and the company door for two turns, the self-destruct faster, until he is out
+let sirenNext=-1;
+function sirenStep(){if(state==='pause')return;const two=n=>n>=0&&n<200,on=demo?0:duct()&&state==='play'&&power!==null&&two(t-power-ALERT.alarm)||onGuard()>=0&&two(onGuard())?1:lab()&&(state==='play'||state==='exit')&&boss&&boss.on&&boss.dying>=FIN.alarm?2:0;
+ if(!on){sirenNext=-1;return}const turn=on===2?88:132;if(sirenNext<0||t>=sirenNext||sirenNext>t+turn){sfx('siren',on===2?.233:.259,on===2?1.5:1);sirenNext=t+turn}}
+function musicStep(){sirenStep();if(!ac||ac.state!=='running')return;buses();cook();
+ const id=wanted(),b=id&&tunes[id];musicBus.gain.setTargetAtTime(state==='pause'?.14:ac.currentTime<hush1?.11:volume(),ac.currentTime,ac.currentTime<hush1?.03:volume()<VOL?.12:.3);
  if(id===trackNow&&(playing||!id)||id&&!b)return;const now=ac.currentTime;
  if(playing){const {s,v,at,id:was,len}=playing;v.gain.setTargetAtTime(0,now,id?.12:.25);s.stop(now+1.5);left[was]=[stage,(now-at)%len];playing=null}
  trackNow=id;if(!id)return;
@@ -626,7 +632,7 @@ function blastFx(){if(bangT!==t){bangT=t;bangN=0}bangN++;if(bangN===1)sfx('pop',
 function flameFx(g){sfx('flame',g,.95+Math.random()*.1,18)}
 const GUN_FX={P:['pistol',.25],N:['carbine',.23],S:['spread',.42],M:['carbine',.23],L:['laser',.4],F:['flame',.36],H:['pistol',.27]};
 // the long low ones were always standing in for the ground giving way
-function beep(f,d,to,type){if(skipping)return;if(scored()&&f<=130&&d>=.5&&(!to||to<=f))return small===t?undefined:sfx('quake',Math.min(.42,.16+d*.17),1.25-Math.min(.5,(d-.5)*.35),7);if(!ac||demo&&ac.state!=='running')return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(scored()?.055:.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
+function beep(f,d,to,type){if(skipping)return;if(scored()&&f<=130&&d>=.5&&(!to||to<=f))return small===t?undefined:sfx('quake',Math.min(.42,.16+d*.17),1.25-Math.min(.5,(d-.5)*.35),7);if(!ac||demo&&ac.state!=='running')return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(scored()?.068:.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
 const remote={l:0,r:0,u:0,d:0,a:0,b:0};
 let ph=0,gi=0,sel=0,tries=3,mark={tally:[]},pu=0,pd=0,painted=-1;
 const NAMES=['THE NEIGHBORHOOD','THE CEMETERY','POLICE STATION','THE SEWERS','THE HIGHWAY','HANGAR 6','THE ACCESS ROUTE','THE LABORATORY'];
@@ -1363,7 +1369,6 @@ function finaleStep(b){const d=b.dying,mid=b.x+24,[hx,hy]=finHeart(b);b.vx=1;
  if(d>BOOM&&d<BOOM+50&&d%5===0)splat(cam+20+Math.random()*(W-40),FLOOR-90+Math.random()*60,10);
  if(d===FIN.drop){beep(60,1,20,'sawtooth');for(let i=0;i<4;i++)boom(mid-36+i*24,FLOOR-4)}
  if(d===FIN.drop+38){beep(90,.9,25,'sawtooth');splat(mid,FLOOR+6,44,['#ffe060','#ff8020','#e04010','#ffb030'])}
- if(d>=FIN.alarm&&(d-FIN.alarm)%40===0){beep(880,.3,440,'square');beep(440,.3,880,'sawtooth')}
  if(d>=FIN.fall&&d%30===0){boom(cam+20+Math.random()*(W-40),FLOOR-110+Math.random()*50);beep(50,.4,25,'sawtooth')}}
 const SUPPLY=10*60;let supplyN=0;
 // once the countermeasure is out, a drone brings more laser every 10s until he is dead
@@ -6885,7 +6890,6 @@ function dig7(){if(!duct()||state!=='play')return;
  const n=t-power;if(n===ALERT.flip){beep(140,.25,60,'square');beep(1200,.06,900)}
  if(n===ALERT.lit)beep(1200,.04,900);
  if(n===ALERT.alarm){flash=5;spawn=20}
- if(n>=ALERT.alarm&&n<ALERT.alarm+240&&(n-ALERT.alarm)%40===0)beep((n-ALERT.alarm)%80?520:760,.3,(n-ALERT.alarm)%80?760:520,'square')
  if(!alerted())return;
  VENTS.forEach((group,i)=>{if(burst7[i]==null){if(group[0]<cam+W-36&&(group.length<5&&group[0]!==2550||felt[SPOTS.length-1]!=null&&!armsOut())){burst7[i]=t;beep(300,.4,900,'sawtooth')}return}
   group.forEach((x,k)=>{const v=ventAt(i,k,t),seen=x<cam+W&&x>cam;
@@ -6913,7 +6917,7 @@ function gateWorld(cm){const sx=Math.round(END-232-cm),dx=Math.round(DX()-cm),to
   const n=onGuard();if(n>=0){const on=(n>>3)&1,c=on?'#ff4030':'#7c1418',k=Math.min(1,n/7),h=52*k;R(sx-68,98-h/2,136,h,on?'#2c0608':'#16040a');
    if(k===1){R(sx-68,72,136,3,c);R(sx-68,121,136,3,c);for(let i=0;i<9;i++){const x=sx-66+i*15+(n>>1)%15;if(x<sx+60){poly([[x,77],[x+6,77],[x+2,82],[x-4,82]],'#e0b020');poly([[x,113],[x+6,113],[x+2,118],[x-4,118]],'#e0b020')}}
     words(sx,97,'! ALERT !',on?'#fff':'#ff5040',16);words(sx,108,'INTRUDER AT THE GATE','#ffd0c0',8)}
-   const beat=n/40|0;if(beat!==sirenBeat&&!skipping){sirenBeat=beat;if(n<170)beep(beat&1?760:520,.32,beat&1?520:760,'square')}}else sirenBeat=-1}
+   }}
  if(dx>W+20||dx<-140)return;
  // seen at an angle: its face looks back down the corridor. the far jamb is higher and shorter than the near one
  const n=gateDown===null?-1:t-gateDown,dmg=Math.min(1,lockHits/GATE.hp);
@@ -6981,7 +6985,7 @@ const floored=(i,j)=>i===SPOTS.length-1&&j===0,rootY=(i,j)=>floored(i,j)?FLOOR-2
 const REPEL=20,SPAN=150;let felt=[],stung=[],fled=[],grabs=[];
 // the way into the lab: Fedora Pharmaceuticals. no card, so they shoot out the lock
 const DX=()=>END-130,INSIDE=()=>DX()+52,LOCK=34,GATE={hp:64,talk:610,fall:40,go:165,lo:34,hi:70};
-const GUARDED=200;let sirenBeat=-1;
+const GUARDED=200;
 // how far into the door's own alert, or -1
 const gateAlert=()=>{const n=duct()&&world>1&&gateSeen!==null&&(state==='play'||state==='exit')?t-gateSeen:-1;return n>=0&&n<GUARDED?n:-1},
  // the board and the lamps stay on for as long as the door does
