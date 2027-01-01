@@ -1154,7 +1154,7 @@ function glint(cm,n){if(n<200&&[1,1,0,1,0,0,1,1,0,1][(n>>2)%10]){const drop=Math
  each(()=>{if(p.dead)return;const gx=p.x-cm+9+p.dir*13,gy=p.y+14-drop,r=4+(t&3);disc(gx,gy,2,'#fff');R(gx-r,gy,r*2,1,'#90f4ff');R(gx,gy-r,1,r*2,'#90f4ff')},true)}}
 // stage 6 opens with the gun picking up the drones, then a look round at what is left of the place
 // stage 7 opens in the dark: you take stock of each other before anything moves
-let under7=null,woke=false;
+let under7=null,woke=false,down7=false;
 // the access route. no Warden at the end of it for now: flip to true to bring that fight back
 const DUCT_WARDEN=false,BRK=1215,ALERT={flip:190,lit:200,alarm:290,end:450};
 // one main along the ceiling. its valves blow as you come up to them, and the splits vent from then on
@@ -1195,7 +1195,8 @@ const WAKE_TWO=[[70,0,['"HEY! YOU OKAY?"']],[185,1,['"...I THINK SO.','LANDED ON
  [535,0,['"HE WAS FURIOUS. AND OUR','GUNS DIDN\'T EVEN SCRATCH HIM."']],[680,1,['"SO HOW DO WE STOP HIM?"']],[800,0,['"...I DON\'T KNOW.','IS THERE EVEN A WAY?"']]],
  WAKE_ONE=[[70,0,['"OKAY... I\'M OKAY.','STILL IN ONE PIECE."']],[200,0,['"THE WAY HE LOOKED AT ME...','HE WAS FURIOUS."']],[340,0,['"AND NOTHING I SHOT','EVEN SCRATCHED HIM."']],[480,0,['"HOW DO I STOP HIM?','...CAN HE EVEN BE STOPPED?"']]];
 // a retry does not make you sit through it again
-const wakeLen=()=>world>1?pair()?150:115:woke?90:pair()?950:640,waking=()=>duct()&&state==='play'&&!(boss&&boss.on)&&(under7===null||t-under7<wakeLen());
+const wakeLen=()=>world>1?pair()?150:115:woke?90:pair()?950:640,feet7=()=>{if(!down7&&under7!==null){let up=false;each(()=>{if(!p.dead&&!p.on)up=true},true);if(!up)down7=true}return down7},
+ waking=()=>duct()&&state==='play'&&!(boss&&boss.on)&&(under7===null||t-under7<wakeLen())&&!(world>1&&feet7());
 let droneAt=null;const HELLO=430,arriving=()=>bay()&&state==='play'&&!(boss&&boss.on)&&(droneAt===null||t-droneAt<HELLO);
 function hangarTalk(cm){if(state==='title'||state==='intro'){droneAt=null;return}if(!bay()||state!=='play'||boss.on)return;
  if(droneAt===null)droneAt=t;const n=t-droneAt,me=S[0].out?1:0;
@@ -7002,7 +7003,7 @@ function peering(){const out=[];SPOTS.forEach((sp,i)=>{if(felt[i]==null)return;f
   const lid=Math.min(1,(n-PEEK.look)/8,(PEEK.shut-n)/6,Math.abs(n-PEEK.look-26)/4);out.push({x,y,lid,look:Math.max(-1,Math.min(1,((near??x)-x)/60))})}});return out}
 function holeEye(x,y,lid,look){const E=(rx,ry,c,dx=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x+dx,y,rx,Math.max(.6,ry),0,0,6.3);g.fill()};
  E(13,10,'#2c1424');E(11,8,'#5c3c54');E(8,7*lid,'#f4e0b0');E(5,6*lid,'#ff9818',look*3);E(1.4,5.5*lid,'#14040a',look*4);if(lid>.6)R(x+look*3-3,y-3,2,2,'#fff6e0')}
-function armsWorld(cm){if(state==='title')woke=false;if(state==='title'||state==='intro'){under7=null;return}if(!duct())return;
+function armsWorld(cm){if(state==='title')woke=false;if(state==='title'||state==='intro'){under7=null;down7=false;return}if(!duct())return;
  SPOTS.forEach((sp,i)=>{if(felt[i]==null)return;for(let j=0;j<sp.n;j++){const x=Math.round(sp.x+j*SPAN-cm),n=t-felt[i]-j*22,low=floored(i,j);if(x<-60||x>W+80)continue;
   if(n<PEEK.open){const k=Math.max(0,n/PEEK.open);
    if(low){for(let m=0;m<6;m++){const a=m*1.05;crack(x+Math.cos(a)*14*k|0,FLOOR-30+Math.sin(a)*15*k|0,4+16*k,'#08060a',m*3+1)}
