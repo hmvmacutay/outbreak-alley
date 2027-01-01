@@ -1195,7 +1195,7 @@ const WAKE_TWO=[[70,0,['"HEY! YOU OKAY?"']],[185,1,['"...I THINK SO.','LANDED ON
  [535,0,['"HE WAS FURIOUS. AND OUR','GUNS DIDN\'T EVEN SCRATCH HIM."']],[680,1,['"SO HOW DO WE STOP HIM?"']],[800,0,['"...I DON\'T KNOW.','IS THERE EVEN A WAY?"']]],
  WAKE_ONE=[[70,0,['"OKAY... I\'M OKAY.','STILL IN ONE PIECE."']],[200,0,['"THE WAY HE LOOKED AT ME...','HE WAS FURIOUS."']],[340,0,['"AND NOTHING I SHOT','EVEN SCRATCHED HIM."']],[480,0,['"HOW DO I STOP HIM?','...CAN HE EVEN BE STOPPED?"']]];
 // a retry does not make you sit through it again
-const wakeLen=()=>world>1?pair()?150:115:woke?90:pair()?950:640,feet7=()=>{if(!down7&&under7!==null){let up=false;each(()=>{if(!p.dead&&!p.on)up=true},true);if(!up)down7=true}return down7},
+const wakeLen=()=>world>1?pair()?150:115:woke?90:pair()?950:640,feet7=()=>{if(!down7&&under7!==null){if(!S.some((o,i)=>{const a=i===cur?p:o.p;return !o.out&&a&&!a.dead&&!a.on}))down7=true}return down7},
  waking=()=>duct()&&state==='play'&&!(boss&&boss.on)&&(under7===null||t-under7<wakeLen())&&!(world>1&&feet7());
 let droneAt=null;const HELLO=430,arriving=()=>bay()&&state==='play'&&!(boss&&boss.on)&&(droneAt===null||t-droneAt<HELLO);
 function hangarTalk(cm){if(state==='title'||state==='intro'){droneAt=null;return}if(!bay()||state!=='play'||boss.on)return;
