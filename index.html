@@ -3219,8 +3219,9 @@ function stepOnce(){
  if(duct()&&dt<DUCT_DROPS.length&&cam>=DUCT_DROPS[dt]&&!breaking()&&!armsOut()){dt++;drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0})}
  for(const q of drones){q.age++;if(q.c!==undefined){q.x+=cam-q.c+1.25;q.c=cam}else q.x+=ride()?RS+1.1:1.7;q.y=q.base+Math.sin(q.age/18)*18}
  for(const s of shots){
-  if(s.k==='H'){let best,bd=160;for(const e of [...armMarks(),...foes,...birds,...drones,...(boss.on&&boss.hp>0?grave()&&!boss.talk?(boss.arms||[]).filter(a=>a.hp>0&&a.n>=30).map(a=>({x:a.x-9,y:FLOOR-48})):[{x:boss.x+20,y:boss.y+35}]:[])]){const m=Math.hypot(e.x+9-s.x,e.y+8-s.y);if(m<bd){bd=m;best=e}}
-   if(best){s.vx+=(best.x+9-s.x)/bd*.7;s.vy+=(best.y+8-s.y)/bd*.7;const m=Math.hypot(s.vx,s.vy);s.vx*=4/m;s.vy*=4/m}}
+  if(s.k==='H'){let best,bd=160;for(const e of [...armMarks(),...foes.filter(f=>f.hp>0&&!dogAway(f)&&!shielded(f)),...birds.filter(v=>!v.done),...drones.filter(q=>!q.done),...(boss.on&&boss.hp>0&&!boss.intro&&!boss.dying&&!(city()&&boss.reach)?grave()&&!boss.talk?(boss.arms||[]).filter(a=>a.hp>0&&a.n>=30).map(a=>({x:a.x-9,y:FLOOR-48})):[{x:boss.x+20,y:boss.y+35}]:[])]){const m=Math.hypot(e.x+9-s.x,e.y+8-s.y);if(m<bd){bd=m;best=e}}
+   // once round and no more: a rocket that cannot catch its target gives up and flies on
+   if(best&&Math.abs(s.spin||0)<6){const a=Math.atan2(s.vy,s.vx);s.vx+=(best.x+9-s.x)/bd*.7;s.vy+=(best.y+8-s.y)/bd*.7;const m=Math.hypot(s.vx,s.vy);s.vx*=4/m;s.vy*=4/m;const d=Math.atan2(s.vy,s.vx)-a;s.spin=(s.spin||0)+Math.atan2(Math.sin(d),Math.cos(d))}}
   if(s.k==='q'){if(!s.done)rollShot(s);continue}
   fly(s);
   if(s.lvl&&s.y>=s.lvl){s.y=s.lvl;s.vy=0}
