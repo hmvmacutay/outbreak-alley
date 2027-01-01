@@ -581,7 +581,7 @@ return{loop,effect,FX,SONGS,names}})();
 // ---- playing it. everything is made once, kept in memory, and played from there
 const RATE=32000,heardFx={},tunes={},left={},SONG=['jones','worm','boss','boss','','','','boss'];let musicBus=null,fxBus=null,playing=null,trackNow=null,cooking=false,fxAt={},sentFx={},groanAt=300;const passed=new Set();
 const scored=()=>state!=='title'||!!demo;
-function buses(){if(musicBus&&musicBus.context===ac)return;playing=null;trackNow=null;musicBus=ac.createGain();fxBus=ac.createGain();musicBus.gain.value=VOL;fxBus.gain.value=.47;
+function buses(){if(musicBus&&musicBus.context===ac)return;playing=null;trackNow=null;musicBus=ac.createGain();fxBus=ac.createGain();musicBus.gain.value=VOL;fxBus.gain.value=.58;
  // a hand on the volume, so a room full of explosions never breaks up
  const lim=ac.createDynamicsCompressor();lim.threshold.value=-9;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.002;lim.release.value=.12;musicBus.connect(lim);fxBus.connect(lim);lim.connect(ac.destination);buses.out=lim}
 // gap: how many frames must pass before the same one may start again, so a pile-up does not turn into a roar
@@ -632,7 +632,7 @@ function blastFx(){if(bangT!==t){bangT=t;bangN=0}bangN++;if(bangN===1)sfx('pop',
 function flameFx(g){sfx('flame',g,.95+Math.random()*.1,18)}
 const GUN_FX={P:['pistol',.25],N:['carbine',.23],S:['spread',.42],M:['carbine',.23],L:['laser',.4],F:['flame',.36],H:['pistol',.27]};
 // the long low ones were always standing in for the ground giving way
-function beep(f,d,to,type){if(skipping)return;if(scored()&&f<=130&&d>=.5&&(!to||to<=f))return small===t?undefined:sfx('quake',Math.min(.42,.16+d*.17),1.25-Math.min(.5,(d-.5)*.35),7);if(!ac||demo&&ac.state!=='running')return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(scored()?.068:.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
+function beep(f,d,to,type){if(skipping)return;if(scored()&&f<=130&&d>=.5&&(!to||to<=f))return small===t?undefined:sfx('quake',Math.min(.42,.16+d*.17),1.25-Math.min(.5,(d-.5)*.35),7);if(!ac||demo&&ac.state!=='running')return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+d);v.gain.setValueAtTime(scored()?.084:.05,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+d)}
 const remote={l:0,r:0,u:0,d:0,a:0,b:0};
 let ph=0,gi=0,sel=0,tries=3,mark={tally:[]},pu=0,pd=0,painted=-1;
 const NAMES=['THE NEIGHBORHOOD','THE CEMETERY','POLICE STATION','THE SEWERS','THE HIGHWAY','HANGAR 6','THE ACCESS ROUTE','THE LABORATORY'];
