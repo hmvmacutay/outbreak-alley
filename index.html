@@ -46,9 +46,9 @@ button:focus-visible{outline:3px solid var(--ink)}
 small{color:var(--dim)}
 /* touch pads step aside while a controller is in use; any tap brings them back */
 body.gp #d,body.gp #ab{visibility:hidden}
-:root{--vw:1vw;--vh:1vh;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+:root{--vw:1vw;--vh:1vh;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 @supports (height:1dvh){:root{--vw:1dvw;--vh:1dvh}}
-@media (orientation:landscape),(orientation:portrait) and (pointer:coarse){
+@media (orientation:landscape),(orientation:portrait) and (pointer:coarse) and (min-width:501px){
  html,body{background:#000}
  #app{padding:0;gap:0}
  #c{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border:0;height:auto;aspect-ratio:320/192;
@@ -59,28 +59,65 @@ body.gp #d,body.gp #ab{visibility:hidden}
  small{display:none}
  /* sized from the screen height, so the pads stay thumb-sized on any phone or tablet */
  :root{--cell:clamp(52px,calc(var(--vh) * 20),104px);--btn:clamp(76px,calc(var(--vh) * 28),150px)}}
-/* phones: a short side under 500px. the tablet sizes above would cover far too much of the picture */
-@media (orientation:landscape) and (max-height:500px),(orientation:portrait) and (pointer:coarse) and (max-width:500px){:root{--cell:clamp(44px,calc(var(--vh) * 14),60px);--btn:clamp(60px,calc(var(--vh) * 19),82px)}#d i{font-size:20px}#a,#b{font-size:23px}}
-/* phones held sideways play like a Game Boy Micro: screen in the middle, a pad either side of it, nothing on the picture */
-@media (orientation:landscape) and (max-height:500px),(orientation:portrait) and (pointer:coarse) and (max-width:500px){
- :root{--cell:clamp(42px,calc(var(--vh) * 13),56px);--btn:clamp(58px,calc(var(--vh) * 18),76px);
-  --gl:max(8px,calc(var(--sl) - 10px));--gr:max(6px,calc(var(--sr) - 22px));
-  --lw:calc(var(--cell) * 3 + var(--gl) + 6px);--rw:calc(var(--btn) * 2 - 20px + var(--gr) + 6px)}
- #app{position:relative}
- body:not(.gp) #c{left:calc(var(--lw) + (var(--vw) * 100 - var(--lw) - var(--rw)) / 2);width:min(calc(var(--vw) * 100 - var(--lw) - var(--rw)),calc((var(--vh) * 100 - 6px) * 5 / 3));border:0}
- /* B low and A high, tucked close so the pair takes a narrow strip; START sits under them */
- #b{margin-right:-24px}#a{margin-bottom:60px!important}
- #pad{top:0;bottom:0;align-items:center;padding:0 var(--gr) 0 var(--gl)}
- #d,#ab{opacity:1}
- .row{gap:4px}
- #d i{background:#2a2a30}#d i.on{background:#5a5a66}
- #pause{position:fixed;left:auto;right:calc(var(--gr) + var(--btn) - 52px);top:calc(50% + var(--btn) / 2 + 44px);bottom:auto;transform:none;margin:0;opacity:.9;height:30px;background:#26262c}}
-/* held upright, the game turns itself a quarter turn: a web page cannot lock the screen's orientation.
+/* a tablet held upright turns the game a quarter turn: a web page cannot lock the screen's orientation.
    the body becomes a landscape box, so left is now the top of the device and right is its bottom */
-@media (orientation:portrait) and (pointer:coarse){
+@media (orientation:portrait) and (pointer:coarse) and (min-width:501px){
  :root{--vw:1vh;--vh:1vw;--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}
  @supports (height:1dvh){:root{--vw:1dvh;--vh:1dvw}}
  body{position:fixed;top:0;left:0;width:calc(var(--vw) * 100);height:calc(var(--vh) * 100);transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}}
+/* phones, a short side under 500px: a handheld. held sideways the screen sits between the pads, held upright it sits above them.
+   everything on the body comes from one size, --D, the width of the direction pad, and that comes from the screen */
+#well,#dish,#grille,#keyhint{display:none}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:500px){
+ :root{--D:min(calc(var(--vw) * 19.5),calc(var(--vh) * 41),156px);--pd:max(5px,calc(var(--D) * .045));--ft:calc(var(--D) * .12);--gp:calc(var(--D) * .07);
+  --gl:max(10px,calc(var(--sl) - 10px));--gr:max(10px,calc(var(--sr) - 22px));
+  --lw:calc(var(--gl) + var(--D) + var(--gp));--rw:calc(var(--gr) + var(--B) * 1.86 + var(--gp));
+  --cw:min(calc(var(--vw) * 100 - var(--lw) - var(--rw) - var(--pd) * 2),calc((var(--vh) * 100 - var(--pd) * 2 - var(--ft) - 12px) * 5 / 3));
+  --cx:calc(var(--lw) + (var(--vw) * 100 - var(--lw) - var(--rw)) / 2);--wt:calc(var(--vh) * 50 - var(--cw) * .3 - var(--pd) - var(--ft) / 2);
+  --dt:calc(var(--vh) * 50 - var(--D) / 2);--sx:calc(var(--gr) + var(--B) * .4);--sy:calc(var(--dt) + var(--D) / 2 + var(--B) * 1.3)}}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:500px){
+ :root{--D:min(calc(var(--vw) * 42),calc(var(--vh) * 24),190px);--pd:calc(var(--vw) * 3);--ft:calc(var(--D) * .15);--gl:calc(var(--vw) * 5);--gr:calc(var(--vw) * 5);
+  --cw:calc(var(--vw) * 96 - var(--pd) * 2);--cx:calc(var(--vw) * 50);--wt:max(calc(var(--st) + 10px),calc(var(--vh) * 5));
+  --wb:calc(var(--wt) + var(--cw) * .6 + var(--pd) * 2 + var(--ft));
+  --dt:calc(var(--wb) + max(14px,calc((var(--vh) * 100 - var(--wb) - var(--sb) - var(--D) - var(--B) * .9) * .46)));
+  --sx:calc(var(--vw) * 50 - var(--B) * .53);--sy:calc(var(--dt) + var(--D) + var(--B) * .34)}}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:500px),(orientation:portrait) and (pointer:coarse) and (max-width:500px){
+ :root{--B:max(calc(var(--D) * .46),58px);--cell:calc(var(--D) / 3);--btn:var(--B)}
+ html,body{background:#1f5256}
+ body{background:radial-gradient(120% 90% at 50% 0,#3f8a8c 0,#2f6f73 45%,#1f5256 100%)}
+ #app{position:fixed;inset:0;height:auto;display:block;padding:0;box-shadow:inset 0 2px 0 #6fb9b5,inset 0 -5px 0 #163d41,inset 3px 0 0 #3f8a8c,inset -3px 0 0 #1a464a}
+ #well{display:block;position:fixed;left:var(--cx);top:var(--wt);width:calc(var(--cw) + var(--pd) * 2);height:calc(var(--cw) * .6 + var(--pd) * 2 + var(--ft));transform:translateX(-50%);
+  border-radius:12px 12px calc(var(--D) * .22) 12px;background:#16141f;box-shadow:inset 0 2px 5px #000,0 1px 0 #5aa3a1}
+ #tag{position:absolute;left:0;right:0;bottom:calc((var(--ft) + var(--pd)) / 2);transform:translateY(50%);display:flex;justify-content:center;font-size:max(7px,calc(var(--ft) * .5));color:#9a95b8;line-height:1}
+ #tag canvas.ink{margin:0 .4em}
+ #c{position:fixed;left:var(--cx);top:calc(var(--wt) + var(--pd));transform:translateX(-50%);width:var(--cw);height:auto;border:0;border-radius:2px}
+ #pad{position:fixed;inset:0;width:auto;max-width:none;display:block;padding:0;pointer-events:none}
+ #dish{display:block;position:absolute;left:calc(var(--gl) - var(--D) * .05);top:calc(var(--dt) - var(--D) * .05);width:calc(var(--D) * 1.1);height:calc(var(--D) * 1.1);border-radius:50%;background:rgba(0,0,0,.13);box-shadow:inset 0 2px 4px rgba(0,0,0,.35),0 1px 0 #5aa3a1}
+ #d,#ab{position:absolute;opacity:1;pointer-events:auto}
+ #d{left:var(--gl);top:var(--dt);filter:drop-shadow(0 4px 0 #0d0c14)}
+ #d i{background:#23212c;font-size:calc(var(--D) * .12)}#d i.on{background:#4a4658}
+ #ab{display:block;right:var(--gr);top:calc(var(--dt) + var(--D) / 2 - var(--B) * .96);width:calc(var(--B) * 1.86);height:calc(var(--B) * 1.92)}
+ #a,#b{position:absolute;margin:0!important;font-size:calc(var(--B) * .32);background:#c93543;box-shadow:0 5px 0 #6b1822,inset 0 2px 0 #ef7680}
+ #a{right:0;top:0}#b{left:0;bottom:0}
+ #a.on,#b.on{background:#a82a37;box-shadow:0 1px 0 #6b1822}
+ #pause{position:absolute;left:auto;bottom:auto;right:var(--sx);top:var(--sy);margin:0;transform:rotate(-14deg);width:calc(var(--B) * 1.06);height:calc(var(--B) * .4);font-size:calc(var(--B) * .18);opacity:1;background:#23212c;box-shadow:0 3px 0 #0d0c14}
+ #pause::before{content:"";position:absolute;inset:-2px -10px -14px}
+ #grille{display:flex;position:fixed;right:calc(var(--gr) + var(--B) * .35);bottom:calc(10px + var(--sb) * .5);gap:calc(var(--D) * .05);transform:rotate(-24deg)}
+ #grille s{width:calc(var(--D) * .045);height:calc(var(--D) * .24);border-radius:9px;background:#16393d;box-shadow:0 1px 0 #5aa3a1}
+ /* with a controller in hand there is nothing to press: the picture takes the whole screen */
+ body.gp,body.gp #app{background:#000;box-shadow:none}
+ body.gp #well,body.gp #dish,body.gp #grille{display:none}
+ body.gp #c{left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc(var(--vw) * 100),calc(var(--vh) * 500 / 3))}}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:400px),(orientation:portrait) and (pointer:coarse) and (max-height:700px){#grille{display:none}}
+/* a mouse and a keyboard: the whole window is the picture, with no pads on it */
+@media (pointer:fine){
+ html,body{background:#000}
+ #app{padding:0;gap:0}
+ #c{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border:0;height:auto;width:min(calc(var(--vw) * 100),calc(var(--vh) * 500 / 3))}
+ #d,#ab{display:none}
+ #pad{position:fixed;inset:auto 0 max(10px,calc(var(--vh) * 2)) 0;width:auto;max-width:none;justify-content:flex-end;padding:0 14px;box-sizing:border-box;pointer-events:none}
+ #pause{position:static;transform:none;opacity:.35;margin:0}#pause:hover{opacity:.9}
+ #keyhint:not([hidden]){display:flex;position:fixed;left:0;right:0;bottom:max(8px,calc(var(--vh) * 2));justify-content:center;gap:2.2em;font-size:clamp(11px,calc(var(--vh) * 1.9),20px);color:#b9b4cf}}
 #join{position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.75);display:flex;justify-content:center;align-items:flex-start;padding:16px}
 #join[hidden]{display:none}
 #join>div{width:100%;max-width:320px;background:var(--bg);border:3px solid var(--shell);border-radius:12px;padding:14px;text-align:center}
@@ -94,6 +131,7 @@ body.gp #d,body.gp #ab{visibility:hidden}
 <body>
 
 <div id="app">
+<div id="well" aria-hidden="true"><div id="tag">OUTBREAK ALLEY</div></div>
 <canvas id="c" width="640" height="384" aria-label="Game screen"></canvas>
 <button id="dbgbtn" aria-label="Debug menu" hidden>⚙</button>
 <div id="lost" role="alertdialog" aria-modal="true" aria-labelledby="losth" hidden><div>
@@ -115,11 +153,13 @@ body.gp #d,body.gp #ab{visibility:hidden}
  <button id="dbgx">Close</button>
 </div></div>
 <div id="pad">
+ <div id="dish"></div>
  <div id="d" role="group" aria-label="Direction pad"><i class="u">▲</i><i class="l">◀</i><i class="m"></i><i class="r">▶</i><i class="dn">▼</i></div>
  <button id="pause" aria-label="Pause" hidden>START</button>
  <div class="row" id="ab"><button id="b" aria-label="Shoot">B</button><button id="a" aria-label="Jump" style="margin-bottom:34px">A</button></div>
 </div>
-<small>Turn sideways for full screen</small>
+<div id="grille" aria-hidden="true"><s></s><s></s><s></s><s></s><s></s></div>
+<div id="keyhint"><b>ARROWS: MOVE</b><b>X: SHOOT</b><b>SPACE: JUMP</b><b>P: PAUSE</b></div>
 </div>
 <script>
 const c=document.getElementById('c');let g=c.getContext('2d');g.scale(2,2);
@@ -7534,7 +7574,7 @@ const pad=document.getElementById('d');let padId=null;
 function lit(){for(const [q,k] of [['.u','u'],['.dn','d'],['.l','l'],['.r','r']])pad.querySelector(q).classList.toggle('on',!!keys[k])}
 function aim(e){const b=pad.getBoundingClientRect(),sx=e.clientX-b.left-b.width/2,sy=e.clientY-b.top-b.height/2,
   // on a turned screen the finger has to be turned back before it means a direction
-  turned=matchMedia('(orientation:portrait) and (pointer:coarse)').matches,x=turned?sy:sx,y=turned?-sx:sy,m=Math.hypot(x,y),on=m>b.width*.09,cx=on?x/m:0,cy=on?y/m:0;
+  turned=matchMedia('(orientation:portrait) and (pointer:coarse) and (min-width:501px)').matches,x=turned?sy:sx,y=turned?-sx:sy,m=Math.hypot(x,y),on=m>b.width*.09,cx=on?x/m:0,cy=on?y/m:0;
  keys.l=cx<-.4?1:0;keys.r=cx>.4?1:0;keys.u=cy<-.4?1:0;keys.d=cy>.4?1:0;
  lit()}
 function release(e){if(e.pointerId!==padId)return;padId=null;keys.l=keys.r=keys.u=keys.d=0;lit()}
@@ -7559,7 +7599,7 @@ const map={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',' ':'a',z:'a',
 for(const [ev,v] of [['keydown',1],['keyup',0]])addEventListener(ev,e=>{const k=map[e.key];if(k){e.preventDefault();audio();if(k==='b'&&v&&!e.repeat)keys.n=(keys.n|0)+1;keys[k]=v}});
 addEventListener('blur',()=>{fingers.clear();keys.l=keys.r=keys.u=keys.d=keys.a=keys.b=0});
 cam=0;
-const pauseBtn=document.getElementById('pause');
+const pauseBtn=document.getElementById('pause'),keyHint=document.getElementById('keyhint');
 function togglePause(){if(demo){stopDemo();return}if(role==='guest')return;audio();if(state==='play')go('pause');else if(state==='pause')go('play');else if(state==='ending'&&ph>ENDING.out)toTitle()}
 pauseBtn.addEventListener('pointerdown',e=>{e.preventDefault();togglePause()});
 addEventListener('keydown',e=>{if(e.key==='p'||e.key==='Escape'){e.preventDefault();togglePause()}});
@@ -8399,8 +8439,8 @@ return{dig:DIG,dug,dugUnder,digger,outOf,room,gap,back,below,dark,desk,slab:shel
 let last=0,acc=0;
 // silent the moment you look away, back when you return
 document.addEventListener('visibilitychange',()=>{if(ac&&ac.state!=='closed')document.hidden?ac.suspend():ac.resume()});
-for(const el of document.querySelectorAll('#d i,#pad button,#dbgbtn,#lost h2,#lost button,#join h2,#join button,#dbg h2,#dbg>div>button,small'))if(el.textContent.trim()){const s=el.textContent.trim();if(el.hasAttribute('aria-label'))el.dataset.say=el.getAttribute('aria-label');label(el,s);if(el.tagName==='I'){el.removeAttribute('role');el.removeAttribute('aria-label')}}
-function loop(n){requestAnimationFrame(loop);musicStep();acc+=Math.min(100,n-(last||n));last=n;let ran=false;while(acc>=1000/60-2){tick();acc-=1000/60;ran=true}dbgBtn.hidden=state!=='title'||role==='guest';if(dbgBtn.hidden)dbg.hidden=true;pauseBtn.hidden=!!demo||!!lost||role==='guest'||state!=='play'&&state!=='pause'&&!(state==='ending'&&ph>ENDING.out);if(ran){draw();feel()}if(ran){frames++;if(n-fpsAt>=1000){fps=fpsAt?Math.round(frames*1000/(n-fpsAt)):0;frames=0;fpsAt=n}}}
+for(const el of document.querySelectorAll('#d i,#pad button,#dbgbtn,#lost h2,#lost button,#join h2,#join button,#dbg h2,#dbg>div>button,#tag,#keyhint b'))if(el.textContent.trim()){const s=el.textContent.trim();if(el.hasAttribute('aria-label'))el.dataset.say=el.getAttribute('aria-label');label(el,s);if(el.tagName==='I'){el.removeAttribute('role');el.removeAttribute('aria-label')}}
+function loop(n){requestAnimationFrame(loop);musicStep();acc+=Math.min(100,n-(last||n));last=n;let ran=false;while(acc>=1000/60-2){tick();acc-=1000/60;ran=true}dbgBtn.hidden=state!=='title'||role==='guest';keyHint.hidden=state!=='title';if(dbgBtn.hidden)dbg.hidden=true;pauseBtn.hidden=!!demo||!!lost||role==='guest'||state!=='play'&&state!=='pause'&&!(state==='ending'&&ph>ENDING.out);if(ran){draw();feel()}if(ran){frames++;if(n-fpsAt>=1000){fps=fpsAt?Math.round(frames*1000/(n-fpsAt)):0;frames=0;fpsAt=n}}}
 requestAnimationFrame(loop);
 </script>
 
