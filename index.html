@@ -764,7 +764,7 @@ function quakeStep(){if(!city()||state!=='play'||sw||climb||climbed)return;
  // grit and chunks shaken off the roof
  if(n<70&&n%9===0){const x=cam+20+Math.random()*(W-40);splat(x,70,7,['#8c8490','#57505c','#c8b0a0']);beep(40+Math.random()*30,.15,28,'square')}}
 // on the highway, as he comes up over the edge
-function surgeTalk(cm){if(!surfacing()||state!=='play')return;const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l,y=96)=>says(((i===cur?p:S[i].p)||p).x-cm+9,y,l,i?'#d83c48':'#3c6cd8');
+function surgeTalk(cm){if(world>1||!surfacing()||state!=='play')return;const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l,y=96)=>says(((i===cur?p:S[i].p)||p).x-cm+9,y,l,i?'#d83c48':'#3c6cd8');
  const n=SURGE.all-boss.rise;
   if(n>=55&&n<130)say(me,two?['"FEEL THAT?','THE GROUND\'S SHAKING."']:['"THE GROUND IS SHAKING..."']);
   else if(n>=136&&n<204)say(two?1:me,['"WHAT IS THAT?!"']);
@@ -950,7 +950,7 @@ function newWorld(){use(0);world++;S[0].p=p;S[0].lives=lives;
 const smashing=()=>world>1&&!demo&&state==='play'&&hood()&&!!boss&&boss.on&&boss.intro>0;
 // hollow hill keeps three of its moments: the ground going from under them, the climb up the ladder, and what comes
 // up in front of the station. the talk in between, and the hatch, are over in a blink
-const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit'||station()&&state==='play'&&(sag>0||!!boss&&boss.on&&boss.intro>0&&boss.intro<=TURN+14)||city()&&state==='play'&&(climb?climb.n<170:!!fin&&!climbed)||bay()&&(state==='exit'||state==='play'&&(crashN>=0&&crashN<CRASH.free||rescuing()));
+const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit'||station()&&state==='play'&&(sag>0||!!boss&&boss.on&&boss.intro>0&&boss.intro<=TURN+14)||city()&&state==='play'&&(climb?climb.n<170:!!fin&&!climbed)||road()&&!riding&&(state==='exit'||state==='play'&&(surfacing()||farewell()))||bay()&&(state==='exit'||state==='play'&&(crashN>=0&&crashN<CRASH.free||rescuing()));
 function scene(){if(world<2||demo||treat())return false;if(state==='exit')return !hood()&&ph>40;if(hood()&&boss&&boss.on&&(boss.intro>0||boss.dying>0))return false;if(state!=='play')return false;const b=boss,d=b&&b.on?b.dying|0:0;
  if(d>0&&d<(grave()?215:lab()?FIN.fire:100))return false;
  return !!(chute>0||cutscene()||caving()||(duct()||lab())&&b&&b.on&&d>0)}
@@ -1908,7 +1908,7 @@ function lastThrow(){const b=boss;
  if(++g_.n%(g_.n<36?12:6)===0)beep(1100+g_.n*10,.05,600,'square');
  if(world<2&&g_.n<NADE.fuse)return;
  flash=14;shaken+=1;beep(60,1.2,24,'sawtooth');beep(40,1.4,30,'square');for(let i=0;i<6;i++)boom(g_.x+(i%3-1)*18,FLOOR-10-(i>>1)*24);
- each(()=>{if(touch(g_.x-34,FLOOR-60,68,60))hurt()});blown=Math.round(g_.x);toss=null;caveIn()}
+ if(world<2)each(()=>{if(touch(g_.x-34,FLOOR-60,68,60))hurt()});blown=Math.round(g_.x);toss=null;caveIn()}
 function drawToss(cm){if(!toss)return;const x=toss.x-cm,y=toss.y,lit=toss.n&&(toss.n<36?(toss.n>>3)&1:(toss.n>>2)&1);
  disc(x,y,5,'#10140c');disc(x,y,4,lit?'#ff3020':'#5c7c3c');disc(x-1,y-1,1.5,lit?'#ffe060':'#94b864');R(x-2,y-7,4,3,'#a8acb8');R(x+1,y-6,3,1,'#f0c030')}
 // dazed: what goes round his head
@@ -3306,7 +3306,7 @@ function stepOnce(){
   else finaleStep(b);
   let down=0;each(()=>{if(p.dead)down++},true);
   if(road()&&b.dying===1){bangs=[];shots=[]}
-  if(b.dying>=(lab()?FIN.go:road()?450:260)&&!down){state='exit';shots=[];each(()=>p.inv=0,true)}
+  if(b.dying>=(lab()?FIN.go:road()?world>1?175:450:260)&&!down){state='exit';shots=[];each(()=>p.inv=0,true)}
   return}
  if(hood()&&boss.on&&boss.hp<=0){boss.mv=0;if(boss.y<FLOOR-96)boss.y=Math.min(FLOOR-96,boss.y+7);mourn(boss);return}
  if(grave()&&boss.on&&boss.hp<=0){wormFalls(boss);return}
@@ -4860,7 +4860,7 @@ function selfDestruct(){const b=boss;if(!lab()||!b||!b.on||b.hp>0||b.dying<FIN.a
  for(let i=0;i<22;i++){const age=d-FIN.fall-i*4+(state==='exit'?ph:0);if(age<0)continue;const y=age*(3+i%3)%230+10;R((i*71+13)%W,y,3+i%4*2,3+i%3*2,i&1?'#585c68':'#34363e')}
  // the same voice box as the chopper's at the start, in red
  if(d<FIN.alarm+200)says(W/2,66,['FACILITY: "DATA BREACH CONFIRMED.','SELF-DESTRUCT SEQUENCE ACTIVATED.','EVACUATE IMMEDIATELY!"'],'#ff8078','#b00c18')}
-function farewellTalk(cm){if(!farewell()||state!=='play')return;const n=boss.dying,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
+function farewellTalk(cm){if(world>1)return;if(!farewell()||state!=='play')return;const n=boss.dying,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  if(n>50&&n<200)say(me,['"HOPEFULLY THAT THING','STAYS DEAD."']);
  else if(n>=230&&n<430)two?say(1,['"LOOK, BIKES! GRAB ONE.','LET\'S MOVE!"']):say(me,['"A MOTORBIKE! THAT\'S','MY WAY OUT OF HERE."'])}
 function lullTalk(cm){if(!breather()||state!=='play')return;const n=LULL-boss.intro,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
