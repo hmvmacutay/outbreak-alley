@@ -6862,7 +6862,11 @@ function gateWorld(cm){const sx=Math.round(END-232-cm),dx=Math.round(DX()-cm),to
  if(sx>-80&&sx<W+80){R(sx-70,70,140,56,'#05080e');R(sx-68,72,136,52,'#14243a');R(sx-68,72,136,2,'#38a8a0');R(sx-68,122,136,2,'#38a8a0');
   for(const [a,b] of [[-66,75],[63,75],[-66,118],[63,118]])R(sx+a,b,3,3,'#8890a0');
   fedoraMark(sx-42,80);g.textAlign='center';g.fillStyle='#e8f4f0';g.font='bold 15px monospace';ink('FEDORA',sx+20,98);g.font='bold 7px monospace';g.fillStyle='#78d0c8';ink('PHARMACEUTICALS',sx+20,111);
-  R(sx+44,72,9,3,'#14243a');crack(sx+50,112,12,'#05080e',4)}
+  R(sx+44,72,9,3,'#14243a');crack(sx+50,112,12,'#05080e',4);
+  const n=onGuard();if(n>=0){const on=(n>>3)&1,c=on?'#ff4030':'#7c1418',k=Math.min(1,n/7),h=52*k;R(sx-68,98-h/2,136,h,on?'#2c0608':'#16040a');
+   if(k===1){R(sx-68,72,136,3,c);R(sx-68,121,136,3,c);for(let i=0;i<9;i++){const x=sx-66+i*15+(n>>1)%15;if(x<sx+60){poly([[x,77],[x+6,77],[x+2,82],[x-4,82]],'#e0b020');poly([[x,113],[x+6,113],[x+2,118],[x-4,118]],'#e0b020')}}
+    words(sx,97,'! ALERT !',on?'#fff':'#ff5040',16);words(sx,108,'INTRUDER AT THE GATE','#ffd0c0',8)}
+   const beat=n/40|0;if(beat!==sirenBeat&&!skipping){sirenBeat=beat;if(n<170)beep(beat&1?760:520,.32,beat&1?520:760,'square')}}else sirenBeat=-1}
  if(dx>W+20||dx<-140)return;
  // seen at an angle: its face looks back down the corridor. the far jamb is higher and shorter than the near one
  const n=gateDown===null?-1:t-gateDown,dmg=Math.min(1,lockHits/GATE.hp);
@@ -6878,6 +6882,7 @@ function gateWorld(cm){const sx=Math.round(END-232-cm),dx=Math.round(DX()-cm),to
  g.restore();
  poly([[L-8,FLOOR],[L,FLOOR],[Rr+10,sill(Rr+10)],[Rr+10,sill(Rr+10)+7],[L-8,FLOOR+7]],'#0c0a10');
  for(let i=0;i<7;i++){const x=L-6+i*12;poly([[x,sill(x+2)],[x+6,sill(x+8)],[x+6,sill(x+8)+5],[x,sill(x+2)+5]],'#e0b020')}
+{const ga=onGuard();if(ga>=0){const f=Math.min(1,ga/8);for(const [lx,ly,o] of [[L+4,FLOOR-124,0],[Rr-4,FLOOR-146,2]]){const a=Math.PI/2+Math.sin(t/9+o)*1.1;g.globalAlpha=.24*f;poly([[lx,ly],[lx+Math.cos(a-.2)*130,ly+Math.sin(a-.2)*130],[lx+Math.cos(a+.2)*130,ly+Math.sin(a+.2)*130]],'#ff5030');g.globalAlpha=.35*f;disc(lx,ly,9,'#ff4030');g.globalAlpha=1;R(lx-5,ly-5,10,8,'#0c0a10');R(lx-4,ly-4,8,6,(t>>2)&1?'#ff6050':'#c01818')}}}
  poly([[L-7,FLOOR-120],[Rr+9,FLOOR-148],[Rr+9,FLOOR+31],[L-7,FLOOR+2]],'#0c0a10');poly([[L-5,FLOOR-117],[Rr+7,FLOOR-143],[Rr+7,FLOOR+27],[L-5,FLOOR+1]],'#4c4854');
  for(let i=0;i<8;i+=2){q(i/8,-.07,(i+1)/8,-.01,'#e0b020')}
  if(n>=0){q(0,0,1,1,'#07090f');for(const u of [.2,.52,.82]){q(u-.09,.3,u+.07,.8,'#101c24');q(u-.06,.32,u+.04,.345,(t+u*90|0)%70<50?'#3c9c90':'#1c3c3c')}q(0,.14,1,.155,'#1c2c34');
@@ -6904,13 +6909,13 @@ function gateBlast(dx,n){const top=FLOOR-118;
  if(n<150)for(let i=0;i<9;i++){const u=(n+i*17)%90;g.globalAlpha=.3*(1-u/90)*Math.min(1,(150-n)/60);disc(dx+14+(i*41)%56+Math.sin((u+i*9)/13)*5,FLOOR-10-u*1.1-(i%3)*12,5+u*.13,'#58545c')}
  g.globalAlpha=1}
 function gateTalk(cm){if(!duct()||state!=='play'&&state!=='exit'||gateSeen===null)return;const n=t-gateSeen,two=S.length>1&&!S[0].out&&!S[1].out,a=S[0].out?1:0,b=two?1:a,x=i=>(cur===i?p:S[i].p).x-cm+9,say=(i,l)=>says(x(i),120,l,i?'#d83c48':'#3c6cd8');
- if(gateDown!==null){const m=t-gateDown;if(m>45&&m<175)say(a,two?['"IT\'S OPEN.','STAY CLOSE."']:['"IT\'S OPEN.','HERE GOES."']);return}
+ if(gateDown!==null){const m=t-gateDown;if(world<2&&m>45&&m<175)say(a,two?['"IT\'S OPEN.','STAY CLOSE."']:['"IT\'S OPEN.','HERE GOES."']);return}
  if(gateTalking()&&!gateHeard){[[a,['"FEDORA','PHARMACEUTICALS..."']],[b,two?['"SO THIS IS WHERE','IT ALL STARTED."']:['"SO THIS IS WHERE','IT ALL STARTED..."']],[a,['"LOCKED. IT NEEDS','AN ACCESS CARD."']],
    [b,two?['"WHICH WE','DON\'T HAVE."']:['"WHICH I', 'DON\'T HAVE."']],[a,two?['"THEN FIND ITS','WEAK SPOT."']:['"IT HAS TO HAVE','A WEAK SPOT."']],[b,two?['"THERE! THE LOCK BOX.','SHOOT IT!"']:['"THE LOCK BOX...','THAT\'S MY WAY IN."']]]
    .forEach(([who,l],i)=>{if(n>5+i*100&&n<100+i*100)say(who,l)});return}
  if(gateClank>=6&&lockHits<6)say(a,two?['"NOT THE DOOR.','HIGHER, THE BOX!"']:['"THE DOOR\'S TOO THICK.','IT\'S THE BOX."'])}
 function alarmLight(cm){if(!duct()||!alerted()||state==='title'||state==='intro'||state==='over')return;const k=Math.sin((t-power)/11);
- const loud=Math.max(0,Math.min(1,1-(t-power-ALERT.alarm-260)/120));g.globalAlpha=(.13+.12*k)*(.28+.72*loud);R(0,-40,W,300,'#e01020');
+ const ga=gateAlert(),loud=Math.max(0,Math.min(1,1-(t-power-ALERT.alarm-260)/120),ga<0?0:Math.min(1,ga/8,(GUARDED-ga)/50));g.globalAlpha=(.13+.12*k)*(.28+.72*loud);R(0,-40,W,300,'#e01020');
  // beacons turning along the wall
  for(let bx=160-cm%320;bx<W+20;bx+=320){g.globalAlpha=.9;R(bx-4,62,8,7,k>0?'#ff5040':'#801810');g.globalAlpha=.2;const a=t/14;g.fillStyle='#ff4030';g.beginPath();g.moveTo(bx,66);g.lineTo(bx+Math.cos(a)*90,66+Math.sin(a)*60);g.lineTo(bx+Math.cos(a+.35)*90,66+Math.sin(a+.35)*60);g.fill()}
  g.globalAlpha=1}
@@ -6929,8 +6934,13 @@ const floored=(i,j)=>i===SPOTS.length-1&&j===0,rootY=(i,j)=>floored(i,j)?FLOOR-2
 const REPEL=20,SPAN=150;let felt=[],stung=[],fled=[],grabs=[];
 // the way into the lab: Fedora Pharmaceuticals. no card, so they shoot out the lock
 const DX=()=>END-130,INSIDE=()=>DX()+52,LOCK=34,GATE={hp:64,talk:610,fall:40,go:165,lo:34,hi:70};
+const GUARDED=200;let sirenBeat=-1;
+// how far into the door's own alert, or -1
+const gateAlert=()=>{const n=duct()&&world>1&&gateSeen!==null&&(state==='play'||state==='exit')?t-gateSeen:-1;return n>=0&&n<GUARDED?n:-1},
+ // the board and the lamps stay on for as long as the door does
+ onGuard=()=>duct()&&world>1&&gateSeen!==null&&(state==='play'||state==='exit')&&(gateDown===null||t-gateDown<70)?t-gateSeen:-1;
 let lockHits=0,gateAt=null,gateSeen=null,gateDown=null,gateClank=0,gateHeard=false;
-const gateShut=()=>duct()&&(gateDown===null||t-gateDown<GATE.fall),gateBlown=()=>duct()&&gateDown!==null&&(state==='play'||state==='exit'),gateTalking=()=>duct()&&state==='play'&&gateSeen!==null&&t-gateSeen<(gateHeard?90:GATE.talk);
+const gateShut=()=>duct()&&(gateDown===null||t-gateDown<GATE.fall),gateBlown=()=>duct()&&gateDown!==null&&(state==='play'||state==='exit'),gateTalking=()=>duct()&&state==='play'&&gateSeen!==null&&world<2&&t-gateSeen<(gateHeard?90:GATE.talk);
 // a pair spreads out from between its two tears, a left and a right. a lone one reaches back toward you
 const inward=(i,j)=>SPOTS[i].n>1?j?1:-1:SPOTS[i].d;
 // still out there looking: the screen stays put until he gives up or is driven off
@@ -6953,7 +6963,7 @@ const DECKED=1000,deckAt=x=>{const q=plats.find(([a,,w])=>x>=a-6&&x<=a+w+6);retu
 function feelFor(i,j){const x=SPOTS[i].x+j*SPAN,d=inward(i,j),two=SPOTS[i].n>1,lo=two?-64:-30,hi=two?90:150;let best=null,far=1e9;
  each(()=>{const u=(p.x+9-x)*d,c=Math.max(lo,Math.min(hi,u));if(Math.abs(u-c)<far){far=Math.abs(u-c);best=c;const top=deckAt(x+d*c);if(top<FLOOR&&p.y+33<=top+5)best+=DECKED}});return best}
 function gateStep(){if(!duct()||state!=='play')return;
- if(gateSeen===null){if(cam<END-W||armsOut())return;if(gateAt===null)gateAt=t;if(foes.some(f=>f.op===undefined)&&t-gateAt<300)return;gateSeen=t;foes=[];shots=[];return}
+ if(gateSeen===null){if(world>1){if(cam>=END-W-90&&!armsOut()){gateSeen=t;gateHeard=true;flash=Math.max(flash,3)}return}if(cam<END-W||armsOut())return;if(gateAt===null)gateAt=t;if(foes.some(f=>f.op===undefined)&&t-gateAt<300)return;gateSeen=t;foes=[];shots=[];return}
  if(t-gateSeen===(gateHeard?90:GATE.talk))gateHeard=true;
  if(gateDown!==null){const n=t-gateDown;if(n<GATE.fall&&n%7===0){boom(DX()+18+(n*13)%48,FLOOR-10-(n*11)%90);beep(60,.4,30,'square')}
   if(n>=GATE.go){state='exit';ph=0;shots=[];foes=[];each(()=>p.inv=0,true)}}}
