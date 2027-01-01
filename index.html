@@ -952,7 +952,7 @@ function newWorld(){use(0);world++;S[0].p=p;S[0].lives=lives;
 const smashing=()=>world>1&&!demo&&state==='play'&&hood()&&!!boss&&boss.on&&boss.intro>0;
 // hollow hill keeps three of its moments: the ground going from under them, the climb up the ladder, and what comes
 // up in front of the station. the talk in between, and the hatch, are over in a blink
-const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit'||station()&&state==='play'&&(sag>0||!!boss&&boss.on&&boss.intro>0&&boss.intro<=TURN+14)||city()&&state==='play'&&(climb?climb.n<170:!!fin&&!climbed)||road()&&!riding&&(state==='exit'||state==='play'&&(surfacing()||farewell()))||duct()&&(breaking()||waking()||gateBlown())||bay()&&(state==='exit'||state==='play'&&(crashN>=0&&crashN<CRASH.free||rescuing()));
+const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit'||station()&&state==='play'&&(sag>0||!!boss&&boss.on&&boss.intro>0&&boss.intro<=TURN+14)||city()&&state==='play'&&(climb?climb.n<170:!!fin&&!climbed)||road()&&!riding&&(state==='exit'||state==='play'&&(surfacing()||farewell()))||duct()&&(breaking()||waking()||gateBlown())||bay()&&(state==='exit'||state==='play'&&(crashN>=0&&crashN<CRASH.free||rescuing()))||lab()&&(state==='exit'||state==='play'&&(chute>0||!!boss&&boss.on&&(boss.intro>0||boss.dying>0)));
 function scene(){if(world<2||demo||treat())return false;if(state==='exit')return !hood()&&ph>40;if(hood()&&boss&&boss.on&&(boss.intro>0||boss.dying>0))return false;if(state!=='play')return false;const b=boss,d=b&&b.on?b.dying|0:0;
  if(d>0&&d<(grave()?215:lab()?FIN.fire:100))return false;
  return !!(chute>0||cutscene()||caving()||(duct()||lab())&&b&&b.on&&d>0)}
@@ -1334,6 +1334,7 @@ function drawFallingToKnees(b,x,fl,d){const k=kneel(d),low=finLow(),hip=KNEEL.hi
  if(k>0){g.globalAlpha=Math.min(1,k*2);kneeLegs(x,k);g.globalAlpha=1}}
 function finaleMove(){const n=boss.dying,low=finLow(),tx=END-W+[228,258][cur],from=low?tx:END-W+[196,206][cur],low_=FLOOR-33,top=low?low_:168-33,leap=n-FIN.jump-cur*10;
  p.vx=0;p.vy=0;p.prone=false;p.kick=p.kick||0;
+ if(world>1){const m=END-W+FINX+24,c=p.x+9,to=Math.abs(c-m)<62?m+(c<m?-62:62)-9:p.x,d=to-p.x;if(Math.abs(d)>.5){p.x+=Math.sign(d)*Math.min(1.6,Math.abs(d));p.vx=Math.sign(d)*1.4}p.dir=boss.x+24<p.x+9?-1:1;p.y=Math.min(low_,p.y+4);p.on=p.y>=low_;return}
  // eyes on him the whole way, even when that means backing up to the mark
  const face=()=>{p.dir=boss.x+24<p.x+9?-1:1};
  if(n<FIN.jump){const d=from-p.x;if(n>=FIN.walk&&Math.abs(d)>.5){const way=Math.sign(d);p.x+=way*Math.min(Math.abs(d),Math.max(1.5,Math.abs(d)/(FIN.jump-n)));p.vx=way*1.4}face();p.y=Math.min(low_,p.y+4);p.on=p.y>=low_;return}
@@ -1350,7 +1351,9 @@ function finaleStep(b){const d=b.dying,mid=b.x+24,[hx,hy]=finHeart(b);b.vx=1;
   if(d%9===0&&Math.abs(gap)>1){splat(b.x+10+Math.random()*28,FLOOR-3,5);beep(60,.12,35,'square')}}
  if(d===KNEEL.at+KNEEL.for){beep(50,.6,30,'square');splat(b.x+40,FLOOR-3,22);flash=3}
  if(d<FIN.fire&&d%5===0){splat(b.x+6+Math.random()*36,b.y+8+Math.random()*70,16);if(d%20===0){boom(b.x+8+Math.random()*32,b.y+20+Math.random()*50);beep(70+d%90,.18,35,'square')}}
- if(d===FIN.walk)each(n=>{S[n].kept={gun:p.gun,lvl:p.lvl,rapid:p.rapid};p.gun='P';p.lvl=1;p.rapid=false},true);
+ if(d===FIN.walk)each(n=>{S[n].kept={gun:p.gun,lvl:p.lvl,rapid:p.rapid};if(world<2){p.gun='P';p.lvl=1;p.rapid=false}},true);
+ if(world>1){if(d<BOOM&&d%12===0||d>BOOM&&d<FIN.drop+56&&d%8===0)boom(mid-26+Math.random()*52,(d<FIN.drop?FLOOR-80:FLOOR-34)+Math.random()*(d<FIN.drop?66:30));
+  if(d===168)b.dying=BOOM-1;if(d===FIN.drop+92)b.dying=FIN.alarm-1;if(d===FIN.alarm+125)b.dying=FIN.run+30}
  // up on the ledge, real pistol rounds, every one of them into his heart
  if(d===FIN.jump||d===FIN.jump+10&&pair())beep(200,.12,500);
  if(d>=FIN.fire&&d<BOOM){let i=0;each(()=>{const a=d-FIN.fire-i++*9,mx=p.x+9+p.dir*13,dx=hx-mx,dy=hy-p.y-13.5,far=Math.hypot(dx,dy),fly_=Math.round(far/5);
@@ -1408,6 +1411,10 @@ function stick(s){const [x,y]=heartAt(boss),e=[Math.round(x-boss.x),Math.round(y
 function drawLodged(b,cm){lodged=lodged.filter(l=>t-l.at<LORD.bleed);
  for(const l of lodged){const x=b.x+l.dx-cm,y=b.y+l.dy;g.globalAlpha=Math.min(1,2*(1-(t-l.at)/LORD.bleed));disc(x,y,4,'#70080f');disc(x,y,2,'#e8283c');
   for(let i=0;i<6;i++){const d=((t-l.at)*1.6+i*11)%34;R(x-7+(i*5)%15,y+d,2,3,i&1?'#a00c1c':'#e8283c')}g.globalAlpha=1}}
+// an ordinary round that finds the heart: a spurt and a run of blood, not the burst the laser gives
+let spurtAt=-99;
+const heartLine=s=>{if(!lab()||!boss||!boss.on)return false;const [hx,hy]=heartAt(boss),m=Math.hypot(s.vx,s.vy)||1;for(let d=0;d<80;d+=4)if(Math.abs(s.x+s.vx/m*d-hx)<=11&&Math.abs(s.y+s.vy/m*d-hy)<=13)return true;return false};
+function spurt(){if(t-spurtAt<4&&t>=spurtAt)return;spurtAt=t;const [x,y]=heartAt(boss),red=['#f03848','#d81828','#a00c1c','#6c0810'];splat(x,y,20,red);splat(x+(t&1?7:-7),y+8,10,red)}
 function gush(){const [x,y]=heartAt(boss),red=['#f03848','#d81828','#a00c1c','#6c0810'];flash=3;beep(70,.5,30,'sawtooth');
  splat(x,y,46,red);splat(x-9,y+6,24,red);splat(x+10,y-4,24,red);splat(x,y+18,18,red)}
 // stage 4's last fight, up on the highway: the first shot into his heart, and who fired it
@@ -1425,7 +1432,7 @@ function hitBoss(dmg,weak,fire,laser,by=1){if(city()&&boss.reach)return;dmg=blun
   if(healAt===null){dmg*=2;if(boss.hp-dmg<=boss.max/2){boss.hp=boss.max/2;healAt=t+HEAL.jump;flash=6;beep(60,1.2,30,'sawtooth');return}}
   // healing, nothing lands. after it, the countermeasure hits hard, and anything else only through the heart
   else{if(t-healAt<HEAL.drop||!laser&&!weak){boss.flash=2;return}
-   if(!laser)dmg=dmg/3*2;else{
+   if(!laser){dmg=dmg/3*2;spurt()}else{
    // a clean one in the heart is what kills him. anywhere else barely counts
    dmg=weak?LORD.heart:LORD.limb;if(weak)gush()}}}
  if(city()&&(boss.mv===5||boss.mv===7)){boss.flash=3;clang();return}
@@ -2006,12 +2013,22 @@ const LORE=[{at:40,len:420},{at:1130,len:450},{at:3670,len:760}],BULGE=290,TEAR=
 const BACK=[104,80],blobSpot=()=>LORE[1].at+240;
 let loreNext=0,loreAt=null,loreDue=null;
 // the first stop is only talk, said as you go. the others hold the picture
-const onAir=()=>lab()&&loreAt!==null&&loreNext>0&&t-loreAt<LORE[loreNext-1].len,chat=()=>loreNext===1&&onAir(),reading=()=>loreNext>1&&onAir();
+const onAir=()=>lab()&&loreAt!==null&&loreNext>0&&t-loreAt<LORE[loreNext-1].len,chat=()=>loreNext===1&&onAir(),brisk=()=>world>1&&!demo,reading=()=>!brisk()&&loreNext>1&&onAir();
 // how far into stop i we are: -1 not reached, a huge number once it is behind you
 const loreN=i=>loreNext<=i?-1:loreNext===i+1&&onAir()?t-loreAt:1e9;
-const loreHold=()=>!lab()?1e9:reading()?LORE[loreNext-1].at:loreNext<LORE.length?LORE[loreNext].at:1e9;
-const lorePending=()=>lab()&&!chat()&&loreNext<LORE.length&&cam>=LORE[loreNext].at;
-function loreStep(){if(!lab()||state!=='play'||boss.on||chute)return;
+const loreHold=()=>!lab()||brisk()?1e9:reading()?LORE[loreNext-1].at:loreNext<LORE.length?LORE[loreNext].at:1e9;
+const lorePending=()=>lab()&&!brisk()&&!chat()&&loreNext<LORE.length&&cam>=LORE[loreNext].at;
+function loreRun(){let L=-1e9;each(()=>{if(!p.dead)L=Math.max(L,p.x+9)},true);
+ if(!loreNext&&cam>=LORE[0].at){loreAt=t;loreNext=1;return}
+ if(chat()&&t-loreAt===190){beep(120,.3,60,'square');beep(900,.15,300)}
+ if(loreNext===1&&L>=LORE[1].at+4){loreNext=2;loreAt=L<LORE[1].at+90?t-BULGE:t-LORE[1].len-1;return}
+ if(loreNext===2&&onAir()){const n=t-loreAt,x=blobSpot();if(n<TEAR&&n%12===0){beep(70+(n-BULGE),.2,45,'square');flash=1}
+  if(n===TEAR){flash=4;beep(60,1,28,'sawtooth');beep(500,.3,90,'square');splat(LORE[1].at+155,150,44,['#c8b888','#e8dcb0','#70e0a0','#308868'])}
+  if(n>=LANDED){splat(x,FLOOR-6,30,['#70e0a0','#a0f0c8','#308868']);beep(45,.8,35,'sawtooth');foes.push({x:x-13,y:FLOOR-46,big:true,lard:true,hp:10,vx:L>x?.45:-.45,wait:40,flash:0});loreAt=t-LORE[1].len-1}
+  return}
+ // past the desk: the drive goes with you, and the place wakes up
+ if(loreNext===2&&L>=LORE[2].at+186){loreNext=3;loreAt=t-LORE[2].len-1;beep(1800,.04,700,'square');beep(240,.1,120,'square')}}
+function loreStep(){if(!lab()||state!=='play'||boss.on||chute)return;if(brisk()){loreRun();return}
  if(chat()&&t-loreAt===190){beep(120,.3,60,'square');beep(900,.15,300)}
  if(reading()){const i=loreNext-1,n=t-loreAt;
   if(i===1){
@@ -2075,7 +2092,7 @@ function mapSubject(x,feet,k){const pose=(t>>3)&3;g.save();g.translate(x,feet);g
 function loreDrive(x,y,k){g.save();g.translate(x,y);g.scale(k,k);loreBox(-11,-6,18,12,'#08080c','#30343c');R(-9,-4,14,2,'#585c68');loreBox(7,-4,7,8,'#08080c','#c8ccd8');R(9,-2,3,1,'#30343c');R(9,1,3,1,'#30343c');R(-9,0,10,4,'#e8e0d0');loreText('FDR',-4,3.6,'#601018',4);R(3,1,2,2,'#58f070');g.restore()}
 function loreProps(cm){if(!lab()||state==='title')return;[loreSoap,loreMap,LAB8.desk].forEach((draw_,i)=>{const X=LORE[i].at-cm;if(X>-320&&X<W)draw_(X)})}
 // what is said at each stop, and what comes up over the picture
-function loreShow(cm){if(!onAir()||state!=='play')return;const i=loreNext-1,n=t-loreAt,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,
+function loreShow(cm){if(!onAir()||state!=='play'||brisk())return;const i=loreNext-1,n=t-loreAt,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,
  say=(who,from,to,lines)=>{if(n>=from&&n<to)says(((who===cur?p:S[who].p)||p).x-cm+9,40,lines,who?'#d83c48':'#3c6cd8')};
  if(i===0){say(me,30,190,['"SOAP? ALL THIS SECURITY','FOR SOAP?"']);
   if(two)say(1,220,390,['"THERE\'S SOMETHING','UNDERNEATH..."']);else say(me,220,390,['"...THAT\'S NOT SOAP."'])}
@@ -2130,7 +2147,7 @@ const FINX=116,FIN={walk:40,jump:160,say:235,fire:380,drop:525,over:620,
 // the hole he leaves in the lab's ceiling. it cracks, gives way, and stays broken with the rubble under it
 
 function dropIn(b){const hold=lab()?LAST.hold:AGAIN.hold,n=--b.intro-hold,x=b.x+24;
- if(n<=0){b.y=FLOOR-96;if(!b.intro)b.cool=40;return}
+ if(n<=0){if(lab()&&world>1&&n<-26)b.intro=0;b.y=FLOOR-96;if(!b.intro)b.cool=40;return}
  if(n>90){b.y=-300;if(n%14===0){splat(x+(n%28?16:-16),lab()?72:40,6,['#8c8490','#57505c','#c8b0a0','#38303c']);beep(70,.2,40,'square');flash=1}return}
  if(n===90){beep(60,1,25,'sawtooth');if(lab()){flash=8;beep(45,1.2,22,'sawtooth');for(let i=0;i<6;i++)boom(x-40+i*16,70+(i&1)*10);splat(x,74,44,['#8c8490','#57505c','#c8b0a0','#38303c'])}}
  const k=Math.min(1,(90-n)/40);b.y=-90+(FLOOR-6)*k*k;
@@ -3112,7 +3129,7 @@ function stepOnce(){
   if(!left)go('clear');return}
  if(state==='exit'&&ride()){let left=0;each(n=>{if(mounted>>n&1)return;p.on=true;p.prone=false;p.dir=1;p.vx=1.6;p.x+=p.vx;p.y=FLOOR-33;if(p.x-cam>=226)mounted|=1<<n;else left++},true);if(!left&&ph>20)go('clear');return}
  if(state==='exit'){let left=0;each(()=>{p.on=true;p.prone=false;p.dir=1;p.vx=1.4;p.x+=p.vx;p.y=Math.min(FLOOR-33,p.y+3);if(lab()&&boss){const u=(p.x+9-boss.x-24)/60;if(Math.abs(u)<1){p.y=FLOOR-33-44*(1-u*u);p.on=false}}if(p.x<=cam+W+14)left++},true);if(!left)go('clear');return}
- if(state==='clear'){if(ph>60){if(stage>=8){go('ending');if(world>1)ph=ENDING.the-30;wasB=1;if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}else nextStage()}return}
+ if(state==='clear'){if(ph>60){if(stage>=8){go('ending');wasB=1;if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}else nextStage()}return}
  if(state==='ending'){let b=0;each(()=>{if(K.b)b=1},true);if(b&&!wasB&&ph>ENDING.out)return newWorld();wasB=b;return}
  if(state==='intro'){if(ph>(opening()?90:world>1?170:280)||press&&ph>30)go('play');return}
  if(state==='over'&&tries<=0){if(ph>210||press&&ph>50)toTitle();return}
@@ -3282,7 +3299,7 @@ function stepOnce(){
   if(pipesLive())LAMPS.forEach((wx,i)=>{const r=boss.on&&boss.mv===4&&boss.pin===i?30:9;if(!s.done&&wx<CAVE&&inView(wx)&&!sealed(wx,i)&&lamps[i]<=0&&at(wx-r,40,r*2,FLOOR-40)){s.done=1;if(!theirs)hitPipe(i)}});
   if(!s.done&&grave()&&boss.on&&boss.hp>0&&boss.arms)boss.arms.forEach((a,i)=>{if(!s.done&&a.hp>0&&!s.seen.includes(a)&&armPts(a,Math.min(1,Math.max(0,a.n)/60)).some(([x,y,r])=>y<FLOOR-4&&at(x-r,y-r,r*2,r*2))){strike(a);if(!theirs)hitArm(i,s.dmg)}});
   if(lordOpen()){const z=!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!s.seen.includes(boss)&&lordHit(s,at);if(z){s.seen.push(boss);s.done=1;if(z===2)stick(s);if(!theirs)hitBoss(s.dmg,z===2,false,s.k==='L')}}
-  else if(!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!(city()&&boss.reach)&&!s.seen.includes(boss)&&(at(...lab()?lordBox(boss):[boss.x,boss.y,hood()||grave()?60:48,BT()])||grave()&&biting(at))){strike(boss);if(s.k==='L')s.spent=true;if(!theirs){shove=Math.abs(s.vx)>.4?Math.sign(s.vx):0;hitBoss(s.dmg,atHeart(s),s.k==='F',s.k==='L',s.own|0);shove=0}}
+  else if(!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!(city()&&boss.reach)&&!s.seen.includes(boss)&&(at(...lab()?lordBox(boss):[boss.x,boss.y,hood()||grave()?60:48,BT()])||grave()&&biting(at))){strike(boss);if(s.k==='L')s.spent=true;if(!theirs&&heartLine(s)){stick(s);spurt()}if(!theirs){shove=Math.abs(s.vx)>.4?Math.sign(s.vx):0;hitBoss(s.dmg,atHeart(s),s.k==='F',s.k==='L',s.own|0);shove=0}}
   const w=!s.done&&stopsAt(s);if(w){s.done=1;if(!s.bad){const box=standing().find(([x,bw,bh])=>breakable(x)&&w[0]>=x-1&&w[0]<=x+bw+1&&w[1]>=FLOOR-Math.max(bh,HIPTOP)-1);if(box)hitBox(...box)}struck({...s,x:w[0],y:w[1]},theirs?1:0)}
  }
  for(const q of drones)if(q.back&&q.x>cam+W+34)q.x=cam-24;
@@ -6771,7 +6788,7 @@ function breakout(n){const two=pair()?2:1,GY=176,WY=GY+16,J=34,OUT=30,leave=i=>3
   survivor(i,sx(x),GY-2,run(i)>0?1+((n>>2)%6):0)}
  if(n===20)beep(140,.4,60,'square');if(n===leave(0)||two>1&&n===leave(1))beep(200,.12,500);if(n===lands(0)-J||two>1&&n===lands(1)-J)beep(200,.12,500);if(n===lands(two-1)+10)beep(70,.9,160,'sawtooth');
  // spotted: said out loud, the bubble staying with the first one down the pier
- if(n>220&&n<lands(0)+30){const said=two>1?['"A BOAT! THIS IS OUR WAY','OUT OF THIS ISLAND."']:['"A BOAT! I SHOULD BE','ABLE TO ESCAPE WITH IT."'],
+ if(world<2&&n>220&&n<lands(0)+30){const said=two>1?['"A BOAT! THIS IS OUR WAY','OUT OF THIS ISLAND."']:['"A BOAT! I SHOULD BE','ABLE TO ESCAPE WITH IT."'],
   seat=PORT.boat+SEAT[0]*1.2,at0=n<lands(0)-J?sx(at(0)):n<lands(0)?sx(PORT.edge+(seat-PORT.edge)*(n-lands(0)+J)/J):sx(seat);
   g.font='bold 8px monospace';const w=Math.max(...said.map(l=>inked(l).width))+10,h=said.length*10+5,y=84,x=Math.max(w/2+3,Math.min(W-w/2-3,at0));
   g.textAlign='center';R(x-w/2-1,y-1,w+2,h+2,'#3c6cd8');R(x-w/2,y,w,h,'#100c18');R(Math.max(x-w/2+4,Math.min(x+w/2-8,at0-2)),y+h+1,4,3,'#3c6cd8');g.fillStyle='#f4f0e0';said.forEach((l,i)=>ink(l,x,y+10+i*10))}
@@ -7739,7 +7756,7 @@ function selfCheck(){if(p.inv||p.dead||caving())return;const dx=ride()?cam-hazCa
 function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.life--;if(covered(e.x,e.y)?.k==='c')e.life=0;
   const z=e.k==='F'?10:4,at=e.k==='L'?(x,y,w,h)=>along(e,(px,py)=>hit(px-4,py-4,8,8,x,y,w,h)):(x,y,w,h)=>hit(e.x-z/2,e.y-z/2,z,z,x,y,w,h);
   const land=(type,id,x,y,w,h)=>{if(e.life<=0||e.seen.includes(type+':'+id)||!at(x,y,w,h))return false;
-   e.seen.push(type+':'+id);if(type===1)sfx('hit',.32,1,3);landed.push([++seq,type!==4?type:e.k==='L'?atHeart(e)?13:12:atHeart(e)?7:e.k==='F'?8:4,id,e.dmg]);if(landed.length>12)landed.shift();if(!e.pierce)e.life=0;return true};
+   e.seen.push(type+':'+id);if(type===4&&heartLine(e))spurt();if(type===1)sfx('hit',.32,1,3);landed.push([++seq,type!==4?type:e.k==='L'?atHeart(e)?13:12:atHeart(e)?7:e.k==='F'?8:4,id,e.dmg]);if(landed.length>12)landed.shift();if(!e.pierce)e.life=0;return true};
   for(const f of foes)if(!shielded(f))land(1,f.id,f.x,f.y-crown(f),wide(f),tall(f)+crown(f));
   for(const v of birds)land(2,v.id,v.x,v.y,21,12);
   for(const q of drones)land(3,q.id,q.x,q.y,29,18);
