@@ -589,9 +589,9 @@ function sfx(id,g=1,rate=1,gap=0){if(skipping)return;if(role==='host'&&guestLink
  if(!ac||demo&&ac.state!=='running')return;if(gap&&t>=fxAt[id]&&t-fxAt[id]<gap)return;fxAt[id]=t;buses();
  const b=heardFx[id]||(heardFx[id]=SND.effect(id,RATE)),s=ac.createBufferSource(),v=ac.createGain();s.buffer=b;s.playbackRate.value=rate;v.gain.value=g;s.connect(v).connect(fxBus);s.start()}
 // what should be playing this moment. nothing at all is an answer too: before he comes, and once it is over
+const spawning=()=>!demo&&(state==='play'||state==='intro')&&(opening()||state==='play'&&(landing()||briefing()||arriving()||waking())),VOL=.55,volume=()=>spawning()&&world<2&&!(opening()&&state==='play'&&op>SCENE().chop-20)?VOL*.38:VOL;
 function wanted(){if(demo||state==='title'||state==='over'||state==='exit'||state==='clear')return null;const k=theme(),own=String(k+1);
- if(state==='ending')return '1';if(state==='intro')return opening()?null:own;
- if(opening())return op>SCENE().chop-20?own:null;
+ if(state==='ending')return '1';if(state==='intro'||spawning())return own;
  if(lab()&&reading())return own;if(cutscene())return null;
  const b=boss&&boss.on?boss:null,calm=b&&(b.dying||b.intro||b.rise);
  if(k===3){if(topside)return b&&!calm?'boss':null; // the road is quiet until he climbs onto it
@@ -605,7 +605,7 @@ function cook(){if(cooking)return;const k=state==='title'?0:theme(),need=[String
  {const held=Object.keys(tunes);if(held.length>8)for(const id of held)if(!need.includes(id)&&id!==trackNow)delete tunes[id]}
  const id=need.find(n=>!tunes[n]);if(!id)return;cooking=true;SND.loop(id,RATE).then(b=>{tunes[id]=b}).catch(()=>{tunes[id]=0}).finally(()=>{cooking=false})}
 function musicStep(){if(!ac||ac.state!=='running')return;buses();cook();
- const id=wanted(),b=id&&tunes[id];musicBus.gain.setTargetAtTime(state==='pause'?.18:ac.currentTime<hush1?.14:.55,ac.currentTime,ac.currentTime<hush1?.03:.08);
+ const id=wanted(),b=id&&tunes[id];musicBus.gain.setTargetAtTime(state==='pause'?.18:ac.currentTime<hush1?.14:volume(),ac.currentTime,ac.currentTime<hush1?.03:volume()<VOL?.12:.3);
  if(id===trackNow&&(playing||!id)||id&&!b)return;const now=ac.currentTime;
  if(playing){const {s,v,at,id:was,len}=playing;v.gain.setTargetAtTime(0,now,id?.12:.25);s.stop(now+1.5);left[was]=[stage,(now-at)%len];playing=null}
  trackNow=id;if(!id)return;
