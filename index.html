@@ -354,7 +354,7 @@ const BOX_HITS=4;let dents={},dentAt={};
 const breakable=x=>!(hood()&&!ST1.soft(x))&&!(grave()&&!ST2.soft(x))&&!road()&&!ride()&&!(city()&&x>=CAVE)&&!(station()&&x>=SPLIT);
 const smashedBox=x=>breakable(x)&&dents[x]>=BOX_HITS;
 // one in eight of them, or of the empty crates, was hiding something. nothing before the gun wakes up in stage 3
-const HIDDEN=1/8,stash=(x,y)=>{if(hood()||grave()||Math.random()>=HIDDEN*(!duct()?1:x<1150?1:x<2600?.5:0))return;const pool=GUN_POOL();items.push({x,y,vy:-3.4,k:pool[Math.random()*pool.length|0]});beep(900,.2,1800,'triangle')};
+const HIDDEN=1/8,stash=(x,y)=>{if(hood()||grave()||city()||Math.random()>=HIDDEN*(!duct()?1:x<1150?1:x<2600?.5:0))return;const pool=GUN_POOL();items.push({x,y,vy:-3.4,k:pool[Math.random()*pool.length|0]});beep(900,.2,1800,'triangle')};
 // a hip shot has to be able to reach even the lowest of them
 const HIPTOP=22;
 // what they are made of
@@ -365,7 +365,7 @@ function hitBox(x,w,h){dents[x]=(dents[x]|0)+1;dentAt[x]=t;
 const BAIT=2980;LAMPS.splice(LAMPS.indexOf(2500)+1,0,BAIT);
 const sealed=(wx,i)=>wx===BAIT&&ci<=3&&!(boss&&boss.on&&boss.mv===4&&boss.pin===i);
 // boxes of rubbish to shoot open. a few have something useful buried in them
-const TRASH=[[260,'0'],[640,'S'],[800,'0'],[1180,'0'],[1600,'M'],[1830,'0'],[2220,'0'],[2560,''],[2760,'0'],[3200,''],[3400,'0'],[3600,'S'],[3720,'0']];
+const TRASH_AT=[[260,'0'],[640,'S'],[800,'0'],[1180,'0'],[1600,'M'],[1830,'0'],[2220,'0'],[2760,'0'],[3200,''],[3720,'0']],TRASH=()=>TRASH_AT.map(([x,k])=>[x,world>1&&x===1600?'':k]);
 // the cleaner who was burning them, and the module still on him
 const MOD_X=2300,SNIFF_AT=1300;let sniffAt=null,modAt=null;
 const LEDGES=[0,1,2,3,4,5,6,7,8].map(i=>[CAVE+[30,110,190,110][i%4],FLOOR-42*(i+1),64]),TOP_FLOOR=[CAVE-20,FLOOR-HIGH,W+40];
@@ -602,7 +602,7 @@ function wanted(){if(demo||state==='title'||state==='over'||state==='exit'||stat
  return b?calm?null:SONG[k]||own:own}
 // made ready ahead of time, one after the other: this stage, whoever waits at the end of it, then the next stage
 function cook(){if(cooking)return;const k=state==='title'?0:theme(),need=[String(k+1),SONG[k],k<7?String(k+2):'1'].filter(Boolean);
- for(const id in tunes)if(!need.includes(id)&&id!==trackNow)delete tunes[id];
+ {const held=Object.keys(tunes);if(held.length>8)for(const id of held)if(!need.includes(id)&&id!==trackNow)delete tunes[id]}
  const id=need.find(n=>!tunes[n]);if(!id)return;cooking=true;SND.loop(id,RATE).then(b=>{tunes[id]=b}).catch(()=>{tunes[id]=0}).finally(()=>{cooking=false})}
 function musicStep(){if(!ac||ac.state!=='running')return;buses();cook();
  const id=wanted(),b=id&&tunes[id];musicBus.gain.setTargetAtTime(state==='pause'?.18:ac.currentTime<hush1?.14:.55,ac.currentTime,ac.currentTime<hush1?.03:.08);
@@ -771,7 +771,7 @@ function surgeTalk(cm){if(!surfacing()||state!=='play')return;const two=S.length
   else if(n>=214)say(me,['"NO WAY...','IT CLIMBED UP HERE?!"'],64);}
 function quakeTalk(cm){if(!city()||state!=='play'||climbed)return;const two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  // the cave-in takes the power with it
- if(climb){const n=climb.n;if(n>=55&&n<170)say(two?1:me,two?['"THE POWER\'S GONE!','GET YOUR LIGHT ON!"']:['"THE POWER\'S GONE...','LIGHT ON."']);return}
+ if(climb){const n=climb.n;if(world<2&&n>=55&&n<170)say(two?1:me,two?['"THE POWER\'S GONE!','GET YOUR LIGHT ON!"']:['"THE POWER\'S GONE...','LIGHT ON."']);return}
  if(fin)return;asap=true;
  // every time he drops it means a little less, and the last time they are sure
  if(boss.on&&boss.reach){if(boss.reach>15&&boss.reach<110)say(me,ci<2?two?['"HE\'S DOWN!','COME ON!"']:['"ALRIGHT, HE\'S DOWN.','GOTTA KEEP MOVING."']:ci===2?['"WHY WON\'T HE','STAY DOWN?!"']:ci===3?['"STAY DOWN','THIS TIME!"']:['"THAT HAS TO BE','THE LAST OF HIM."']);asap=false;return}
@@ -782,7 +782,7 @@ function quakeTalk(cm){if(!city()||state!=='play'||climbed)return;const two=S.le
  if(known===null){if(boss.on&&n>=360)known=t;return}
  const k=t-known;if(!boss.on)return;asap=true;if(k>=8&&k<100)say(me,['"NO WAY...','IT\'S STILL ALIVE?"']);
  else if(k>=112&&k<215)say(two?1:me,two?['"HE FOLLOWED US DOWN.','KEEP MOVING!"']:['"HE FOLLOWED ME','DOWN HERE..."']);asap=false}
-function moduleStep(){if(!city()||state!=='play'||sw||climb||climbed)return;
+function moduleStep(){if(world>1||!city()||state!=='play'||sw||climb||climbed)return;
  if(sniffAt===null&&cam>=SNIFF_AT&&(!boss.on||boss.reach)&&!line&&!waiting.length&&!talking()){sniffAt=t;beep(900,.2,1800,'triangle');beep(2000,.12,300,'sawtooth')}
  if(modAt!==null)return;let got=false;each(()=>{if(!p.dead&&p.x+14>=MOD_X)got=true},true);if(!got)return;
  modAt=t;powerUp();each(()=>{if(world>1&&p.gun!=='N')return;if(p.gun!=='F'){p.rapid=false;p.lvl=1;p.gun='F'}},true)}
@@ -797,7 +797,7 @@ function findTalk(cm){if(!city()||state!=='play'||climb||climbed)return;const tw
 function cleaner(cm){const x=Math.round(MOD_X-cm);if(x<-70||x>W+70)return;
  // a shade under the players' own scale, and dulled so he sits back against the brickwork
  g.globalAlpha=.88;g.drawImage(art('cleaner',200,130,paintCleaner,false,false),x-25,FLOOR-33,52,34);g.globalAlpha=1;
- if(modAt!==null)return;const bob=Math.round(Math.sin(t/12)*1.5),cx=x-24,cy=FLOOR-13+bob;
+ if(modAt!==null||world>1)return;const bob=Math.round(Math.sin(t/12)*1.5),cx=x-24,cy=FLOOR-13+bob;
  g.save();g.translate(cx,cy);g.scale(.7,.7);chip('F');g.restore();if((t>>3)&1){R(cx+4,cy-5,2,3,'#ffe880');R(cx-4,cy+4,3,2,'#ffe880');R(cx+11,cy+4,3,2,'#ffe880')}}
 // W200 H130: seated against the wall in a full protective suit, legs out toward the way you came
 function paintCleaner(S){S.soft=true;const gy=124,suit='#d8b028',lit='#f0d058',shade='#9c7818',deep='#6c5010',rubber='#24222a',rub2='#3c3a46',steel='#788088';
@@ -895,7 +895,7 @@ function rumble(){for(const c of cracks)if(!--c[3]){SINK.push(c.slice(0,3));boom
  cracks=cracks.filter(c=>c[3]>0);
  if(tremor){tremor--;if(tremor===96)sinkIn();if(tremor%9===0&&tremor>25)beep(45+Math.random()*25,.16,30,'square')}
  else if(!zone&&!trip&&!boss.on&&cam>=tremorAt&&cam<DIG-260){tremor=110;tremors++;tremorAt=cam+360+Math.random()*240;beep(40,1.1,28,'sawtooth')}}
-function begin(){againN=0;SP=spFresh();SH=[0,0];surge=0;SMASHED=[];crew=0;scareAt=null;ST1.fresh();LAB8.fresh();passed.clear();dropN=0;loreNext=0;loreAt=null;loreDue=null;rigs=[];rigAt=700;rigN=0;yard=null;droneAt=null;chute=0;tankHits=[0,0];lodged=[];crashN=-1;panelN=0;vigilN=-1;SURF=[];felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;burst7=[];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;ST2.fresh();ST3.fresh();ST6.fresh();ST4.fresh();tremorAt=480+Math.random()*60;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
+function begin(){if(PAINT.size>700){for(const c of PAINT.values())if(c&&c.width)c.width=0;PAINT.clear();SHAPES.clear();readied=0}againN=0;SP=spFresh();SH=[0,0];surge=0;SMASHED=[];crew=0;scareAt=null;ST1.fresh();LAB8.fresh();passed.clear();dropN=0;loreNext=0;loreAt=null;loreDue=null;rigs=[];rigAt=700;rigN=0;yard=null;droneAt=null;chute=0;tankHits=[0,0];lodged=[];crashN=-1;panelN=0;vigilN=-1;SURF=[];felt=[];stung=[];fled=[];grabs=[];lockHits=0;gateAt=null;gateSeen=null;gateDown=null;gateClank=0;healAt=null;supplyN=0;if(!duct()){woke=false;gateHeard=false}power=null;burst7=[];bombGiven=false;homeGiven=false;wrecks=[];mounted=0;crushed=0;scars=[];lurk=0;fin=0;toss=null;blown=null;dents={};dentAt={};SURF=[];topside=false;riding=theme()===4;smashed=0;jam=shaken=0;armedAt=null;cutAt=null;blk=null;known=null;falls=[];sniffAt=null;modAt=null;wrecked=0;wi=0;fires=[];cover=[];sag=ni=craters=0;sunk=false;bangs=[];zone=trip=0;tremor=tremors=0;cracks=[];SINK.length=0;ST2.fresh();ST3.fresh();ST6.fresh();ST4.fresh();tremorAt=480+Math.random()*60;tomb=null;climb=null;climbed=false;lamps=LAMPS.map(()=>0);layout();if(station())cover=[wall(END-300),wall(END-220)];cam=0;shots=[];foes=[];birds=[];gore=[];blasts=[];drones=[];fx=[];bt=320;dt=0;spawn=60;flash=0;gi=0;ci=0;topT=0;
  stock();
  const hp=ride()?70:!theme()&&S.filter(q=>!q.out).length<2?90:BOSS_HP[theme()];boss={x:END-74,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:-.4,cool:90,flash:0,on:false};
  items=road()&&!riding?[{x:150,y:150,k:'S'}]:[];
@@ -950,7 +950,7 @@ function newWorld(){use(0);world++;S[0].p=p;S[0].lives=lives;
 const smashing=()=>world>1&&!demo&&state==='play'&&hood()&&!!boss&&boss.on&&boss.intro>0;
 // hollow hill keeps three of its moments: the ground going from under them, the climb up the ladder, and what comes
 // up in front of the station. the talk in between, and the hatch, are over in a blink
-const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit'||station()&&state==='play'&&(sag>0||!!boss&&boss.on&&boss.intro>0&&boss.intro<=TURN+14)||bay()&&(state==='exit'||state==='play'&&(crashN>=0&&crashN<CRASH.free||rescuing()));
+const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit'||station()&&state==='play'&&(sag>0||!!boss&&boss.on&&boss.intro>0&&boss.intro<=TURN+14)||city()&&state==='play'&&(climb?climb.n<170:!!fin&&!climbed)||bay()&&(state==='exit'||state==='play'&&(crashN>=0&&crashN<CRASH.free||rescuing()));
 function scene(){if(world<2||demo||treat())return false;if(state==='exit')return !hood()&&ph>40;if(hood()&&boss&&boss.on&&(boss.intro>0||boss.dying>0))return false;if(state!=='play')return false;const b=boss,d=b&&b.on?b.dying|0:0;
  if(d>0&&d<(grave()?215:lab()?FIN.fire:100))return false;
  return !!(chute>0||cutscene()||caving()||(duct()||lab())&&b&&b.on&&d>0)}
@@ -978,12 +978,12 @@ const briefing=()=>scan>0&&station();
 // the gun wakes up as the story goes: spread and rapid first, then flame, the super bomb, homing and laser
 // a new world: every gun from the first street on, the laser the rarest of them. two drones a stage where there used to be
 // none, each just ahead of a hard stretch, and never on the bikes, where it is the pistol or nothing
-const AGAIN_DROPS={1:[[820,'SH'],[2430,'SFL']],2:[[1050,'SF'],[4080,'FHL']],3:[[2450,'SH'],[5650,'FHL']],4:[[1450,'SM'],[2900,'HL']],8:[[1180,'SFH'],[4560,'FHL']]};let againN=0;
+const AGAIN_DROPS={1:[[820,'SH'],[2430,'SFL']],2:[[1050,'SF'],[4080,'FHL']],3:[[2450,'SH'],[5650,'FHL']],8:[[1180,'SFH'],[4560,'FHL']]};let againN=0;
 function againDrones(){if(world<2||demo||scene())return;const L=AGAIN_DROPS[stage];if(!L||againN>=L.length||cam<L[againN][0]||boss&&boss.on||topside)return;
  const [at,k]=L[againN++];if(cam-at>240)return;drones.push({x:cam-24,y:80,base:80+Math.random()*30,age:0,k:k[Math.random()*k.length|0],c:cam});beep(700,.12,1000,'square')}
 const GUN_POOL=()=>world>1&&!demo?'SSMMFFHHL':stage>=8?'SMFH':stage>=7||stage>=6&&boss&&boss.on?'SMFH':stage>4||stage===4&&modAt!==null?'SMF':'SM';
 const pickGun=()=>stage>5&&Math.random()<NUKE?'X':GUN_POOL()[Math.random()*GUN_POOL().length|0];
-function stock(){crates=bay()?stacks():station()?[...CRATE_AT.map(([x,y,k])=>({x,y,k,open:false})),...EMPTY.map(x=>({x,y:FLOOR,k:'0',open:false})),{x:SPLIT+690,y:FLOOR,k:'',open:false},...CARS.map(x=>({x,y:FLOOR,k:'c',hp:3,open:false}))]:city()?TRASH.map(([x,k])=>({x,y:FLOOR,k,open:false})):[];scan=station()&&!briefed?1:0}
+function stock(){crates=bay()?stacks():station()?[...CRATE_AT.map(([x,y,k])=>({x,y,k,open:false})),...EMPTY.map(x=>({x,y:FLOOR,k:'0',open:false})),{x:SPLIT+690,y:FLOOR,k:'',open:false},...CARS.map(x=>({x,y:FLOOR,k:'c',hp:3,open:false}))]:city()?TRASH().map(([x,k])=>({x,y:FLOOR,k,open:false})):[];scan=station()&&!briefed?1:0}
 function crack_(c){if(c.open)return;
  if(c.k==='c'){if(--c.hp>0){beep(300,.08,120,'square');return}c.open=true;
   for(let i=0;i<4;i++)boom(c.x+4+i*12,c.y-14-(i&1)*14);beep(50,.8,25,'sawtooth');flash=4;
@@ -1906,14 +1906,14 @@ function lastThrow(){const b=boss;
  const g_=toss;if(!g_)return;
  if(g_.y<FLOOR-4){g_.x+=g_.vx;g_.vy+=.15;g_.y=Math.min(FLOOR-4,g_.y+g_.vy);return}
  if(++g_.n%(g_.n<36?12:6)===0)beep(1100+g_.n*10,.05,600,'square');
- if(g_.n<NADE.fuse)return;
+ if(world<2&&g_.n<NADE.fuse)return;
  flash=14;shaken+=1;beep(60,1.2,24,'sawtooth');beep(40,1.4,30,'square');for(let i=0;i<6;i++)boom(g_.x+(i%3-1)*18,FLOOR-10-(i>>1)*24);
  each(()=>{if(touch(g_.x-34,FLOOR-60,68,60))hurt()});blown=Math.round(g_.x);toss=null;caveIn()}
 function drawToss(cm){if(!toss)return;const x=toss.x-cm,y=toss.y,lit=toss.n&&(toss.n<36?(toss.n>>3)&1:(toss.n>>2)&1);
  disc(x,y,5,'#10140c');disc(x,y,4,lit?'#ff3020':'#5c7c3c');disc(x-1,y-1,1.5,lit?'#ffe060':'#94b864');R(x-2,y-7,4,3,'#a8acb8');R(x+1,y-6,3,1,'#f0c030')}
 // dazed: what goes round his head
 function daze(x,y){for(let i=0;i<3;i++){const a=t/9+i*2.1;disc(x+Math.cos(a)*16,y+Math.sin(a)*5,2,'#ffe060');disc(x+Math.cos(a)*16,y+Math.sin(a)*5,1,'#fff')}}
-function chaseTalk(cm){if(!city()||state!=='play'||climbed||climb||!boss.on)return;const me=S[0].out?1:0,col=me?'#d83c48':'#3c6cd8',say=l=>{asap=true;says(((me===cur?p:S[me].p)||p).x-cm+9,96,l,col);asap=false};
+function chaseTalk(cm){if(world>1&&fin||!city()||state!=='play'||climbed||climb||!boss.on)return;const me=S[0].out?1:0,col=me?'#d83c48':'#3c6cd8',say=l=>{asap=true;says(((me===cur?p:S[me].p)||p).x-cm+9,96,l,col);asap=false};
  if(boss.mv===4&&!boss.reach&&boss.mt<110&&lamps[boss.pin]<=0)say(pair()?['"THE PIPE!','SHOOT IT!"']:['"THAT PIPE...','IT COULD FINISH HIM!"']);
  else if(boss.mv===5&&toss)say(['"GRENADE!"'])}
 // how much each chase takes to stop him. a shot to the body counts 1, one to the heart 3
@@ -1923,7 +1923,7 @@ const CHASE_HP=[24,32,40,48];
 function enraged(){const b=boss;if(ci<2||b.charged||fin)return false;b.hp=Math.max(b.hp,Math.ceil(b.max/4));
  if(!b.mad){b.mad=true;b.stag=0;b.face=0;if(b.mv!==1&&b.mv!==2){const q=nearest(b.x+15);b.mv=1;b.mt=0;b.vx=q&&q.x<b.x+15?-1:1;flash=2;sfx('roar',.72,.95+Math.random()*.1)}}return true}
 function floorHim(){const b=boss;if(enraged())return;b.mv=0;b.hp=1;b.reach=1;b.stag=0;b.face=0;flash=4;splat(b.x+24,FLOOR-40,34);beep(50,.9,25,'sawtooth');beep(90,.5,40,'square');
- award(cur,2000);items.push({x:b.x+40,y:FLOOR-60,vy:-3,k:pickGun()})}
+ award(cur,2000)}
 // a gas main going off beside him takes most of the fight out of him
 function blastHim(x){const b=boss;if(!city()||!b.on||b.reach||Math.abs(b.x+24-x)>70)return;b.hp-=Math.ceil(b.max*.6);b.stag=75;b.flash=8;splat(b.x+24,FLOOR-45,30);if(b.hp<=0)floorHim()}
 function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,charged:false,mad:false,away:0,mv:0,cd:90,w:0,x:cam-24,vx:1,stag:45,hp:CHASE_HP[ci-1],max:CHASE_HP[ci-1],reach:0,face:0});
@@ -3018,15 +3018,12 @@ function drawTomb(cm){const x=tomb.x-cm,n=tomb.n;if(x<-80||x>W+80)return;
   else{g.translate(x,y);g.scale(.9,.9);g.translate(-x,-y);const pose=n<110?(t>>2)&1:0;blit('w0'+pose,280,240,s=>paintForm(s,0,pose,true),x+shake,y+1,tomb.dir<0,hit)}
   g.restore()}
  if(n>24){const k=Math.min(1,(n-24)/70);R(x-48*k,FLOOR-2,96*k,6,'#14101a')}
- for(const [dx,up,w,h,at] of SLABS){if(n<at)continue;const k=Math.min(1,(n-at)/22),rest=FLOOR+2-up-h/2,y=Math.round(-50-lift()+(rest+50+lift())*k*k),l=Math.round(x+dx-w/2);
-  R(l-1,y-1,w+2,h+2,'#14101a');R(l,y,w,h,'#57505c');R(l,y,w,3,'#8c8490');R(l,y+h-3,w,3,'#3c3640');R(l+(w>>1),y+3,1,h-7,'#2c2830');R(l+3,y+h-7,5,1,'#2c2830');R(l+w-6,y+4,3,2,'#a89ca0');
-  if(n>=at+22&&n<at+44){const d=n-at-22;g.globalAlpha=.6*(1-d/22);disc(l-d*.5,y+h-2,3+d*.25,'#a89ca0');disc(l+w+d*.5,y+h-2,3+d*.25,'#8c8490');g.globalAlpha=1}}
- if(n>100){rubble(x-52,FLOOR+3,30,['#57505c','#3c3640','#6c6068']);rubble(x+22,FLOOR+3,30,['#57505c','#3c3640','#6c6068'])}
+ ROCKS.slabs(x,n);
  // one claw is left reaching out of the heap. it twitches, then drops
  if(n>108){const gone=Math.max(0,n-190),tw=gone?0:((n>>3)%5===0?2:0),bx=x+24*tomb.dir,by=Math.round(FLOOR-22+Math.min(16,gone*.6)),d=tomb.dir;
   R(bx-4,by-10-tw,9,14,'#14101a');R(bx-3,by-9-tw,7,13,'#8c5cac');R(bx-1,by-8-tw,1,11,'#4c2c78');
   for(let i=-1;i<2;i++){R(bx+i*5+d*2-1,by-19-tw+Math.abs(i)*2,4,11,'#14101a');R(bx+i*5+d*2,by-18-tw+Math.abs(i)*2,2,9,'#a878c4');R(bx+i*5+d*4,by-21-tw+Math.abs(i)*2,2,4,'#e8dcc0')}
-  if(gone>6){R(bx-11,by-8,22,12,'#14101a');R(bx-10,by-7,20,10,'#6c6068');R(bx-10,by-7,20,2,'#8c8490')}}}
+  if(gone>6)ROCKS.rock(bx,by-3,13,8,31,.1)}}
 function caveIn(){entomb();boss.on=false;climb={lift:0,n:0,high:[]};foes=[];birds=[];shots=[];layout();beep(70,1.2,25,'sawtooth');beep(45,1.5,30,'square')
  for(const i of [2,4,7]){const [x,y,w]=LEDGES[i],crawl=i===4,f={x:x+w/2,y:0,crawl,spit:false,wait:60,hp:crawl?1:2,vx:i&2?.5:-.5,flash:0,ledge:i};f.y=y-tall(f);foes.push(f)}}
 let falls=[];
@@ -3035,12 +3032,7 @@ function hitFall(r){if(r.hp<=0)return;r.hp--;r.flash=4;beep(150,.05,80,'square')
 function fallStep(){for(const r of falls){r.y+=r.vy;if(r.flash)r.flash--;const k=r.r*.75;each(()=>{if(r.hp>0&&touch(r.x-k,r.y-k,k*2,k*2)){r.hp=0;splat(r.x,r.y,14,['#a89ca0','#6c6068','#57505c']);hurt()}})}
  falls=falls.filter(r=>r.hp>0&&r.y+lift()<250&&climb)}
 // a jagged lump of roof, cracking as it takes hits
-function drawFall(r,cm){const x=r.x-cm,y=r.y,R0=r.r,n=R0>10?11:8,pt=(i,k)=>{const a=i/n*6.283+r.id+t*.012*(R0>10?1:2.4),d=R0*k*(.82+((i*7+r.id)%5)*.07);return[x+Math.cos(a)*d,y+Math.sin(a)*d]},
-  all=k=>Array.from({length:n},(_,i)=>pt(i,k));
- poly(all(1.16),'#0c080a');poly(all(1),r.flash?'#fff':'#6c6068');poly([pt(0,0),...[n-4,n-3,n-2,n-1].map(i=>pt(i,.92))],r.flash?'#fff':'#948890');
- disc(x-R0*.25,y-R0*.3,R0*.22,'#a89ca0');disc(x+R0*.3,y+R0*.25,R0*.18,'#4c4450');
- const hurtBy=(R0>10?6:2)-r.hp;for(let i=0;i<hurtBy;i++){g.strokeStyle='#14100c';g.lineWidth=1;g.beginPath();g.moveTo(x,y);const [ax,ay]=pt(i*2+1,.55),[bx,by]=pt(i*2+2,1);g.lineTo(ax,ay);g.lineTo(bx,by);g.stroke()}
- g.globalAlpha=.3;for(let i=0;i<3;i++)R(x-R0*.6+i*R0*.6,y-R0*1.3-((t*2+i*7)%10),1,5,'#c8b0a0');g.globalAlpha=1}
+const drawFall=(r,cm)=>ROCKS.fall(r,cm);
 function climbStep(){climb.n++;if(tomb)tombStep();
  // charges going off all through the tunnel as it gives way
  if(climb.n<CINE-30&&climb.n%(climb.n<90?16:11)===1){const x=cam+20+Math.random()*(W-40),y=FLOOR-15-Math.random()*135;boom(x,y);if(climb.n%3===0)boom(x+22-Math.random()*44,y+14)}
@@ -4502,15 +4494,73 @@ function towers(n,col,lit,base,step){for(let i=0;i*step<n;i++){const x=i*step,h=
   for(let y=FLOOR-h+10;y<FLOOR-12;y+=13)for(let k=5;k<bw-6;k+=11){const v=(i*7+y+k)%11;if(v===0)R(x+k,y,5,7,lit);else if(v<4)R(x+k,y,5,7,'#060408')}}}
 // things standing on the street move with it, and the same street waits at the top of the shaft
 function street(draw){const l=lift();draw(l);if(climb)shaft(l)}
+// ---- the roof coming in: broken rock lit from above however it turns, the dust it drags, and the shaft it leaves ----
+const ROCKS=(()=>{
+const INKY='#120e18',STONE=['#c8bcb4','#978a8a','#6c6068','#484050'],DUST=['#a89c98','#7c7078'];
+// every face of the rock takes its tone from which way it points, so the light stays put while the rock spins
+function rock(x,y,rx,ry,seed,rot,flash,C=STONE){const n=rx+ry>26?10:rx>7?8:7,c=Math.cos(rot),s=Math.sin(rot),P=(k,i)=>{const a=(i%n)/n*6.283+rnd(seed+i%n*7,10)*.028,d=k*(.8+rnd(seed*3+i%n*11,10)*.028),u=Math.cos(a)*rx*d,v=Math.sin(a)*ry*d;return[x+u*c-v*s,y+u*s+v*c]};
+ const ring=k=>Array.from({length:n},(_,i)=>P(k,i)),o=ring(1),q=ring(.56);
+ poly(o.map(([a,b])=>{const m=Math.hypot(a-x,b-y)||1;return[a+(a-x)/m*1.5,b+(b-y)/m*1.5]}),INKY);if(flash){poly(o,'#fff');return}
+ const lit=(ax,ay,bx,by)=>{const mx=(ax+bx)/2-x,my=(ay+by)/2-y,m=Math.hypot(mx,my)||1,l=-(mx*.5+my*.86)/m;return l>.55?0:l>0?1:l>-.6?2:3};
+ for(let i=0;i<n;i++){const j=(i+1)%n,a=o[i],b=o[j];poly([a,b,q[j],q[i]],C[lit(...a,...b)])}
+ poly(q,C[1]);poly([q[0],q[1],q[2],[x,y]],C[lit(...q[0],...q[2])]);poly([q[n>>1],q[(n>>1)+1],q[((n>>1)+2)%n],[x,y]],C[lit(...q[n>>1],...q[((n>>1)+2)%n])]);
+ if(rx>9){g.strokeStyle=INKY;g.lineWidth=1;g.globalAlpha=.6;g.beginPath();g.moveTo(...P(.9,2));g.lineTo(...P(.35,3));g.lineTo(...P(.45,5));g.stroke();g.globalAlpha=1}}
+const puff=(x,y,r,a,c=DUST[0])=>{g.globalAlpha=a;disc(x,y,r,c);g.globalAlpha=1};
+// loose grit running out of a crack overhead
+function trickle(x,y0,y1,k){g.globalAlpha=.5;for(let i=0;i<7;i++){const y=y0+((t*3.2+i*29+k*17)%(y1-y0));R(x+Math.sin(i*2.1+k)*2,y,1+(i&1),3,DUST[i&1])}g.globalAlpha=1}
+// one that is still coming down, and has cracks for every shot it has taken
+function fall(r,cm){const x=r.x-cm,y=r.y,R0=r.r,big=R0>10,rot=r.id+t*.03*(big?1:2.6)*(r.id&1?1:-1);
+ // the dust hangs where it has been
+ for(let i=4;i>0;i--){const k=i/4;puff(x+Math.sin(r.id+i*2+t/9)*R0*.3,y-R0*.7-i*(big?10:6),R0*(.85-.45*k)+1,.2*(1-k*.7),DUST[i&1])}
+ for(let i=0;i<(big?4:2);i++){const a=t*.08+i*2.3+r.id;R(x+Math.sin(a)*R0*1.25,y-R0*1.1-((t*1.3+i*13)%18),2,2,STONE[1+(i&1)])}
+ rock(x,y,R0*1.08,R0*.98,r.id,rot,r.flash);
+ const hurtBy=(big?6:2)-r.hp;for(let i=0;i<hurtBy;i++){const a=rot+i*2.4;g.strokeStyle=INKY;g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*R0*.5,y+Math.sin(a)*R0*.45);g.lineTo(x+Math.cos(a+.35)*R0*.92,y+Math.sin(a+.35)*R0*.85);g.stroke()}}
+// the ones that bury him. each drops, tumbles, and settles on those before it
+function slabs(x,n){const top=-50-lift();
+ if(n<70)for(const d of [-34,-8,22])trickle(x+d,vy-10-lift(),FLOOR-60,d);
+ SLABS.forEach(([dx,up,w,h,at],i)=>{if(n<at)return;const k=Math.min(1,(n-at)/22),rest=FLOOR+2-up-h/2,y=top+(rest-top)*k*k,X=x+dx,tilt=(rnd(i*7,10)-5)*.035,rot=tilt+(1-k)*(i&1?1.5:-1.5),d=n-at-22,hop=d>=0&&d<8?-Math.sin(d/8*3.14)*3:0;
+  if(k<1)for(let j=1;j<4;j++)puff(X+(rnd(i+j,7)-3),y-h*.5-j*11,w*.34-j*2,.2-j*.04,DUST[j&1]);
+  if(i%4===2){g.strokeStyle='#8c5438';g.lineWidth=1.5;for(const s of [-1,1]){g.beginPath();g.moveTo(X+s*w*.4,y+hop);g.quadraticCurveTo(X+s*w*.62,y+hop-4,X+s*w*.68,y+hop-9);g.stroke()}}
+  rock(X,y+hop,w*.6,h*.66,i*13+5,rot,d>=0&&d<2);
+  // it hits, and the dust goes out along the floor
+  if(d>=0&&d<34){const q=d/34;for(const s of [-1,1])for(let j=0;j<3;j++)puff(X+s*(w*.4+q*(18+j*11)),rest+h*.35-j*2-q*5,4+q*6-j,.42*(1-q),DUST[j&1])}});
+ // what trickled in after, banked against the heap
+ if(n>100){const m=Math.min(1,(n-100)/24);for(const [d,r] of [[-56,5],[-47,8],[-63,3],[50,8],[59,5],[66,3],[41,6]])rock(x+d,FLOOR+2-r*.6*m,r*m+.5,r*.8*m+.5,d+90,d*.1)}}
+// the air full of it while the roof comes in, near pieces big and quick, far ones small and slow
+function shower(){const n=climb.n,end=Math.min(1,(CINE-n)/40);for(let i=0;i<5;i++){const x=(i*83+n*.35)%(W+90)-45;puff(x,vy+30+(i*47)%130,30+(i%3)*9,.075*end,DUST[i&1])}
+ for(let i=0;i<13;i++){const near=i%5===0,v=near?5.2:2.6+i%3*.6,y=vy-24+((n*v+i*61)%250),x=(i*97+(near?30:0))%W,r=near?8:2+i%3;if(near)puff(x,y-13,6,.14);rock(x,y,r,r*.9,i*9,n*(near?.09:.14)*(i&1?1:-1)+i)}}
+// ---- where it used to be solid ground. brick at the bottom, the town's old footings, then earth all the way to the road
+const TALL=HIGH-38;
+function keep(key,w,h,paint){let c=LAY[key];if(!c){c=LAY[key]=document.createElement('canvas');c.width=w;c.height=h;const k=g;g=c.getContext('2d');paint();g=k}return c}
+function paintShaft(){const H=TALL,edge=(x,k)=>Math.sin(x*.045+k)*5+Math.sin(x*.13+k*2)*3+rnd((x>>2)+k,4);
+ // earth, darker the deeper it goes, in beds that do not run level
+ const beds=[[0,'#37302c'],[46,'#302a2b'],[104,'#2a262b'],[168,'#242229'],[232,'#1e1e27']];beds.forEach(([y,c],i)=>{for(let x=0;x<W;x+=4)R(x,y?y+edge(x,i*3):0,4,H,c);if(y)for(let x=0;x<W;x+=4)R(x,y+edge(x,i*3),4,1,'#4a403c')});
+ // stones still bedded in it
+ for(let i=0;i<20;i++){const x=rnd(i*71,W),y=20+rnd(i*53,210),r=3+rnd(i*7,5);g.globalAlpha=.55;g.fillStyle='#1c191e';g.beginPath();g.ellipse(x,y,r*1.5,r,.2,0,6.3);g.fill();g.globalAlpha=.5;g.strokeStyle='#4c4442';g.lineWidth=1;g.beginPath();g.ellipse(x,y,r*1.5,r,.2,3.5,5.4);g.stroke();g.globalAlpha=1}
+ for(let i=0;i<70;i++)R(rnd(i*47,W),rnd(i*89,240),1+(i&1),1,i%3?'#463c3a':'#1a181e');
+ // roots from the verge overhead
+ for(const [x,l,b] of [[38,44,9],[96,30,-7],[212,52,-10],[268,34,8]]){g.strokeStyle='#1c1618';g.lineWidth=3;for(const q of [0,1]){if(q){g.strokeStyle='#5c4638';g.lineWidth=1.4}g.beginPath();g.moveTo(x,0);g.quadraticCurveTo(x+b,l*.5,x+b*.3,l);g.moveTo(x+b*.5,l*.45);g.quadraticCurveTo(x+b*1.6,l*.6,x+b*1.8,l*.85);g.stroke()}}
+ // a main torn off at both ends, and a cable hanging out of its duct
+ for(const [x,y,w,d] of [[0,92,46,1],[262,148,58,-1]]){R(x,y-1,w,16,INKY);R(x,y,w,14,'#465650');R(x,y+1,w,3,'#6a7c72');R(x,y+11,w,3,'#2c3834');const e=d>0?x+w:x;R(e-3,y-3,7,20,INKY);R(e-2,y-2,5,18,'#56665e');disc(e+d*1,y+7,5,'#0a0c0e')}
+ g.strokeStyle=INKY;g.lineWidth=3;g.beginPath();g.moveTo(300,60);g.quadraticCurveTo(276,70,281,112);g.stroke();g.strokeStyle='#4c4450';g.lineWidth=1.3;g.stroke();
+ // old footings: a broken band of concrete with its bars showing
+ for(let x=0;x<W;x+=4){const y=250+edge(x,21)*.7;R(x,y-1,4,40,INKY);R(x,y,4,38,'#3c424a');R(x,y,4,2,'#5c646c')}for(const x of [44,118,186,250]){g.strokeStyle='#6c4434';g.lineWidth=1.5;g.beginPath();g.moveTo(x,254);g.quadraticCurveTo(x+3,244,x+(x&2?9:-7),238);g.stroke()}
+ for(let i=0;i<6;i++)crack(20+i*50,256,16+rnd(i*3,12),'#22262e',i*3+1);
+ // the brick of the tunnel, torn along the top
+ for(let j=0;j<10;j++)for(let i=-1;i<15;i++){const x=i*24+(j&1)*12,y=286+j*11;if(j<2&&rnd(i*5+j*9+3,5)<3-j)continue;R(x,y,24,11,'#101a22');R(x+1,y+1,22,9,(i*3+j)%4?'#1e333c':'#24404a');R(x+1,y+1,22,1,'#345460')}
+ // what light there is comes down from the road
+ for(let i=0;i<4;i++){g.globalAlpha=.05;poly([[86+i*10,0],[226-i*10,0],[262-i*16,150-i*22],[50+i*16,150-i*22]],'#b8c8e8')}g.globalAlpha=1}
+// the side that fell in: a bank of boulders up the right hand wall, and a few lodged on the left
+function paintBank(){const C=['#8c8080','#665a60','#4a4250','#322c3a'];R(34,0,40,TALL,'#141018');for(let i=0,y=TALL+4;y>-10;y-=15,i++){rock(58+rnd(i*3,5),y-5,15,11,i*7+40,i,false,C);rock(39+rnd(i*5,8),y,12+rnd(i*7,4),10,i*11,i*.7,false,C);if(i%3===0)rock(26+rnd(i,4),y+4,6,5,i*3,i,false,C)}}
 function shaft(l){const top=FLOOR-HIGH+l+38,a=Math.max(top,vy-8),b=Math.min(FLOOR+l,vy+VH+8);
- g.globalAlpha=Math.min(1,climb.n/150);
- if(b>a){R(0,a,W,b-a,'#0c1210');for(let j=Math.floor((a-top)/22);top+j*22<b;j++)for(let i=0;i<9;i++){const y=top+j*22+(i*7+j*3)%9;if(y>=a&&y<b-6)R(i*40-(j&1)*20+(j*13+i*5)%11,y,30,6+(i+j)%3*3,'#1e2c26')}
-  // drain pipes down the shaft, and the collapse that blocks the tunnel ahead
-  for(const x of [14,160]){R(x,a,7,b-a,'#43584c');R(x+1,a,2,b-a,'#6c8474');for(let y=Math.ceil((a-l)/48)*48+l;y<b;y+=48)R(x-2,y,11,4,'#2c3c34')}
-  const heap=b-(b-a)*Math.min(1,climb.n/(CINE-40));
-  for(let y=Math.ceil((heap-l)/18)*18+l;y<b;y+=18)for(let k=0;k<2;k++){const x=W-30+k*13+((y-l)/18*7+k*5)%9;R(x,y,18,16,'#0c080a');R(x+1,y+1,15,13,'#57505c')}}
- g.globalAlpha=1;
- if(caving())for(let i=0;i<22;i++){const y=vy-20+((climb.n*(3+i%4)+i*47)%240),z=i%7===0?12:3+i%5,x=(i*61)%W;R(x-1,y-1,z+2,z+2,'#0c080a');R(x,y,z,z,'#57505c');R(x,y,z,2,'#8c8490')}}
+ if(b>a){const c=keep('shaft',W,TALL,paintShaft),s=Math.max(0,Math.floor(a-top)),h=Math.min(TALL-s,Math.ceil(b-a));
+  g.globalAlpha=Math.min(1,climb.n/150);if(h>0)g.drawImage(c,0,s,W,h,0,top+s,W,h);g.globalAlpha=1;
+  // it fills from the bottom while the tunnel goes
+  const heap=b-(b-a)*Math.min(1,climb.n/(CINE-40)),d=keep('bank',74,TALL,paintBank),s2=Math.max(0,Math.ceil(heap-top)),h2=Math.min(TALL-s2,Math.ceil(b-heap));if(h2>0)g.drawImage(d,0,s2,74,h2,W-62,top+s2,74,h2);
+  if(!caving())for(const [x,y] of [[70,60],[236,120]])if(top+y>a-60&&top+y<b)trickle(x,top+y,top+y+64,x)}
+ if(caving())shower()}
+return{fall,slabs,shaft,rock}})();
+const shaft=l=>ROCKS.shaft(l);
 // out on the highway it is still evening: the last of the sunset low down, the moon already high in the middle
 function dusk(){const cols=['#14163c','#22225a','#3c2c6c','#643874','#a04c6c','#dc7c58'];cols.forEach((c,i)=>R(0,i?50+i*24:0,W,i?26:76,c));
  for(let i=0;i<22;i++){const x=(i*71+17)%W,y=vy+4+(i*29)%44;if(Math.abs(x-W/2)>24&&((t>>4)+i)%9)R(x,y,1,1,i%4?'#a8b0e0':'#f0f0ff')}
@@ -6996,7 +7046,7 @@ function darkness(cm,up){const d=gloom();if(!d)return;if(!veil)lamps2();
  each(()=>{const x=p.x-cm+9,y=p.y+(p.prone?27:14),[ax,ay]=aimVec();glow(x,y,30,.75);
   if(p.kick>3)glow(x+ax*18,y+ay*18,52,.8);
   if(city()?!climb||climb.n<44:t-cutAt<ON_AT)return;c.globalAlpha=1;c.save();c.translate(x+ax*8,y+ay*8);c.rotate(Math.atan2(ay,ax));c.drawImage(cone,0,-56);c.restore()});
- if(city()){if(!climb)LAMP_X.forEach((wx,i)=>{if(wx<CAVE&&lampOn(i)){glow(wx-cm,LAMP_Y+22,62,.8);glow(wx-cm,FLOOR-6,54,.7)}});if(modAt===null)glow(MOD_X-12-cm,FLOOR-10,32,.75);if(!climb)LAMPS.forEach((wx,i)=>{const n=lamps[i];if(wx<CAVE&&n>0&&n<PIPE_DONE)glow(wx-cm,FLOOR-70,n<FUSE?40+n/3:110,.9)});
+ if(city()){if(!climb)LAMP_X.forEach((wx,i)=>{if(wx<CAVE&&lampOn(i)){glow(wx-cm,LAMP_Y+22,62,.8);glow(wx-cm,FLOOR-6,54,.7)}});if(modAt===null&&world<2)glow(MOD_X-12-cm,FLOOR-10,32,.75);if(!climb)LAMPS.forEach((wx,i)=>{const n=lamps[i];if(wx<CAVE&&n>0&&n<PIPE_DONE)glow(wx-cm,FLOOR-70,n<FUSE?40+n/3:110,.9)});
   if(boss.on&&!boss.gone)glow(boss.x-cm+24,boss.y+46,74,.6)}
  // anything that burns or flashes lights the room
  if(station()&&!sunk)for(const f of foes)if(f.win&&f.charge){const n=Math.min(1,((f.win==='s'?76:48)-f.charge)/12);glow(f.x-cm+14,WIN_Y+17,40,.95*n);glow(f.x-cm+14,WIN_Y+17,26,.6*n)}
