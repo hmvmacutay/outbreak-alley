@@ -6836,7 +6836,7 @@ function ending(n){const two=pair()?2:1,sail=n-ENDING.sail,hy=142;
  if(sail<24){g.globalAlpha=1-sail/24;R(0,0,W,330,'#000');g.globalAlpha=1}
  if(sail>40&&sail<200)txt('The boat pulls away from the island.',74,10,'#e8e0d0');
  if(sail>220&&sail<420)txt('The government is erasing the evidence.',74,10,'#f0c030');
- if(n>ENDING.the){g.globalAlpha=Math.min(1,(n-ENDING.the)/40);R(0,0,W,330,'rgba(0,0,0,.45)');txt('YOU ESCAPED',90,26,'#f0c030');txt(world>1?'WORLD X CLEARED':'THE END',118,16);scores(136,11,true);if(n>ENDING.out&&(n>>5)%4){txt(world>1?'PRESS B TO GO AGAIN':'PRESS B TO START A NEW WORLD',world>1?166:172,11,'#f0c030');if(world>1)txt('PRESS A FOR THE MAIN MENU',184,11,'#fff')}g.globalAlpha=1}
+ if(n>ENDING.the){g.globalAlpha=Math.min(1,(n-ENDING.the)/40);R(0,0,W,330,'rgba(0,0,0,.45)');txt('YOU ESCAPED',90,26,'#f0c030');txt(world>1?'WORLD X CLEARED':'THE END',118,16);scores(136,11,true);if(n>ENDING.out&&(n>>5)%4){txt(world>1?'PRESS B TO GO AGAIN':'PRESS B TO ENTER WORLD X',world>1?166:172,11,'#f0c030');if(world>1)txt('PRESS A FOR THE MAIN MENU',184,11,'#fff')}g.globalAlpha=1}
 }
 // he is still in there, just enough to be sure you are the enemy
 let pleaded=null;
