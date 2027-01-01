@@ -999,7 +999,7 @@ function newWorld(){use(0);world=2;S[0].p=p;S[0].lives=lives;
 const smashing=()=>world>1&&!demo&&state==='play'&&hood()&&!!boss&&boss.on&&boss.intro>0;
 // hollow hill keeps three of its moments: the ground going from under them, the climb up the ladder, and what comes
 // up in front of the station. the talk in between, and the hatch, are over in a blink
-const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit'||station()&&state==='play'&&(sag>0||!!boss&&boss.on&&boss.intro>0&&boss.intro<=TURN+14)||city()&&state==='play'&&(climb?climb.n<170:!!fin&&!climbed)||road()&&!riding&&(state==='exit'||state==='play'&&(surfacing()||farewell()))||duct()&&(breaking()||waking()||gateBlown())||bay()&&(state==='exit'||state==='play'&&(crashN>=0&&crashN<CRASH.free||rescuing()))||lab()&&(state==='exit'||state==='play'&&(chute>0||!!boss&&boss.on&&(boss.intro>0||boss.dying>0)));
+const treat=()=>ride()&&(state==='exit'||state==='play'&&(breather()||crashing()))||grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit'||station()&&state==='play'&&(sag>0||!!boss&&boss.on&&boss.intro>0&&boss.intro<=TURN+14)||city()&&state==='play'&&(climb?climb.n<170:!!fin&&!climbed)||road()&&!riding&&(state==='exit'||state==='play'&&(surfacing()||farewell()))||duct()&&(breaking()||waking()||gateBlown())||bay()&&(state==='exit'||state==='play'&&(crashN>=0&&crashN<CRASH.free||rescuing()))||lab()&&(state==='exit'||state==='play'&&(chute>0||!!boss&&boss.on&&(boss.intro>0||boss.dying>0)));
 function scene(){if(world<2||demo||treat())return false;if(state==='exit')return !hood()&&ph>40;if(hood()&&boss&&boss.on&&(boss.intro>0||boss.dying>0))return false;if(state!=='play')return false;const b=boss,d=b&&b.on?b.dying|0:0;
  if(d>0&&d<(grave()?215:lab()?FIN.fire:100))return false;
  return !!(chute>0||cutscene()||caving()||(duct()||lab())&&b&&b.on&&d>0)}
@@ -2292,7 +2292,7 @@ function drawLoose(cm){const n=boss.dying;if(n<WR.bail||n>=WR.hit)return;const u
  S.forEach((q,i)=>{if(q.out)return;const PAL=i?HP2:HP,from=SLOT(i,0)+11,x=from+(CARX+6-i*18-from)*u*(1.4-.4*u),r=Math.min(1,u*3);
   g.save();g.translate(Math.round(x),FLOOR+3);g.rotate(r*.24);g.scale(1,1-r*.48);blit('bike'+PAL.t+0,108,76,s=>paintBike(s,0,PAL),0,0,false,false);g.restore();
   for(let k=0;k<6;k++){const m=(n*3+k*11)%23;R(x-8-m,FLOOR-1-(m*k%9),3,2,k&1?'#ffe060':'#ff8030')}})}
-function crashTalk(cm){if(!crashing()||state!=='play')return;const n=boss.dying,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
+function crashTalk(cm){if(world>1||!crashing()||state!=='play')return;const n=boss.dying,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  if(n>WR.talk&&n<WR.talk+95)say(me,two?['"THERE GOES OUR RIDE."']:['"THERE GOES MY RIDE."']);
  else if(n>WR.talk+110&&n<WR.end(two)-8)say(two?1:me,two?['"HANGAR 6 IS RIGHT THERE.','ON FOOT, THEN."']:['"THERE\'S HANGAR 6.','GUESS I\'M WALKING."'])}
 // the gate of the Hangar 6 compound, met once the hound is down to a fifth of its health. that last fifth
@@ -2350,8 +2350,8 @@ function compoundFront(cm){if(!yard)return;
    if(k===2){R(-w/2,-2,w/2,4,'#f0c030');R(0,-2,w/2,4,'#14141c')}else{R(-w/2,-1,w,2,'#c8ccdc');if(k)for(let j=0;j<w;j+=4)R(-w/2+j,-4,1,7,'#8c90a8')}g.restore()}}
  if(yard.n>6&&yard.n<80&&!yard.bike){let who=null;each(()=>{if(who===null&&!p.dead)who=[p.x-cm+9,voice(cur)]},true);if(who!==null)says(who[0],92,['"THERE\'S THE COMPOUND.','ALMOST THERE!"'],who[1])}}
 function rideStep(){
- if(!boss.w&&!boss.intro&&cam>=RIDE_END){boss.intro=LULL;shots=shots.filter(s=>!s.bad)}
- if(breather()){const n=LULL-(--boss.intro);
+ if(!boss.w&&!boss.intro&&cam>=RIDE_END){boss.intro=world>1?LULL-190:LULL;shots=shots.filter(s=>!s.bad)}
+ if(breather()){const n=LULL-(--boss.intro);if(world>1&&n>=400)boss.intro=0;
   if(n===250){flash=4;beep(70,1,200,'sawtooth')}
   if(n===280)foes.push({x:cam-115,rel:-80,y:FLOOR-44,hound:1,st:0,charge:0,hp:dogHp(),vx:RS,flash:0,intro:1});
   const h=foes.find(f=>f.hound);if(h){const was=h.rel;h.rel=Math.min(64,h.rel+3.4);h.charge=0;h.crawl=false;h.vx=RS+h.rel-was;h.x=cam+h.rel-35;if(n===330)sfx('howl',.6)}
@@ -2368,7 +2368,7 @@ function rideStep(){
  if(boss.w){const left=foes.filter(f=>f.hound&&f.hp>0);if(!boss.dying)boss.hp=left.reduce((a,f)=>a+f.hp,0);
   if(left.length){boss.x=left[0].x;boss.y=left[0].y}
   if(!left.length){if(!boss.dying++){each(n=>award(n,Math.max(0,lives)*1000),true);crashStart();foes=[];shots=[];flash=8;beep(50,1.2,25,'sawtooth')}
-   if(boss.dying>=WR.end(S.length>1)){let down=0;each(()=>{if(p.dead)down++},true);if(!down){state='exit';shots=[];each(()=>p.inv=0,true)}}}}}
+   if(boss.dying>=(world>1?WR.hit+80:WR.end(S.length>1))){let down=0;each(()=>{if(p.dead)down++},true);if(!down){state='exit';shots=[];each(()=>p.inv=0,true)}}}}}
 function rideMove(press){const d=K.r-K.l;if(d)p.dir=d;p.x+=RS;p.vx+=(d*2-p.vx)*.25;if(Math.abs(p.vx)<.1)p.vx=0;p.x=Math.max(cam+6,Math.min(cam+W-42,p.x+p.vx));
  if(press&&p.on){p.vy=-5.4;p.on=false;beep(200,.12,500)}
  p.vy=Math.min(p.vy+.48,6);p.y+=p.vy;if(p.y+33>=FLOOR){p.y=FLOOR-33;p.vy=0;p.on=true}p.prone=p.on&&!!K.d}
@@ -4963,7 +4963,7 @@ function selfDestruct(){const b=boss;if(!lab()||!b||!b.on||b.hp>0||b.dying<FIN.a
 function farewellTalk(cm){if(world>1)return;if(!farewell()||state!=='play')return;const n=boss.dying,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  if(n>50&&n<200)say(me,['"HOPEFULLY THAT THING','STAYS DEAD."']);
  else if(n>=230&&n<430)two?say(1,['"LOOK, BIKES! GRAB ONE.','LET\'S MOVE!"']):say(me,['"A MOTORBIKE! THAT\'S','MY WAY OUT OF HERE."'])}
-function lullTalk(cm){if(!breather()||state!=='play')return;const n=LULL-boss.intro,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
+function lullTalk(cm){if(world>1||!breather()||state!=='play')return;const n=LULL-boss.intro,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  if(n>50&&n<150)say(me,['"I THINK '+(two?'WE':'I')+' LOST THEM."']);
  else if(two&&n>175&&n<265)say(1,['"YEAH. JUST GIVE ME','A SECOND."']);
  if(n>345&&n<455)say(two?1:me,['"SHOULD\'VE KNOWN BETTER.','IT WOULD BE SHORT-LIVED."'])}
@@ -7555,6 +7555,7 @@ function draw(){
  if(state==='ending'){g.save();g.translate(0,-10);ending(ph);g.restore();const h=Math.min(LETTER,ph*1.5);R(0,30,W,h,'#000');R(0,30+VH-h,W,h,'#000')}
  if(state==='pause'){R(0,0,W,300,'rgba(0,0,0,.65)');txt('PAUSED',112,26);txt(role==='guest'?'Player 1 paused the game':'Tap START or press A to resume',140,11,'#f0c030')}
  if(demo)demoCard();
+ goneShow();
  if(state==='over'){R(0,0,W,300,'rgba(0,0,0,.78)');txt('GAME OVER',76,28,'#d83c48');scores(100,11,true);
   if(tries<=0){}else if(role==='guest')txt('Player 1 is choosing...',146,12,'#f0c030');
   else{['RETRY STAGE '+stage+'  ('+tries+' left)','END GAME'].forEach((s,i)=>{const y=MENU[i],on=sel===i;R(60,y-15,200,22,on?'#d83c48':'#2b2840');txt((on?'▶ ':'')+s,y,12,'#fff')});txt('▲▼ choose, A confirm — or tap',200,9,'#9a95b8')}}
@@ -7748,7 +7749,7 @@ const n0=v=>Math.round(v);
 function pack(){if(state==='title')return{g:mate,st:'title'};
  const all=S.map((q,i)=>{const live=[];use(i);live.push(n0(p.x),n0(p.y),+p.vx.toFixed(1),p.dir,+p.on,+p.prone,p.dead,+!!p.pit,p.inv,K.l|K.r<<1|K.u<<2|K.d<<3|K.b<<4,lives,+!!q.out,p.gen,p.gun,p.lvl,+p.rapid,p.kick|0);return live});use(0);
  const b=boss;fx=fx.slice(-18);
- const o={g:mate,st:state,wd:world,blinkN:blink?+blink.toFixed(1):0,lr:[loreNext,loreAt===null?null:t-loreAt],ch:chute,tk:tankHits,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,cs:crushed,sc2:scars,rg:rigs.map(r=>[r.id,r.x,r.gone]),yd:yard?[n0(yard.x),n0(yard.cam0),yard.n,yard.bike,yard.dog]:0,mt:mounted,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),br:burst7,fl:flash,sc:S.map(q=>q.score||0),p:all,
+ const o={g:mate,st:state,wd:world,lk:+!!(caving()||cutscene()||finale()),sy:[under7,droneAt,+gateHeard,+woke,+down7],blinkN:blink?+blink.toFixed(1):0,lr:[loreNext,loreAt===null?null:t-loreAt],ch:chute,tk:tankHits,zn:[zone,trip],tm:[tremor,tremors,SINK,cracks],cl:climb?[lift(),climb.n]:0,tb:tomb?[tomb.x,tomb.n,tomb.dir,tomb.down]:0,cd:+climbed,ts:+topside,cs:crushed,sc2:scars,rg:rigs.map(r=>[r.id,r.x,r.gone]),yd:yard?[n0(yard.x),n0(yard.cam0),yard.n,yard.bike,yard.dog]:0,mt:mounted,rd:+riding,ph,sl:sel,tr:tries,sg:stage,t,c:n0(cam),br:burst7,fl:flash,sc:S.map(q=>q.score||0),p:all,
   f:foes.slice(0,20).map(f=>[n0(f.x),n0(f.y),+!!f.crawl,+f.vx.toFixed(1),f.flash,+(f.vy!==undefined),+!!f.big,f.charge|0,ST2.kind(f)?ST2.kind(f):ST4.kind(f)?ST4.kind(f):ST7.kind(f)?ST7.kind(f):ST3.kind(f)&&!bay()?ST3.kind(f):ST6.kind(f)?ST6.kind(f):f.win==='s'?10:f.win==='b'?11:f.nade?9:f.gunner?1:f.dog?2:f.hound?3:f.runner?4:f.rider?13:f.leap?14:f.shield>0?16:f.swat?(f.hp>2?5:6):f.lard?17:f.tough?7:f.suit?12:f.op!==undefined?15:f.cop?18:f.drop?19:0,idOf(f),ST2.kind(f)?ST2.far(f):ST4.kind(f)?ST4.far(f):ST7.kind(f)?ST7.far(f):ST3.kind(f)&&!bay()?ST3.far(f):ST6.kind(f)?ST6.far(f):f.shield?f.shield:f.op|0]),hz:haz,
   v:birds.slice(0,8).map(v=>[n0(v.x),n0(v.y),v.vx<0?-1:1,v.age,idOf(v)]),q:drones.map(q=>[n0(q.x),n0(q.y),q.age,idOf(q)]),
   it:items.map(i=>[n0(i.x),n0(i.y),i.k,+!!i.x2,i.age|0]),
@@ -7756,13 +7757,15 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
   b:b?[n0(b.x),n0(b.y),b.hp,b.max,+b.on,+b.gone,b.dying,b.flash,b.w|0,b.rise|0,b.intro|0,b.marks||0,b.arms?b.arms.map(a=>[a.x,a.hp,a.n,a.dir,a.flash,a.off]):0,+!!b.old,b.face|0,b.reach|0,b.talk|0,b.vx,b.res|0,b.ax|0,b.mv|0,b.mt|0,b.pin|0]:0,gd:[fin,toss,dents,blown],l:lamps,op,cr:[scan,crates.reduce((m,c,i)=>m|(c.open<<i),0)],h6:bay()?[crashN,panelN,panelBy,vigilN,crates.map(c=>c.y)]:0,ck:[chips,chipBy,first2],fl2:falls.map(r=>[r.id,r.x|0,r.y|0,r.r,r.hp,r.flash|0,r.wait|0]),dn:[sag,+sunk,jam,shaken],wk:wrecked,sm:smashed,ld:sw,bk:blk,sn:sniffAt,md:modAt,ct:cutAt,cv:cover.map(c=>[c.x|0,c.y|0,c.w,c.h,c.hp,c.max,c.k,c.wait]),fr:fires.map(b=>[b.x|0,b.n,b.goo|0]),hw:ticker,s5:spPack(),cs1:scareAt===null?0:t-scareAt+1,s8:lab()?LAB8.pack():0,s1:hood()?ST1.pack():0,hh:grave()?ST2.pack():0,ps:station()&&!sunk?ST3.pack():0,ht:bay()?ST6.pack():0,s4z:city()?ST4.pack():0,s7z:duct()?ST7.pack():0,dk:[power,0,felt,stung,fled,grabs,lockHits,gateAt,gateSeen,gateDown,gateClank,healAt],fx};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
-function unpack(o){if(o.st==='title'){state='title';return}
+let locked=false; // a scene has hold of everyone, as told by the host
+function unpack(o){if(o.st==='title'){state='title';locked=false;return}
+ if(Math.abs(o.t-t)>4)t=o.t;locked=!!o.lk;if(o.st==='intro'){wrecks=[];lodged=[]}if(o.sy){let a,b,c;[under7,droneAt,a,b,c]=o.sy;gateHeard=!!a;woke=!!b;down7=!!c}
  world=o.wd||1;if(o.blinkN>=1&&blink<1)grabPic();blink=o.blinkN||0;spUnpack(o.s5);scareAt=o.cs1?t-o.cs1+1:null;LAB8.unpack(o.s8,o.t);ST1.unpack(o.s1,t);ST2.unpack(o.hh,t);ST3.unpack(o.ps,t);ST6.unpack(o.ht,t);ST4.unpack(o.s4z,t);ST7.unpack(o.s7z,t);
  {const [k,n]=o.lr||[0,null];loreNext=k;loreAt=n===null?null:t-n}
  while(S.length<o.p.length)S.push({keys:{l:0,r:0,u:0,d:0,a:0,b:0},prevA:0,p:{...newP(0),gen:-1},lives:3});S.length=o.p.length;
  if(S[0].keys===keys)S[0].keys={l:0,r:0,u:0,d:0,a:0,b:0};
  if(S[1])S[1].keys=keys;
- o.p.forEach((a,i)=>{use(i);if(!p)p=newP(0);const mine=i===1,keep=mine&&o.st==='play'&&p.gen===a[12]&&!a[6]&&!(o.ch>0)&&!(o.b&&o.b[4]&&o.b[2]<=0)&&!caving()&&!cutscene()&&!spHeld();
+ o.p.forEach((a,i)=>{use(i);if(!p)p=newP(0);const mine=i===1,keep=mine&&o.st==='play'&&p.gen===a[12]&&!a[6]&&!(o.ch>0)&&!(o.b&&o.b[4]&&o.b[2]<=0)&&!locked&&!spHeld();
   if(!keep)Object.assign(p,{x:a[0],y:a[1],vx:a[2],vy:0,dir:a[3],on:!!a[4],prone:!!a[5]});
   Object.assign(p,{dead:a[6],pit:!!a[7],inv:a[8],gen:a[12],gun:a[13],lvl:a[14],rapid:!!a[15]});if(!mine||o.b?.[18])p.kick=a[16];
   if(!mine){const m=a[9];Object.assign(K,{l:m&1,r:m>>1&1,u:m>>2&1,d:m>>3&1,b:m>>4&1})}lives=a[10];S[i].out=!!a[11]});use(0);
@@ -7785,7 +7788,7 @@ function applySnap(o){const gap=o.t-lastSnap,was=prevSnap,ok=was&&gap>0&&gap<20;
  camV=ok&&Math.abs(o.c-was.c)<30?(o.c-was.c)/gap:0;plV=o.p.map((a,i)=>{const b=ok&&was.p[i];return b&&Math.abs(a[0]-b[0])<40&&Math.abs(a[1]-b[1])<60?[(a[0]-b[0])/gap,(a[1]-b[1])/gap]:[0,0]});
  prevSnap=o;lastSnap=o.t;age=0}
 function coast(){if(state!=='play'||SP.ph==='slow'||age++>=8)return;
- cam+=camV;S.forEach((q,i)=>{const a=i===cur?p:q.p,v=plV[i];if(v&&(i!==1||spHeld())){a.x+=v[0];a.y+=v[1]}});
+ cam+=camV;S.forEach((q,i)=>{const a=i===cur?p:q.p,v=plV[i];if(v&&(i!==1||spHeld()||locked)){a.x+=v[0];a.y+=v[1]}});
  S.forEach((q,i)=>{const a=i===cur?p:q.p;if(i!==1&&a.kick)a.kick--});
  for(const f of foes){if(f.vy!==undefined)f.y+=4;else if(onBike(f))f.x+=RS;else if(f.hound||f.runner||f.rider||!f.charge&&!f.gunner)f.x+=f.vx}
  for(const v of birds){v.x+=v.vx;v.age++}for(const q of drones){q.x+=ride()?RS+1.1:1.7;q.age++}
@@ -7793,7 +7796,7 @@ function coast(){if(state!=='play'||SP.ph==='slow'||age++>=8)return;
 // the guest moves and shoots on its own screen right away; the host still decides hits
 function predict(){const press=keys.a&&!wasA;wasA=keys.a;
  if(state!=='play'||!S[1]||S[1].out)return;use(1);
- if(!p.dead&&!caving()&&!cutscene()&&!finale()){if(!spHeld())move(press);LAB8.carry();if(p.cool)p.cool--;if(p.kick)p.kick--;const tap=tapped(keys),go=(tap&&(p.gun!=='P'||!p.cool)||keys.b&&!p.cool)&&!full(p.gun==='H'?shots||[]:myShots);if(go&&p.gun==='H'){p.cool=p.rapid?Math.ceil(GUNS.H.cool/2):GUNS.H.cool;p.kick=6;shot=1}if(go&&!hidden()&&p.gun!=='H'){const k=shots;shots=[];fire();for(const e of shots){e.mine=true;myShots.push(e)}shots=k}selfCheck()}
+ if(!p.dead&&!locked){if(!spHeld())move(press);LAB8.carry();if(p.cool)p.cool--;if(p.kick)p.kick--;const tap=tapped(keys),go=(tap&&(p.gun!=='P'||!p.cool)||keys.b&&!p.cool)&&!full(p.gun==='H'?shots||[]:myShots);if(go&&p.gun==='H'){p.cool=p.rapid?Math.ceil(GUNS.H.cool/2):GUNS.H.cool;p.kick=6;shot=1}if(go&&!hidden()&&p.gun!=='H'){const k=shots;shots=[];fire();for(const e of shots){e.mine=true;myShots.push(e)}shots=k}selfCheck()}
  use(0)}
 // what this device has seen happen to it, waiting for the host: hits landed, and being hit
 let hazCam=0,seq=0,landed=[],ouch=0,ouchAt=0,seenSeq=-1;
@@ -7820,6 +7823,15 @@ function flyMine(){if(state==='pause')return;for(const e of myShots){fly(e);e.li
 const lostBox=document.getElementById('lost');let lost=0,lostWait=0,lostHeld=true;
 function dropLink(who){lost=who;lostWait=0;lostHeld=true;lostBox.hidden=false;beep(330,.5,110,'square');
  label(document.getElementById('lostp'),'Player '+who+' has left the game.')}
+let gone=null; // {who, n}: a few seconds of notice at the top of the screen
+function unlink(){role='';mate=null;duo=false;myShots=[];landed=[];ouch=0;Object.assign(remote,{l:0,r:0,u:0,d:0,a:0,b:0});if(room)room.presence({role:null,s:null,i:null,j:null}).catch(()=>{})}
+// player two had already lost everything: nothing on this side changes except that there is nobody else
+function playOn(){use(0);S=[S[0]];K=keys;unlink();gone={who:2,n:200};beep(330,.25,200,'square')}
+// player one had, and it was their device running the game: this one takes over, from the start of the stage, with
+// the same lives, score, weapon and world
+function takeOver(){use(1);const k={gun:p.gun,lvl:p.lvl,rapid:p.rapid},n=stage,w=world,left=tries,had=lives,pts=S[1].score||0;use(0);unlink();prevA=1;reset();
+ stage=n;world=w;tries=left;Object.assign(p,k);lives=had;S[0].score=pts;while(S[0].bonus<=pts)S[0].bonus+=40000;locked=false;prevSnap=null;lastSnap=-1;begin();gone={who:1,n:260};beep(330,.25,200,'square')}
+function goneShow(){if(!gone)return;if(!--gone.n){gone=null;return}const a=Math.min(1,gone.n/30),l=['PLAYER '+gone.who+' LEFT THE GAME','YOU PLAY ON ALONE'];g.save();g.globalAlpha=a*.8;R(W/2-82,205,164,30,'#0c0a14');g.globalAlpha=a;g.textAlign='center';g.font='bold 8px monospace';g.fillStyle='#f4f0e0';ink(l[0],W/2,217);g.fillStyle='#f0c030';ink(l[1],W/2,229);g.restore()}
 function leaveLost(){if(!lost)return;lost=0;lostBox.hidden=true;audio();if(role)setRole(role);toTitle()}
 // A or B also answers it, but only once let go and pressed again, so mid-fight mashing does not skip past it
 function lostStep(){const down=!!(keys.a||keys.b);if(++lostWait>40&&down&&!lostHeld)leaveLost();lostHeld=down}
@@ -7845,7 +7857,7 @@ function stamp(){if(!myStamp||sent%30===0)myStamp=Math.round(performance.now());
 function readout(){const n=pings.length;return(n?'PING '+pings[n-1]+' MS  WORST '+Math.max(...pings):'PING ...')+'  FPS '+(fps||'...')}
 function hostTick(){
  const g=others().find(q=>q.presence.role==='guest'&&(!mate||q.peer===mate));
- if(!g){if(mate&&state!=='title')dropLink(2);mate=null}
+ if(!g){if(mate&&state!=='title'){if(S[1]&&S[1].out&&!S[0].out&&state!=='over'){playOn();return}dropLink(2)}mate=null}
  else{if(!mate){mate=g.peer;seenJumps=g.presence.j|0;seenSeq=Math.max(-1,...(g.presence.k||[]).map(e=>e[0]),g.presence.h?g.presence.h[0]:-1)}const m=g.presence.i|0,j=g.presence.j|0;if(j!==seenJumps){seenJumps=j;hold=5}
   S[1]&&(S[1].pos=g.presence.p);Object.assign(remote,{l:m&1,r:m>>1&1,u:m>>2&1,d:m>>3&1,b:m>>4&1,a:(m>>5&1)||(hold>0?1:0),n:g.presence.b|0});if(hold)hold--}
  duo=!!mate;
@@ -7854,7 +7866,7 @@ function hostTick(){
 function guestTick(){
  shots=(shots||[]).filter(e=>!e.mine);
  const h=others().find(q=>q.presence.role==='host'&&q.presence.s&&q.presence.s.g===room.peers().find(z=>z.sameTab)?.peer);
- if(h){mate=h.peer;echoed(h.presence);const o=h.presence.s;if(o.st==='title')unpack(o);else if(o.t!==lastSnap||o.s5&&o.s5[2]!==SP.real)applySnap(o);else coast()}else if(mate){mate=null;if(state!=='title'){dropLink(1);return}use(0);S=[{keys,prevA}];K=keys;cam=0}
+ if(h){mate=h.peer;echoed(h.presence);const o=h.presence.s;if(o.st==='title')unpack(o);else if(o.t!==lastSnap||o.s5&&o.s5[2]!==SP.real)applySnap(o);else coast()}else if(mate){if(state!=='title'&&state!=='over'&&state!=='ending'&&S[0].out&&S[1]&&!S[1].out){takeOver();return}mate=null;if(state!=='title'){dropLink(1);return}use(0);S=[{keys,prevA}];K=keys;cam=0}
  predict();flyMine();shots=(shots||[]).filter(e=>!e.mine).concat(myShots);
  const me=S[1]&&S[1].p,i=keys.l|keys.r<<1|keys.u<<2|keys.d<<3|keys.b<<4|keys.a<<5;
  if(keys.a&&!sentA)jumps++;sentA=keys.a;
