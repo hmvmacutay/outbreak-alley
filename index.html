@@ -7461,7 +7461,7 @@ function draw(){
   g.translate(-sx,Math.round(vy)-sy-up2);
   if(flash){g.globalAlpha=flash/30;R(0,0,W,240,'#fff');g.globalAlpha=1}
   // heard, not shown. watched here so that player two hears it on their own device as well
-  let up=false;each(n=>{if(state==='play'&&lives>hadLives[n])up=true;hadLives[n]=lives},true);if(up)oneUp();
+  let up=false;each(n=>{if(state==='play'&&!demo&&lives>hadLives[n])up=true;hadLives[n]=lives},true);if(up)oneUp();
   if(!demo&&!letter&&(state==='play'||state==='pause'||state==='exit'))each(n=>{for(let k=0;k<Math.min(lives-1,4);k++)herb(n?W-63+k*15:6+k*15,4,n?'#d83c48':'#3c6cd8',12);},true);
   if(role&&mate&&(state==='play'||state==='pause')){const s=readout();g.font='bold 7px monospace';g.textAlign='center';g.fillStyle='rgba(0,0,0,.65)';g.fillRect(W/2-84,182,168,10);g.fillStyle='#fff';ink(s,W/2,190)}
   // a player with nothing left says so in their own corner and colour while the other fights on
