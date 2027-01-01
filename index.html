@@ -926,7 +926,7 @@ function surface(){const off=cam;topside=true;climbed=false;climb=null;tomb=null
  items=[];crates=roadCrates();const hp=BOSS_HP[4];bangs=[];
  // a quiet stretch of road to walk before he finds you again
  boss={x:-999,y:FLOOR-96,hp,max:hp,dying:0,gone:false,vx:1,cool:60,flash:0,w:0,rise:0,on:false};lurk=1;
- each(()=>{p.x=Math.max(0,Math.min(60-cur*24,p.x-off));p.y=FLOOR-33;p.vy=0;p.on=true;p.prone=false;p.inv=Math.max(p.inv,90);p.gen=++gen;S[cur].pos=null},true);
+ each(()=>{p.x=Math.max(0,Math.min(60-cur*24,p.x-off));p.y=FLOOR-33;p.vy=0;p.on=true;p.prone=false;p.safe=Math.max(p.safe|0,90);p.gen=++gen;S[cur].pos=null},true);
  beep(70,1.2,25,'sawtooth')}
 // ---- a new world. escape, and the whole thing starts over with everything you earned: lives, score, retries, weapons.
 // the story has been told, so nobody talks and no scene plays; in exchange the dead are tougher, faster and more
@@ -956,7 +956,7 @@ function scene(){if(world<2||demo||treat())return false;if(state==='exit')return
  return !!(chute>0||cutscene()||caving()||(duct()||lab())&&b&&b.on&&d>0)}
 function run(){if(!scene()){if(blink>0&&!skipping)blink=Math.max(0,blink-.09);step();for(let i=(t&1)+1;i>0&&smashing();i--)step();return}
  if(blink<1){blink=Math.min(1,blink+.2);step();return}
- skipping=true;for(let i=0;i<70&&scene();i++)step();skipping=false;gore=[];blasts=[];flash=0;jolt=0;fx=[];if(!scene()&&state==='play')each(()=>{if(!p.dead)p.inv=Math.max(p.inv,50)},true)}
+ skipping=true;for(let i=0;i<70&&scene();i++)step();skipping=false;gore=[];blasts=[];flash=0;jolt=0;fx=[];if(!scene()&&state==='play')each(()=>{if(!p.dead)p.safe=Math.max(p.safe|0,50)},true)}
 function toTitle(){world=1;blink=0;dropped=[];use(0);S=[{keys,prevA:1}];K=keys;prevA=1;cam=0;stage=1;go('title')}
 function choose(i){if(i===0&&tries>0){tries--;retry()}else toTitle()}
 function nextStage(){use(0);const k={tally:tally(),owed,n:stage+1,left:tries};S[0].p=p;S[0].lives=lives;
@@ -1410,6 +1410,8 @@ function tickerTalk(cm){if(state==='title')ticker=null;if(!ticker||state!=='play
  const two=S.length>1&&!S[0].out&&!S[1].out,a=S[ticker[1]]&&!S[ticker[1]].out?ticker[1]:S[0].out?1:0,say=(i,l)=>says(((i===cur?p:S[i].p)||p).x-cm+9,96,l,i?'#d83c48':'#3c6cd8');
  if(n>=8&&n<120)say(a,two?['"DID YOU SEE THAT?','HE FELT IT!"']:['"HE FELT THAT ONE..."']);
  else if(n>=135&&n<260)say(two?1-a:a,two?['"THE HEART! THAT\'S','HIS WEAK SPOT!"']:['"THE HEART. THAT\'S','HIS WEAK SPOT!"'])}
+// which way the round was travelling. straight up or down, it is whichever side the shooter stands on
+let shove=0;const pushed=by=>{const o=S[by]&&!S[by].out?by:cur,a=o===cur?p:S[o].p,d=shove||(a&&a.x+9>boss.x+24?-1:1);shove=0;return d};
 function hitBoss(dmg,weak,fire,laser,by=1){if(city()&&boss.reach)return;dmg=blunt(boss,dmg,hood()?.3+.7/Math.max(1,hard()):.3);
  if(weak&&!ticker&&theme()===3&&topside)ticker=[t,by];if(weak){dmg*=3;splat(boss.x+24+(boss.vx<0?-2:2),boss.y+(lab()?31:duct()?14:45),9,['#e8283c','#8c0c18','#ff8c70']);beep(320,.09,90,'sawtooth')}
  if(lab()){
@@ -1421,7 +1423,7 @@ function hitBoss(dmg,weak,fire,laser,by=1){if(city()&&boss.reach)return;dmg=blun
  if(city()&&(boss.mv===5||boss.mv===7)){boss.flash=3;clang();return}
  if(city()&&boss.mv===2&&!fire){boss.hp-=dmg;boss.flash=4;clang();if(boss.hp<=0)floorHim();return}
  if(city()&&boss.mad){boss.hp-=dmg;boss.flash=3;clang();if(boss.hp<=0)floorHim();return}
- if(city()){boss.stag=Math.max(boss.stag||0,weak?Math.min(45,(boss.stag||0)+20):Math.min(14,(boss.stag||0)+7));boss.x-=(weak?6:2)*(boss.vx<0?-1:1);boss.hp-=dmg;
+ if(city()){boss.stag=Math.max(boss.stag||0,weak?Math.min(45,(boss.stag||0)+20):Math.min(14,(boss.stag||0)+7));{const d=pushed(by),to=boss.x+(weak?6:2)*d;if(d>0?to<=Math.max(boss.x,cam+W-50):to>=Math.min(boss.x,cam-20))boss.x=to}boss.hp-=dmg;
   // fire dazzles him: he stops and reels, though not again straight away
   if(fire&&!boss.face){boss.mv=0;boss.cd=150;boss.face=240;boss.stag=90;beep(300,.6,80,'sawtooth')}if(boss.hp<=0)floorHim()}else if(!boss.rise)boss.hp-=dmg;boss.flash=4;clang()}
 const GUNS={P:{name:'PISTOL',cool:18},N:{name:'CARBINE',cool:5},S:{name:'SPREAD',cool:7,col:'#e8a020'},M:{name:'RAPID',col:'#2860d8'},L:{name:'LASER',cool:20,col:'#d83c48'},F:{name:'FLAME',cool:4,col:'#e06018'},H:{name:'HOMING',cool:7,col:'#8838c0'}};
@@ -3246,7 +3248,7 @@ function stepOnce(){
   if(pipesLive())LAMPS.forEach((wx,i)=>{const r=boss.on&&boss.mv===4&&boss.pin===i?30:9;if(!s.done&&wx<CAVE&&inView(wx)&&!sealed(wx,i)&&lamps[i]<=0&&at(wx-r,40,r*2,FLOOR-40)){s.done=1;if(!theirs)hitPipe(i)}});
   if(!s.done&&grave()&&boss.on&&boss.hp>0&&boss.arms)boss.arms.forEach((a,i)=>{if(!s.done&&a.hp>0&&!s.seen.includes(a)&&armPts(a,Math.min(1,Math.max(0,a.n)/60)).some(([x,y,r])=>y<FLOOR-4&&at(x-r,y-r,r*2,r*2))){strike(a);if(!theirs)hitArm(i,s.dmg)}});
   if(lordOpen()){const z=!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!s.seen.includes(boss)&&lordHit(s,at);if(z){s.seen.push(boss);s.done=1;if(z===2)stick(s);if(!theirs)hitBoss(s.dmg,z===2,false,s.k==='L')}}
-  else if(!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!(city()&&boss.reach)&&!s.seen.includes(boss)&&(at(...lab()?lordBox(boss):[boss.x,boss.y,hood()||grave()?60:48,BT()])||grave()&&biting(at))){strike(boss);if(s.k==='L')s.spent=true;if(!theirs)hitBoss(s.dmg,atHeart(s),s.k==='F',s.k==='L',s.own|0)}
+  else if(!s.done&&boss.on&&boss.hp>0&&!boss.intro&&!(city()&&boss.reach)&&!s.seen.includes(boss)&&(at(...lab()?lordBox(boss):[boss.x,boss.y,hood()||grave()?60:48,BT()])||grave()&&biting(at))){strike(boss);if(s.k==='L')s.spent=true;if(!theirs){shove=Math.abs(s.vx)>.4?Math.sign(s.vx):0;hitBoss(s.dmg,atHeart(s),s.k==='F',s.k==='L',s.own|0);shove=0}}
   const w=!s.done&&stopsAt(s);if(w){s.done=1;if(!s.bad){const box=standing().find(([x,bw,bh])=>breakable(x)&&w[0]>=x-1&&w[0]<=x+bw+1&&w[1]>=FLOOR-Math.max(bh,HIPTOP)-1);if(box)hitBox(...box)}struck({...s,x:w[0],y:w[1]},theirs?1:0)}
  }
  for(const q of drones)if(q.back&&q.x>cam+W+34)q.x=cam-24;
