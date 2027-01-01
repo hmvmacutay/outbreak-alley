@@ -1423,10 +1423,11 @@ function hitBoss(dmg,weak,fire,laser,by=1){if(city()&&boss.reach)return;dmg=blun
  if(weak&&!ticker&&theme()===3&&topside)ticker=[t,by];if(weak){dmg*=3;splat(boss.x+24+(boss.vx<0?-2:2),boss.y+(lab()?31:duct()?14:45),9,['#e8283c','#8c0c18','#ff8c70']);beep(320,.09,90,'sawtooth')}
  if(lab()){
   if(healAt===null){dmg*=2;if(boss.hp-dmg<=boss.max/2){boss.hp=boss.max/2;healAt=t+HEAL.jump;flash=6;beep(60,1.2,30,'sawtooth');return}}
-  // healing, nothing lands. after it, only the countermeasure does, and it hits hard
-  else{if(t-healAt<HEAL.drop||!laser){boss.flash=2;return}
+  // healing, nothing lands. after it, the countermeasure hits hard, and anything else only through the heart
+  else{if(t-healAt<HEAL.drop||!laser&&!weak){boss.flash=2;return}
+   if(!laser)dmg=dmg/3*2;else{
    // a clean one in the heart is what kills him. anywhere else barely counts
-   dmg=weak?LORD.heart:LORD.limb;if(weak)gush()}}
+   dmg=weak?LORD.heart:LORD.limb;if(weak)gush()}}}
  if(city()&&(boss.mv===5||boss.mv===7)){boss.flash=3;clang();return}
  if(city()&&boss.mv===2&&!fire){boss.hp-=dmg;boss.flash=4;clang();if(boss.hp<=0)floorHim();return}
  if(city()&&boss.mad){boss.hp-=dmg;boss.flash=3;clang();if(boss.hp<=0)floorHim();return}
