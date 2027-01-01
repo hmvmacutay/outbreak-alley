@@ -946,7 +946,7 @@ const hard=()=>demo?0:Math.min(3,world-1),stalked=()=>city()&&!!boss&&boss.on&&!
 // what is left over counts toward the next one
 const blunt=(o,dmg,k)=>{if(!hard()||dmg>=90)return dmg;o.owe=(o.owe||0)+dmg/(1+k*hard());const n=Math.floor(o.owe+1e-6);o.owe-=n;return n};
 let endA=1;
-function newWorld(){use(0);world++;S[0].p=p;S[0].lives=lives;
+function newWorld(){use(0);world=2;S[0].p=p;S[0].lives=lives;
  // the last scene put pistols in their hands. what they fought him with comes back
  S.forEach(q=>{if(q.kept)Object.assign(q.p,q.kept)});
  // a partner who fell along the way is back on their feet
@@ -6836,7 +6836,7 @@ function ending(n){const two=pair()?2:1,sail=n-ENDING.sail,hy=142;
  if(sail<24){g.globalAlpha=1-sail/24;R(0,0,W,330,'#000');g.globalAlpha=1}
  if(sail>40&&sail<200)txt('The boat pulls away from the island.',74,10,'#e8e0d0');
  if(sail>220&&sail<420)txt('The government is erasing the evidence.',74,10,'#f0c030');
- if(n>ENDING.the){g.globalAlpha=Math.min(1,(n-ENDING.the)/40);R(0,0,W,330,'rgba(0,0,0,.45)');txt('YOU ESCAPED',90,26,'#f0c030');txt(world>1?'WORLD '+world+' CLEARED':'THE END',118,16);scores(136,11,true);if(n>ENDING.out&&(n>>5)%4){txt('PRESS B TO START A NEW WORLD',world>1?166:172,11,'#f0c030');if(world>1)txt('PRESS A FOR THE MAIN MENU',184,11,'#fff')}g.globalAlpha=1}
+ if(n>ENDING.the){g.globalAlpha=Math.min(1,(n-ENDING.the)/40);R(0,0,W,330,'rgba(0,0,0,.45)');txt('YOU ESCAPED',90,26,'#f0c030');txt(world>1?'WORLD X CLEARED':'THE END',118,16);scores(136,11,true);if(n>ENDING.out&&(n>>5)%4){txt(world>1?'PRESS B TO GO AGAIN':'PRESS B TO START A NEW WORLD',world>1?166:172,11,'#f0c030');if(world>1)txt('PRESS A FOR THE MAIN MENU',184,11,'#fff')}g.globalAlpha=1}
 }
 // he is still in there, just enough to be sure you are the enemy
 let pleaded=null;
@@ -7481,7 +7481,7 @@ function draw(){
   // the stage itself, dimmed, darkest at the edges
   const v=g.createRadialGradient(W/2,126,30,W/2,126,200);v.addColorStop(0,'rgba(0,0,0,'+(lab()?.84:.55)+')');v.addColorStop(1,'rgba(0,0,0,'+(lab()?.97:.94)+')');R(0,0,W,300,v);
   txt('STAGE '+stage,64,24);txt(ride()?'THE CHASE':NAMES[theme()],86,14,'#f0c030');
-  if(world>1)txt('WORLD '+world,112,16,'#f03838');else (ride()?RIDE_STORY():STORY[theme()]).forEach((line,i)=>txt(line,110+i*14,10,'#e8e0d0'));scores(154,11);
+  if(world>1)txt('WORLD X',112,16,'#f03838');else (ride()?RIDE_STORY():STORY[theme()]).forEach((line,i)=>txt(line,110+i*14,10,'#e8e0d0'));scores(154,11);
   S.forEach((q,i)=>{const n=i===cur?lives:q.lives,x=W/2-20,y=164+i*20,col=i?'#f04854':'#5c8cf8';g.textAlign='left';g.font='bold 14px monospace';
    if(q.out){g.textAlign='center';g.fillStyle=col;ink('GAME OVER',W/2,y+12);return}herb(x,y-1,i?'#d83c48':'#3c6cd8',15);g.textAlign='left';g.font='bold 14px monospace';g.fillStyle='#fff';ink('× '+n,x+20,y+12)});
   if(ph<30){g.globalAlpha=1-ph/30;R(0,0,W,300,'#000');g.globalAlpha=1}}
