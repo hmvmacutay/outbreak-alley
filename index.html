@@ -952,13 +952,16 @@ function newWorld(){use(0);world++;S[0].p=p;S[0].lives=lives;
 const smashing=()=>world>1&&!demo&&state==='play'&&hood()&&!!boss&&boss.on&&boss.intro>0;
 // hollow hill keeps three of its moments: the ground going from under them, the climb up the ladder, and what comes
 // up in front of the station. the talk in between, and the hatch, are over in a blink
-const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit'||station()&&state==='play'&&(sag>0||!!boss&&boss.on&&boss.intro>0&&boss.intro<=TURN+14)||city()&&state==='play'&&(climb?climb.n<170:!!fin&&!climbed)||road()&&!riding&&(state==='exit'||state==='play'&&(surfacing()||farewell()))||duct()&&breaking()||bay()&&(state==='exit'||state==='play'&&(crashN>=0&&crashN<CRASH.free||rescuing()));
+const treat=()=>grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit'||station()&&state==='play'&&(sag>0||!!boss&&boss.on&&boss.intro>0&&boss.intro<=TURN+14)||city()&&state==='play'&&(climb?climb.n<170:!!fin&&!climbed)||road()&&!riding&&(state==='exit'||state==='play'&&(surfacing()||farewell()))||duct()&&(breaking()||waking()||gateBlown())||bay()&&(state==='exit'||state==='play'&&(crashN>=0&&crashN<CRASH.free||rescuing()));
 function scene(){if(world<2||demo||treat())return false;if(state==='exit')return !hood()&&ph>40;if(hood()&&boss&&boss.on&&(boss.intro>0||boss.dying>0))return false;if(state!=='play')return false;const b=boss,d=b&&b.on?b.dying|0:0;
  if(d>0&&d<(grave()?215:lab()?FIN.fire:100))return false;
  return !!(chute>0||cutscene()||caving()||(duct()||lab())&&b&&b.on&&d>0)}
-function run(){if(!scene()){if(blink>0&&!skipping)blink=Math.max(0,blink-.09);step();for(let i=(t&1)+1;i>0&&smashing();i--)step();return}
- if(blink<1){blink=Math.min(1,blink+.2);step();return}
- skipping=true;for(let i=0;i<70&&scene();i++)step();skipping=false;gore=[];blasts=[];flash=0;jolt=0;fx=[];if(!scene()&&state==='play')each(()=>{if(!p.dead)p.safe=Math.max(p.safe|0,50)},true)}
+let lastPic=null;
+function grabPic(){const c=document.getElementById('c');if(!lastPic)lastPic=document.createElement('canvas');if(lastPic.width!==c.width||lastPic.height!==c.height){lastPic.width=c.width;lastPic.height=c.height}const h=lastPic.getContext('2d');h.setTransform(1,0,0,1,0,0);h.globalAlpha=1;h.drawImage(c,0,0);blink=1}
+function rushScene(){skipping=true;for(let i=0;i<120&&scene();i++)step();skipping=false;gore=[];blasts=[];flash=0;jolt=0;fx=[];if(!scene()&&state==='play')each(()=>{if(!p.dead)p.safe=Math.max(p.safe|0,50)},true)}
+// the moment a scene would begin it is already being hurried through, so not one frame of it is ever shown
+function run(){if(!scene()){if(blink>0&&!skipping)blink=blink<.1?0:blink-.1;step();for(let i=(t&1)+1;i>0&&smashing();i--)step();if(!scene())return}
+ if(!skipping){grabPic();rushScene()}}
 function toTitle(){world=1;blink=0;dropped=[];use(0);S=[{keys,prevA:1}];K=keys;prevA=1;cam=0;stage=1;go('title')}
 function choose(i){if(i===0&&tries>0){tries--;retry()}else toTitle()}
 function nextStage(){use(0);const k={tally:tally(),owed,n:stage+1,left:tries};S[0].p=p;S[0].lives=lives;
@@ -1192,7 +1195,7 @@ const WAKE_TWO=[[70,0,['"HEY! YOU OKAY?"']],[185,1,['"...I THINK SO.','LANDED ON
  [535,0,['"HE WAS FURIOUS. AND OUR','GUNS DIDN\'T EVEN SCRATCH HIM."']],[680,1,['"SO HOW DO WE STOP HIM?"']],[800,0,['"...I DON\'T KNOW.','IS THERE EVEN A WAY?"']]],
  WAKE_ONE=[[70,0,['"OKAY... I\'M OKAY.','STILL IN ONE PIECE."']],[200,0,['"THE WAY HE LOOKED AT ME...','HE WAS FURIOUS."']],[340,0,['"AND NOTHING I SHOT','EVEN SCRATCHED HIM."']],[480,0,['"HOW DO I STOP HIM?','...CAN HE EVEN BE STOPPED?"']]];
 // a retry does not make you sit through it again
-const wakeLen=()=>woke?90:pair()?950:640,waking=()=>duct()&&state==='play'&&!(boss&&boss.on)&&(under7===null||t-under7<wakeLen());
+const wakeLen=()=>world>1?pair()?150:115:woke?90:pair()?950:640,waking=()=>duct()&&state==='play'&&!(boss&&boss.on)&&(under7===null||t-under7<wakeLen());
 let droneAt=null;const HELLO=430,arriving=()=>bay()&&state==='play'&&!(boss&&boss.on)&&(droneAt===null||t-droneAt<HELLO);
 function hangarTalk(cm){if(state==='title'||state==='intro'){droneAt=null;return}if(!bay()||state!=='play'||boss.on)return;
  if(droneAt===null)droneAt=t;const n=t-droneAt,me=S[0].out?1:0;
@@ -7061,7 +7064,7 @@ function armsReach(cm){if(!duct()||state==='title'||state==='intro')return;
   // the near lip of the tear covers the root of the arm
   {const e=h.x>h.ox?-1:1,dy=a.low?48:0,lip=(u,v)=>[ox+u*e,FLOOR+v+dy];poly([lip(4,-96),lip(20,-100),lip(15,-80),lip(24,-69),lip(11,-61),lip(9,-78)],'#4c4854');R(e>0?ox+9:ox-11,FLOOR-96+dy,2,32,'#9c98a4')}}}
 function stalkTalk(cm){if(!duct()||state!=='play')return;if(under7===null)under7=t;const n=t-under7,two=S.length>1&&!S[1].out,x=i=>(cur===i?p:S[i].p).x-cm+9,a=S[0].out?1:0;
- if(!woke&&!boss.on){const both=two&&!S[0].out;for(const [at,who,l] of both?WAKE_TWO:WAKE_ONE){const i=both?who:a;if(n>=at&&n<at+105)says(x(i),96,l,i?'#d83c48':'#3c6cd8')}}
+ if(!woke&&world<2&&!boss.on){const both=two&&!S[0].out;for(const [at,who,l] of both?WAKE_TWO:WAKE_ONE){const i=both?who:a;if(n>=at&&n<at+105)says(x(i),96,l,i?'#d83c48':'#3c6cd8')}}
  if(n>=wakeLen()){woke=true}
  if(breaking())return;
  const b=two&&!S[0].out,say=(i,l)=>says(x(i),96,l,i?'#d83c48':'#3c6cd8');
@@ -7442,7 +7445,7 @@ function draw(){
   if(state==='play'&&bay()&&boss&&boss.on&&boss.hp>0&&!boss.res){const {n,u,rest}=phase(boss);
   if(!rest&&!n&&u<200){txt('! ALERT !',84,24,(t>>3)&1?'#fff':'#f03838');txt('THE SURVIVORS HAVE TURNED',104,12,'#fff')}}
  speak();screams(cm);
- if(blink>0&&world>1&&state!=='intro'){g.globalAlpha=blink;R(0,0,W,300,'#000');g.globalAlpha=1}
+ if(blink>0&&world>1&&state!=='intro'&&lastPic){g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=blink;g.drawImage(lastPic,0,0,g.canvas.width,g.canvas.height);g.restore();g.globalAlpha=1}
  if(state==='clear'){g.globalAlpha=Math.min(1,ph/45);R(0,0,W,300,'#000');g.globalAlpha=1}
  // the escape is one long cutscene: the scene rides up a little so the bars do not crop the boat
  if(state==='ending'){g.save();g.translate(0,-10);ending(ph);g.restore();const h=Math.min(LETTER,ph*1.5);R(0,30,W,h,'#000');R(0,30+VH-h,W,h,'#000')}
@@ -7650,7 +7653,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
  while(JSON.stringify(o).length>3800&&o.sh.length)o.sh.splice(0,6);
  return o}
 function unpack(o){if(o.st==='title'){state='title';return}
- world=o.wd||1;blink=o.blinkN||0;spUnpack(o.s5);scareAt=o.cs1?t-o.cs1+1:null;LAB8.unpack(o.s8,o.t);ST1.unpack(o.s1,t);ST2.unpack(o.hh,t);ST3.unpack(o.ps,t);ST6.unpack(o.ht,t);ST4.unpack(o.s4z,t);ST7.unpack(o.s7z,t);
+ world=o.wd||1;if(o.blinkN>=1&&blink<1)grabPic();blink=o.blinkN||0;spUnpack(o.s5);scareAt=o.cs1?t-o.cs1+1:null;LAB8.unpack(o.s8,o.t);ST1.unpack(o.s1,t);ST2.unpack(o.hh,t);ST3.unpack(o.ps,t);ST6.unpack(o.ht,t);ST4.unpack(o.s4z,t);ST7.unpack(o.s7z,t);
  {const [k,n]=o.lr||[0,null];loreNext=k;loreAt=n===null?null:t-n}
  while(S.length<o.p.length)S.push({keys:{l:0,r:0,u:0,d:0,a:0,b:0},prevA:0,p:{...newP(0),gen:-1},lives:3});S.length=o.p.length;
  if(S[0].keys===keys)S[0].keys={l:0,r:0,u:0,d:0,a:0,b:0};
