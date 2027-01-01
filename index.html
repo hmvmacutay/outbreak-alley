@@ -931,7 +931,9 @@ function surface(){const off=cam;topside=true;climbed=false;climb=null;tomb=null
 // ---- a new world. escape, and the whole thing starts over with everything you earned: lives, score, retries, weapons.
 // the story has been told, so nobody talks and no scene plays; in exchange the dead are tougher, faster and more
 let world=1,putOff=false,skipping=false,blink=0,wasB=1;
-const hard=()=>demo?0:Math.min(3,world-1),mixing=()=>hard()>0&&(hood()||grave()),
+const hard=()=>demo?0:Math.min(3,world-1),stalked=()=>city()&&!!boss&&boss.on&&!boss.reach,
+ // how much the second time round adds to the numbers down there. one step behind everywhere else, and a hunt counts as a crowd
+ crowding=()=>city()?Math.max(0,hard()-1):hard(),mixing=()=>hard()>0&&(hood()||grave()),
  // the first street the second time round: two more of them from the jam to the end of the checkpoint, and one at a time from behind
  rush=()=>hard()>0&&hood()?cam>400&&cam<2750?2:1:0,walled=x=>[0,9,24].some(a=>ground(x+a)<=FLOOR-30),sneak=()=>rush()>1&&cam>820&&!foes.some(f=>f.back)&&Math.random()<.24;
 // tougher without touching anyone's health, which the fights are timed by: a share of every hit is shrugged off, and
@@ -3162,14 +3164,14 @@ function stepOnce(){
  if(!ride()&&!road()&&!dropping()&&!briefing()&&!opening()&&(!boss.on||city())&&!climb&&!climbed&&!digging()&&!arriving()&&!waking()&&!breaking()&&!reading()&&!lorePending()&&!(bay()&&(cam>2050&&cam<2670||cam>3170))&&!(duct()&&!DUCT_WARDEN&&cam>=END-W-260)&&--spawn<=0){
   // 1 and 2: walkers. 3: cops and dogs. 4 (sewers): spitters and spiders, busier the closer you get
   const near=Math.min(1,cam/(END-W)),cap=bay()?3:duct()||lab()?6:city()?3:station()&&!sunk&&cam>3000?1:3;
-  if(foes.filter(f=>f.ledge===undefined&&!f.gunner&&!f.win&&f.op===undefined).length<(duct()?alerted()?3:2:cap)+Math.min(3,hard()+(mixing()?1:0))+rush()){
+  if(foes.filter(f=>f.ledge===undefined&&!f.gunner&&!f.win&&f.op===undefined).length<(duct()?alerted()?3:2:cap)+Math.min(3,crowding()+(mixing()?1:0))+rush()-(hard()&&stalked()?1:0)){
    const r=Math.random(),mixed=mixing(),big=(under()&&!bay()&&!duct()&&!lab()&&r<.1||mixed&&r<.08+.03*hard()&&cam>420)&&!foes.some(f=>f.big),suit=city()&&r<.14&&foes.filter(f=>f.suit).length<2,spit=(suit||lab()&&r<.28)&&!big,crawl=(city()&&r>.86||mixed&&r>.8||duct()&&r>.78||lab()&&r>.68)&&!big,dog=(station()&&r<.22||bay()&&r>.82),swat=(station()&&r<.42||duct()&&alerted()&&r<.3)&&!dog&&!big&&cam>500&&foes.filter(f=>f.swat).length<(duct()?1:2),behind=!big&&!spit&&!swat&&stage>1&&Math.random()<(under()?.1:.04)&&cam>(under()?60:200),back=!big&&!crawl&&sneak()||rush()>1&&cam>820&&walled(cam+W+4)&&!foes.some(f=>f.back);
    const f={x:behind||back?cam-12:cam+W+4,y:0,crawl,big,spit,suit,dog,swat,wait:40,hp:big||swat?6:suit?4:crawl||dog?1:2,vx:back?1.3:(behind?1:-1)*(swat?.5:big?.45:dog?1.5:behind?1.6:crawl?1.2:.65+Math.random()*.3),flash:0};if(back){f.back=1;if(scored())sfx('groan',.7,1.1);else beep(110,.35,70,'sawtooth')}if(grave()&&Math.random()<.45)f.climber=true;while(under()&&!behind&&holeAt(f.x+wide(f)/2))f.x+=8;f.y=FLOOR-tall(f);if(duct()&&swat){f.shield=4;f.vx*=.9}
    // never inside the bus, the van or the truck, where nothing could reach it
    if(hood()&&walled(f.x))putOff=true;else foes.push(f)}
   // once the alarm is up, the ones still wearing badges come with their guns
   if(duct()&&alerted()&&!armsOut()&&!SPOTS.some((q,i)=>felt[i]==null&&q.at-cam<220&&cam-q.at<60)&&cam<END-W-60&&Math.random()<.3&&foes.filter(f=>f.gunner).length<1){const x=cam+W-30;if(!holeAt(x+9)&&!holeAt(x-4)&&ground(x+9)===FLOOR&&!foes.some(f=>f.gunner&&Math.abs(f.x-x)<50))foes.push({x,y:FLOOR-33,gunner:true,wait:30,charge:0,hp:3,vx:-.1,flash:4})}
-  spawn=duct()?alerted()?80+Math.random()*50:140+Math.random()*65:city()?108-40*near+Math.random()*45:under()?46+Math.random()*30:station()?80+Math.random()*50:80+Math.random()*60;spawn/=1+(hood()?1.8:grave()?.85:.4)*hard();if(putOff){putOff=false;spawn=Math.min(spawn,hard()?8:20)}}
+  spawn=duct()?alerted()?80+Math.random()*50:140+Math.random()*65:city()?108-40*near+Math.random()*45:under()?46+Math.random()*30:station()?80+Math.random()*50:80+Math.random()*60;spawn/=1+(hood()?1.8:grave()?.85:.4)*(stalked()?crowding():city()?Math.max(crowding(),hard()/2):hard());if(putOff){putOff=false;spawn=Math.min(spawn,hard()?8:20)}}
  // test subjects break out of their tanks as you come by
  if(!over&&below()&&!digging()&&ci<RISE.length&&cam+W-40>=RISE[ci][0]){RISE[ci++].forEach((x,i)=>foes.push({x,y:FLOOR,up:RISING+i*24,hp:2,wait:40,vx:-.7,flash:0}));beep(70,.6,40,'sawtooth')}
  if(!over&&lab()&&!reading()&&!lorePending()&&ci<TANKS.length&&cam+W-TANK_AT>=TANKS[ci]){const x=TANKS[ci++];foes.push({x,y:FLOOR-46,big:true,lard:true,hp:10,vx:-.35,wait:40,flash:8});splat(x+10,FLOOR-40,34,['#70e0a0','#a0f0c8','#d8f8f0','#308868']);splat(x+14,FLOOR-50,20,['#e8fff8','#a8ccd4']);beep(900,.25,90,'square');beep(70,.8,35,'sawtooth')}
@@ -3205,7 +3207,7 @@ function stepOnce(){
   if(!spitting(f)){if(scramble(f))continue;leap(f);if(f.jv!==undefined)continue;f.x+=f.vx*Math.min(1.3,1+.1*(stage-1))*(1+(mixing()?.22:.12)*hard())}const fh=tall(f),top=ground(f.x+(wide(f)/2))-fh;if(hood()&&f.pace&&!--f.pace)f.vx=-f.vx;if((hood()||ST2.area())&&f.y-top>30){f.x-=f.vx*2;f.vx=-f.vx;f.pace=f.pace?0:75}else if((hood()||ST2.area())&&top<f.y-1&&!f.crawl){f.x-=f.vx*.8;f.y-=.55}else f.y+=Math.max(-4,Math.min(4,top-f.y));if(f.flash)f.flash--;
   each(()=>{if(touch(f.x,f.y,wide(f),tall(f),1))hurt()})}
  if(!over&&!caving()&&!opening()&&!digging()&&!landing()&&(hood()&&!boss.on||grave()&&!(boss.on&&!hard())||city())&&--bt<=0){const left=Math.random()<.1,y=65+Math.random()*50;
-  birds.push({x:left?cam-14:cam+W+4,y,base:y,vx:(left?1:-1)*(city()?.8:1.1),age:0});bt=((city()?440:380)+Math.random()*140)/(1+.4*hard());const l=lift();birds[birds.length-1].y-=l;birds[birds.length-1].base-=l;beep(900,.08,500,'sawtooth')}
+  birds.push({x:left?cam-14:cam+W+4,y,base:y,vx:(left?1:-1)*(city()?.8:1.1),age:0});bt=((city()?440:380)+Math.random()*140)/(1+.4*crowding())+(hard()&&stalked()?160:0);const l=lift();birds[birds.length-1].y-=l;birds[birds.length-1].base-=l;beep(900,.08,500,'sawtooth')}
  for(const v of birds){v.age++;v.x+=v.vx;v.y=v.base+Math.max(0,Math.sin(v.age/(city()?44:32)))*((city()?162:172)-lift()-v.base);
   each(()=>{if(!v.done&&touch(v.x,v.y,21,12,2)){v.done=1;hurt()}})}
  if(!over&&station()&&!sunk&&!cutscene())breakIn();
