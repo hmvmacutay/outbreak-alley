@@ -945,6 +945,7 @@ const hard=()=>demo?0:Math.min(3,world-1),stalked=()=>city()&&!!boss&&boss.on&&!
 // tougher without touching anyone's health, which the fights are timed by: a share of every hit is shrugged off, and
 // what is left over counts toward the next one
 const blunt=(o,dmg,k)=>{if(!hard()||dmg>=90)return dmg;o.owe=(o.owe||0)+dmg/(1+k*hard());const n=Math.floor(o.owe+1e-6);o.owe-=n;return n};
+let endA=1;
 function newWorld(){use(0);world++;S[0].p=p;S[0].lives=lives;
  // the last scene put pistols in their hands. what they fought him with comes back
  S.forEach(q=>{if(q.kept)Object.assign(q.p,q.kept)});
@@ -3135,7 +3136,7 @@ function stepOnce(){
  if(state==='exit'&&ride()){let left=0;each(n=>{if(mounted>>n&1)return;p.on=true;p.prone=false;p.dir=1;p.vx=1.6;p.x+=p.vx;p.y=FLOOR-33;if(p.x-cam>=226)mounted|=1<<n;else left++},true);if(!left&&ph>20)go('clear');return}
  if(state==='exit'){let left=0;each(()=>{p.on=true;p.prone=false;p.dir=1;p.vx=1.4;p.x+=p.vx;p.y=Math.min(FLOOR-33,p.y+3);if(lab()&&boss){const u=(p.x+9-boss.x-24)/60;if(Math.abs(u)<1){p.y=FLOOR-33-44*(1-u*u);p.on=false}}if(p.x<=cam+W+14)left++},true);if(!left)go('clear');return}
  if(state==='clear'){if(ph>60){if(stage>=8){go('ending');wasB=1;if(leader()>best){best=leader();try{localStorage.setItem('oa-best2',best)}catch(e){}}}else nextStage()}return}
- if(state==='ending'){let b=0;each(()=>{if(K.b)b=1},true);if(b&&!wasB&&ph>ENDING.out)return newWorld();wasB=b;return}
+ if(state==='ending'){let a=0,b=0;each(()=>{if(K.b)b=1;if(K.a)a=1},true);if(ph<2)endA=1;if(ph>ENDING.out){if(b&&!wasB)return newWorld();if(a&&!endA&&world>1)return toTitle()}wasB=b;endA=a;return}
  if(state==='intro'){if(ph>(opening()?90:world>1?170:280)||press&&ph>30)go('play');return}
  if(state==='over'&&tries<=0){if(ph>210||press&&ph>50)toTitle();return}
  if(state==='over'){const up=K.u&&!pu,dn=K.d&&!pd;pu=K.u;pd=K.d;if((up||dn)&&tries>0)sel=sel?0:1;if(press&&ph>50)choose(sel);return}
@@ -6835,7 +6836,7 @@ function ending(n){const two=pair()?2:1,sail=n-ENDING.sail,hy=142;
  if(sail<24){g.globalAlpha=1-sail/24;R(0,0,W,330,'#000');g.globalAlpha=1}
  if(sail>40&&sail<200)txt('The boat pulls away from the island.',74,10,'#e8e0d0');
  if(sail>220&&sail<420)txt('The government is erasing the evidence.',74,10,'#f0c030');
- if(n>ENDING.the){g.globalAlpha=Math.min(1,(n-ENDING.the)/40);R(0,0,W,330,'rgba(0,0,0,.45)');txt('YOU ESCAPED',90,26,'#f0c030');txt(world>1?'WORLD '+world+' CLEARED':'THE END',118,16);scores(136,11,true);if(n>ENDING.out&&(n>>5)%4)txt('PRESS B TO START A NEW WORLD',172,11,'#f0c030');g.globalAlpha=1}
+ if(n>ENDING.the){g.globalAlpha=Math.min(1,(n-ENDING.the)/40);R(0,0,W,330,'rgba(0,0,0,.45)');txt('YOU ESCAPED',90,26,'#f0c030');txt(world>1?'WORLD '+world+' CLEARED':'THE END',118,16);scores(136,11,true);if(n>ENDING.out&&(n>>5)%4){txt('PRESS B TO START A NEW WORLD',world>1?166:172,11,'#f0c030');if(world>1)txt('PRESS A FOR THE MAIN MENU',184,11,'#fff')}g.globalAlpha=1}
 }
 // he is still in there, just enough to be sure you are the enemy
 let pleaded=null;
