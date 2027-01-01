@@ -941,7 +941,7 @@ const hard=()=>demo?0:Math.min(3,world-1),stalked=()=>city()&&!!boss&&boss.on&&!
  // how much the second time round adds to the numbers down there. one step behind everywhere else, and a hunt counts as a crowd
  crowding=()=>city()||duct()?Math.max(0,hard()-1):hard(),mixing=()=>hard()>0&&(hood()||grave()),
  // the first street the second time round: two more of them from the jam to the end of the checkpoint, and one at a time from behind
- rush=()=>hard()>0&&hood()?cam>400&&cam<2750?2:1:0,walled=x=>[0,9,24].some(a=>ground(x+a)<=FLOOR-30),sneak=()=>rush()>1&&cam>820&&!foes.some(f=>f.back)&&Math.random()<.24;
+ rush=()=>hard()>0&&hood()?cam>400&&cam<2750?2:1:0,walled=x=>[0,9,24].some(a=>ST1.HULKS.some(([b,w])=>x+a>b&&x+a<b+w)),sneak=()=>rush()>1&&cam>820&&!foes.some(f=>f.back)&&Math.random()<.24;
 // tougher without touching anyone's health, which the fights are timed by: a share of every hit is shrugged off, and
 // what is left over counts toward the next one
 const blunt=(o,dmg,k)=>{if(!hard()||dmg>=90)return dmg;o.owe=(o.owe||0)+dmg/(1+k*hard());const n=Math.floor(o.owe+1e-6);o.owe-=n;return n};
@@ -5263,12 +5263,13 @@ function scareTalk(cm){if(hood())ST1.talk(cm);if(scareAt===null||!hood()||state!
 // ---- your street, in four parts: home, the jam, the checkpoint, the dead end ----
 const ST1=(()=>{
 const HOMES=790,PUMPS=905,FENCE=1950,TRUCK=2560,TOWER=2235,BUS=1585,O='#0a080c';
-// every solid thing: x, width, height. a car is three pieces so you can walk up its hood
+// x, width, height. only bins, barriers and sandbags are solid. a car is three pieces so you can climb it by its hood
 const CARS=[[1010,0],[1290,1],[1505,2],[1775,3],[1865,4]],PIECES=[[0,17,14],[17,32,26],[49,17,15]];
 const VAN=[1375,72,40],TRUCKS=[[TRUCK,30,32],[TRUCK+30,82,48]];
 const BINS=[[430,18,20],[640,18,20]],BARS=[[2050,34,17],[2168,34,17],[2368,34,17],[2790,34,17]],BAGS=[[2452,44,14]];
 const LOOK=[TOWER,152,66];
-const set=[[...BINS,...CARS.flatMap(([x])=>PIECES.map(([a,w,h])=>[x+a,w,h])),VAN,[BUS,150,46],...BARS,...BAGS,...TRUCKS],[],[LOOK]];
+const TOPS=[...CARS.flatMap(([x])=>PIECES.map(([a,w,h])=>[x+a,w,h])),VAN,[BUS,150,46],...TRUCKS].map(([x,w,h])=>[x,FLOOR-h,w]);
+const set=[[...BINS,...BARS,...BAGS],[],[LOOK,...TOPS]];
 const soft=x=>BINS.some(b=>b[0]===x);
 let S_={};const fresh=()=>S_={};
 const PAINTS=['#8c3438','#345474','#8c7434','#5c6474','#4c6c50'];
@@ -5381,7 +5382,8 @@ function talk(cm){if(state!=='play'||boss&&boss.on||opening())return;const a=alo
  if(n>10&&n<130)says(placeOf(a)-cm+9,96,['"THE ARMY WAS HERE.','SO WHERE ARE THEY?"'],voice(a))}
 // player two's device is told, not asked
 const KEYS=['bus','l0','note'],pack=()=>KEYS.map(k=>S_[k]==null?0:t-S_[k]+1),unpack=(a,now)=>{S_={};(a||[]).forEach((v,i)=>{if(v)S_[KEYS[i]]=now-v+1})};
-return{pack,unpack,set,HOMES,back,alive,solids,step:step_,talk,soft,tv,fresh,PUMPS,BUS}})();
+const HULKS=[VAN,[BUS,150,46],...TRUCKS];
+return{HULKS,pack,unpack,set,HOMES,back,alive,solids,step:step_,talk,soft,tv,fresh,PUMPS,BUS}})();
 
 // ---- the grounds, in four parts: the funeral, the old stones, the burial site, the chapel ----
 const ST2=(()=>{
@@ -7896,7 +7898,7 @@ function demoBot(){if(S.some((q,i)=>(i===cur?p:q.p).dead))demo.died=1; // a hole
  const c=DEMO.clips[demo.i],off=!c.once?(demo.n+DEMO.lapse[j])%DEMO.every:j===c.once[0]&&!demo.died&&demo.n>=c.once[1]?(demo.n-c.once[1])%DEMO.again:-1;
  if(off>=0&&off<DEMO.blind){
   // and something is coming the other way to meet them
-  if(off===0)foes.push({x:cam+W+4,y:FLOOR-33,hp:c.once?12:5,wait:40,vx:-1.1,flash:0,dem:1});k.b=k.u=k.d=0;if(p.on){k.r=1;k.l=0;p.dir=1}return}
+  if(off===0)foes.push({x:cam+W+4,y:FLOOR-33,hp:c.once?12:5,wait:40,vx:-1.1,flash:0,dem:1});k.b=k.u=k.d=0;if(p.on){k.r=1;k.l=0;p.dir=1;p.last=p.x;if(stuck&&t%2)k.a=1}else{k.r=1;if(p.vy<0)k.a=1}return}
  if(top){
   // a crypt ahead: up onto it
   if(p.on&&plats.some(([x,y,w])=>y<p.y+29&&x<me+34&&x+w>me+10)){k.r=1;k.l=k.u=k.d=0;p.dir=1;p.last=null;if(t%2)k.a=1;return}
