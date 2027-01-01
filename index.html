@@ -1395,7 +1395,8 @@ function healTalk(cm){if(!lab()||state!=='play'||healAt===null||!boss.on||boss.h
 const LORD={heart:50,limb:5,bleed:80,size:.8},
  lordY=(b,y)=>b.y+97-(b.y+97-y)*LORD.size,lordBox=b=>[b.x+5,lordY(b,b.y),38,97*LORD.size],heartAt=b=>[b.x+24,lordY(b,b.y+12)],lordOpen=()=>lab()&&healAt!==null&&!healing();
 function lordHit(s,at){const b=boss,[hx,hy]=heartAt(b),w=b.w|0;
- for(const [from,hands] of [[CYC.L,[0]],[CYC.R,[1]],[CYC.B,[0,1]]]){const k=w-from;if(k>=SLAM.drop-2&&k<SLAM.hurt)for(const j of hands)if(at((j?b.mt:b.ax)-14,FLOOR-40,28,40))return 1}
+ {for(const j of armsIn(b,CYC.S)){const q=w>=CYC.S?rake(j,w-CYC.S):null;if(q&&q.hot&&at(q.x-14,FLOOR-34,28,34))return 1}}
+ for(const from of [CYC.L,CYC.R,CYC.B]){const hands=armsIn(b,from),k=w-from;if(k>=SLAM.drop-2&&k<SLAM.hurt)for(const j of hands)if(at((j?b.mt:b.ax)-14,FLOOR-40,28,40))return 1}
  if(at(hx-10,hy-12,20,24))return 2;
  const m=Math.hypot(s.vx,s.vy)||1;for(let d=6;d<150;d+=6){const x=s.x+s.vx/m*d,y=s.y+s.vy/m*d;if(Math.abs(x-hx)<=10&&Math.abs(y-hy)<=12)return 0}
  const part=(x0,y0,x1,y1)=>at(hx+x0*LORD.size,lordY(b,b.y+y0),(x1-x0)*LORD.size,lordY(b,b.y+y1)-lordY(b,b.y+y0));
@@ -1811,8 +1812,27 @@ const PUDDLE=130,MOVES=[401,601,201,401,701,601],sweepTip=b=>b.x+24+b.vx*(24+Mat
 // his last form runs one set routine, over and over, so it can be learned: a ledge, the other ledge, the middle,
 // then the two back arms come down: left, right, both. b.w counts through it; b.ax and b.mt are where the
 // left and right hands are going to land, fixed the moment each warning starts
-const FOREWARN=40,CYC={up:[42,126,210],hop:28,L:270,R:390,B:510,rest:630,end:760,quick:690},SLAM={warn:64,drop:72,hurt:88,back:108},
+const FOREWARN=40,CYC={up:[42,126,210],hop:28,L:270,R:390,B:510,S:632,rest:816,end:900,quick:866},SLAM={warn:64,drop:72,hurt:88,back:108},
  SIDE=[[16,122,70],[198,304,250]];
+// he comes for whoever is there: a single slam uses the arm on their side, and only if that side is empty the other. b.mv
+// keeps which arms are in the blow under way, one bit each
+const manned=()=>{let m=0;each(()=>{if(!p.dead)m|=p.x+9<=cam+160?1:2},true);return m},
+ armsIn=(b,at)=>at===CYC.B?[0,1]:[0,1].filter(j=>(b.mv|0)>>j&1),
+ pickArm=j=>{const m=manned();return m>>j&1||!m?1<<j:1<<(1-j)};
+// the rake: a hand set down at the far wall, then dragged in along the floor to his feet. once he has healed it goes back out again, and from world 2 on it always does
+const twice=()=>healAt!==null||world>1;
+const RAKE={set:44,go:54,len:40,wait:32,from:12,to:136},
+ rakeEnd=two=>RAKE.go+RAKE.len+(two?RAKE.wait+RAKE.len:0);
+function rake(j,k){const two=twice(),end=rakeEnd(two);if(k<0||k>end+18)return null;const A=j?W-RAKE.from:RAKE.from,B=j?W-RAKE.to:RAKE.to,mix_=(a,c,u)=>a+(c-a)*u;
+ if(k<RAKE.go)return{x:cam+A,y:FLOOR-10-(k<RAKE.set?52*(1-Math.max(0,k-34)/10):0),u:Math.min(1,k/30),hot:k>=RAKE.set,wait:true};
+ const m=k-RAKE.go;if(m<=RAKE.len)return{x:cam+mix_(A,B,m/RAKE.len),y:FLOOR-10,u:1,hot:true,dir:j?-1:1};
+ if(two&&m<=RAKE.len+RAKE.wait)return{x:cam+B,y:FLOOR-10,u:1,hot:true,wait:true};
+ if(two&&m<=RAKE.len*2+RAKE.wait)return{x:cam+mix_(B,A,((m-RAKE.len-RAKE.wait)/RAKE.len)**1.7),y:FLOOR-10,u:1,hot:true,dir:j?1:-1};
+ return{x:cam+(two?A:B),y:FLOOR-10,u:Math.max(0,1-(k-end)/18),hot:false}}
+// where he lands hard the floor jumps, and the ripple runs out both ways
+function ripple(b){for(const s of [-1,1])shots.push({x:b.x+24+s*20,y:FLOOR-6,vx:s*2.3,vy:0,bad:true,k:'v',life:150});beep(60,.6,25,'sawtooth')}
+function rippleArt(s,x,y){const F=FLOOR,d=s.vx<0?-1:1,h=(k)=>Math.max(0,1-Math.abs(k)/15);for(let k=-15;k<16;k+=5){const u=h(k)*13+(((t>>1)+k)&3),X=x+k;poly([[X-3,F+1],[X-1,F-u],[X+3,F-u*.7],[X+4,F+1]],'#0a0e14');poly([[X-2,F+1],[X,F-u+2],[X+2,F-u*.7+1],[X+3,F+1]],k*d>4?'#c8d4dc':'#7c8c98')}
+ for(let i=0;i<4;i++)R(x-d*(8+i*6)+((t+i)&1),F-3-((t*2+i*5)%10),2,2,i&1?'#e8f0f4':'#94a4ac')}
 function aimArm(j){const [lo,hi,mid]=SIDE[j];let x=cam+mid;each(()=>{const c=p.x+9;if(!p.dead&&(j?c>cam+160:c<=cam+160))x=Math.max(cam+lo,Math.min(cam+hi,c))},true);return Math.round(x)}
 // where jump i of the routine ends: a tank while it stands, the floor under it once it has burst, then the middle
 function lordSpot(i){const floor=FLOOR-96,on=plats.filter(([x,y,wd])=>x+wd/2>cam&&x+wd/2<cam+W).sort((m,n)=>m[0]-n[0]),l=i<2&&on.length?on[i?on.length-1:0]:null;
@@ -1831,15 +1851,20 @@ function lord(b){let q=nearest(b.x+24);if(!q){if(!b.w)return;q={x:b.x+15,y:FLOOR
  for(let i=0;i<3;i++){const k=w-CYC.up[i];
   if(k===-22)beep(70,.5,35,'sawtooth');
   if(k===0){b.sx=b.x;b.sy=b.y;[b.tx,b.ty]=spot(i);b.vx=b.tx<b.x?-1:1;beep(200,.4,500,'sawtooth')}
-  if(k>0&&k<=CYC.hop){const u=k/CYC.hop;b.x=b.sx+(b.tx-b.sx)*u;b.y=b.sy+(b.ty-b.sy)*u-Math.sin(u*Math.PI)*44}
-  if(k===CYC.hop){flash=i<2?2:4;beep(50,.7,25,'sawtooth');for(let n=0;n<4;n++)boom(b.x+n*16,b.y+92);if(i<2&&b.ty<floor)batterTank(tankOf(b.tx+24))}}
+  if(k>0&&k<=CYC.hop){const u=k/CYC.hop;b.x=b.sx+(b.tx-b.sx)*u;b.y=b.sy+(b.ty-b.sy)*u-Math.sin(u*Math.PI)*76}
+  if(k===CYC.hop){flash=i<2?2:4;beep(50,.7,25,'sawtooth');for(let n=0;n<4;n++)boom(b.x+n*16,b.y+92);if(i<2&&b.ty<floor)batterTank(tankOf(b.tx+24));else ripple(b)}}
  // the tank he is standing on has just burst
  if(b.y<floor&&tankGone(tankOf(b.x+24))&&!CYC.up.some(u=>w>u&&w<=u+CYC.hop))b.y=Math.min(floor,b.y+5);
  if(w>=CYC.L){b.vx=1;b.x=mid;b.y=floor}
- if(w===CYC.L){b.ax=aimArm(0);beep(110,.4,60,'sawtooth')}
- if(w===CYC.R){b.mt=aimArm(1);beep(110,.4,60,'sawtooth')}
+ if(w===CYC.L){b.mv=pickArm(0);if(b.mv===1)b.ax=aimArm(0);else b.mt=aimArm(1);beep(110,.4,60,'sawtooth')}
+ if(w===CYC.R){b.mv=pickArm(1);if(b.mv===1)b.ax=aimArm(0);else b.mt=aimArm(1);beep(110,.4,60,'sawtooth')}
  if(w===CYC.B){b.ax=aimArm(0);b.mt=aimArm(1);beep(90,.6,40,'sawtooth');beep(130,.4,60,'square')}
- for(const [at,hands] of [[CYC.L,[0]],[CYC.R,[1]],[CYC.B,[0,1]]]){const k=w-at;if(k<SLAM.drop-2||k>SLAM.hurt)continue;
+ if(w===CYC.S){b.mv=manned()||3;beep(150,.5,70,'sawtooth')}
+ if(w>=CYC.S)for(const j of armsIn(b,CYC.S)){const k=w-CYC.S,q=rake(j,k);if(!q)continue;
+  if(k===RAKE.set){flash=2;jolt=Math.max(jolt,4);beep(70,.5,34,'square');splat(q.x,FLOOR-3,12,['#8c8490','#57505c','#c8b0a0','#38303c'])}
+  if(q.dir&&k%3===0)splat(q.x,FLOOR-3,3,['#ffe060','#ff9030','#c8d4dc']);if(q.dir&&k%9===0)beep(190,.12,90,'sawtooth');
+  if(q.hot)each(()=>{if(touch(q.x-11,FLOOR-22,22,22))hurt()})}
+ for(const at of [CYC.L,CYC.R,CYC.B]){const hands=armsIn(b,at),k=w-at;if(k<SLAM.drop-2||k>SLAM.hurt)continue;
   for(const j of hands){const x=j?b.mt:b.ax;
    if(k===SLAM.drop){flash=4;beep(60,.5,30,'square');boom(x,FLOOR-4);splat(x,FLOOR-3,10,['#8c8490','#57505c','#c8b0a0','#38303c'])}
    each(()=>{if(touch(x-22,FLOOR-70,44,70))hurt()})}}
@@ -2384,12 +2409,12 @@ function drawWarden(b,cm){if(station())return drawStrain(b,cm);
 function lordArms(b,cm,x,feet,fl){const w=b.w|0,mid=CYC.L-32;
  if(healAt!==null&&t<healAt){const u=1-(healAt-t)/HEAL.jump;g.globalAlpha=.2+.45*u;g.fillStyle='#000';g.beginPath();g.ellipse(Math.round(cam+160-cm),FLOOR+1,14+28*u,3+3*u,0,0,6.3);g.fill();g.globalAlpha=1}
  // where he is about to come down on the floor: the middle, or a spot whose tank is gone
- for(let i=0;i<3;i++){const k=w-CYC.up[i];if(k<-FOREWARN||k>CYC.hop||i<2&&!tankGone(i))continue;
+ for(let i=0;i<3;i++){const k=w-CYC.up[i];if(k<-FOREWARN||k>CYC.hop)continue;
   const q=i<2?plats.filter(q=>q[0]>=END-W).sort((a,b)=>a[0]-b[0])[i]:null,tx=Math.round(q?q[0]+q[2]/2-cm:cam+160-cm),u=(k+FOREWARN)/(CYC.hop+FOREWARN);
-  g.globalAlpha=.4+.42*u;g.fillStyle='#000';g.beginPath();g.ellipse(tx,FLOOR+2,18+26*u,3.5+3.5*u,0,0,6.3);g.fill();g.globalAlpha=1}
+  g.globalAlpha=.4+.42*u;g.fillStyle='#000';g.beginPath();g.ellipse(tx,i<2&&!tankGone(i)?q[1]+2:FLOOR+2,i<2&&!tankGone(i)?14+14*u:18+26*u,i<2&&!tankGone(i)?2+2*u:3.5+3.5*u,0,0,6.3);g.fill();g.globalAlpha=1}
  if(w<mid||w>CYC.rest+20)return;
  const out=Math.min(1,(w-mid)/28,(CYC.rest+20-w)/20),lerp=(a,c,u)=>a+(c-a)*u;
- for(const j of [0,1]){const at=[j?CYC.R:CYC.L,CYC.B].find(a=>w>=a&&w<a+SLAM.back),k=at===undefined?-1:w-at,
+ for(const j of [0,1]){const at=[CYC.L,CYC.R,CYC.B].find(a=>w>=a&&w<a+SLAM.back&&armsIn(b,a).includes(j)),k=at===undefined?-1:w-at,
    Z=LORD.size,sx=x+(j?18:-18)*Z,sy=feet-118*Z,rest=[x+(j?94:-94)*Z,feet-57*Z+Math.sin(t/11+j*3)*5];
   let hx=rest[0],hy=rest[1],pose=1;
   if(k>=0){const tx=(j?b.mt:b.ax)-cm,top=FLOOR-108;
@@ -2399,6 +2424,9 @@ function lordArms(b,cm,x,feet,fl){const w=b.w|0,mid=CYC.L-32;
    else{const u=(k-SLAM.hurt)/(SLAM.back-SLAM.hurt);hx=lerp(tx,rest[0],u);hy=lerp(FLOOR-10,rest[1],u)}
    // where it is going to land
    if(k<SLAM.drop){const u=k/SLAM.drop;g.globalAlpha=.4+.42*u;g.fillStyle='#000';g.beginPath();g.ellipse(tx,FLOOR+2,13+13*u,3.5+2.5*u,0,0,6.3);g.fill();g.globalAlpha=1}}
+  if(w>=CYC.S&&armsIn(b,CYC.S).includes(j)){const q=rake(j,w-CYC.S);if(q){const X=q.x-cm;hx=lerp(rest[0],X,q.u);hy=lerp(rest[1],q.y,q.u)+(q.wait&&q.u===1?((t>>1)&1)*2-1:0);pose=q.hot?2:0;
+    if(w-CYC.S<RAKE.go){const u=(w-CYC.S)/RAKE.go;g.globalAlpha=.4+.42*u;g.fillStyle='#000';g.beginPath();g.ellipse(X,FLOOR+2,13+13*u,3.5+2.5*u,0,0,6.3);g.fill();g.globalAlpha=1}
+    if(q.dir)for(let i=0;i<4;i++)R(X-q.dir*(6+i*7),FLOOR+1+(i&1)*3,6,1,'#0a0e14')}}
   // drawn at his scale, with the ends put back so the hand still lands on its mark
   g.save();g.translate(x,feet);g.scale(Z,Z);g.translate(-x,-feet);const un=(px,py)=>[x+(px-x)/Z,feet+(py-feet)/Z];
   const draw_=()=>thirdArm(...un(sx,sy),...un(lerp(sx,hx,out),lerp(sy,hy,out)),j*2+1,j?1:-1,pose,28);fl?whiten(draw_):draw_();g.restore()}}
@@ -2408,7 +2436,7 @@ function drawThirdFight(b,cm){const d=b.vx<0,w=b.w|0,feet=b.y+97,last=lab(),x=b.
   return}
  if(last&&b.dying){drawFallingToKnees(b,b.x-cm+24,false,b.dying);return}
  const fl=!!b.flash&&!b.dying&&(!last||(t&31)<3);g.save();if(b.dying&&!last){const k=Math.min(1,b.dying/26);g.translate(x,FLOOR-k*10);g.rotate((d?1:-1)*k*k*1.25);g.translate(-x,-FLOOR)}
- const hop=last?CYC.up.map(u=>w-u).find(k=>k>-22&&k<=CYC.hop):undefined,arm=last?[CYC.L,CYC.R,CYC.B].findIndex(a=>w>=a&&w<a+SLAM.back):-1,
+ const hop=last?CYC.up.map(u=>w-u).find(k=>k>-22&&k<=CYC.hop):undefined,arm=last?w>=CYC.S&&w<CYC.S+rakeEnd(twice())?(b.mv|0)===2?1:0:[CYC.L,CYC.R,CYC.B].some(a=>w>=a&&w<a+SLAM.back)?w<CYC.B&&(b.mv|0)===2?1:0:-1:-1,
   pose=b.dying?0:last&&healAt!==null&&t<healAt?(healAt-t>HEAL.jump-HEAL.crouch?2:4):last?(hop!==undefined?hop<=0?2:4:arm>=0?arm===1?7:6:(t>>3)&1):w>300&&w<400?1:w>400?(w>=440&&w<470?6:w>=500&&w<530?7:4):!w?(t>>3)&1:w>200&&w<300?(w<=260?4:5):w<40&&w>0?2:w<60?3:w<100?0:w<140?4:5;
  // a limb shoots out over him and comes down where you stood. it is drawn first: it comes off his back
  if(!last&&w>400&&!b.dying)for(const [from,to] of [[440,470],[500,530]])if(w>=from&&w<to){const k=Math.min(1,(w-from)/8),sx=x+(d?16:-16),sy=feet-120,tx=b.ax-cm;reach(sx,sy,sx+(tx-sx)*k,sy+(FLOOR-4-sy)*k,36*(1-k)+22)}
@@ -7386,7 +7414,7 @@ function draw(){
     for(const [z,col] of [[w,'#d81848'],[w-2,'#ff5878'],[s.big?4:2,'#fff']]){g.strokeStyle=col;g.lineWidth=z;g.beginPath();g.moveTo(x,y);g.lineTo(x-s.vx/m*len,y-s.vy/m*len);g.stroke()}
     g.restore();R(x-w/2-1,y-w/2,w+2,w,'#ffd0d8')}
    else if(s.k==='F')fireball(s,x,y);
-   else if(s.k==='H'&&!s.bad)rocket(s,x,y);
+   else if(s.k==='v')rippleArt(s,x,y);else if(s.k==='H'&&!s.bad)rocket(s,x,y);
    else if(s.k==='q'){disc(x,y,5,'#0c100c');disc(x,y,3.8,'#4c6c38');const a=x*.3;R(x+Math.cos(a)*2-1,y+Math.sin(a)*2-1,2,2,'#a8c888');R(x-1,y-6,2,2,'#c8c8d8');if((t>>2)&1)R(x-1,y-9,3,3,'#ff3020')}
    else if(s.k==='n'){disc(x,y,4.5,'#0c100c');disc(x,y,3.4,'#4c6c38');R(x-1,y-6,2,3,'#c8c8d8');R(x-2,y-2,2,2,'#a8c888')}
    else if(s.k==='b'){disc(x,y,5,'#0c0a10');disc(x,y,3.8,'#383844');R(x-2,y-2,2,2,'#9898a8');R(x,y-8,2,3,'#8c5424');R(x-1,y-11,3,3,(t>>1)&1?'#ffe060':'#ff6020')}
