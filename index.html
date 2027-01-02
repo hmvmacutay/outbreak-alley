@@ -3586,7 +3586,8 @@ function heroHead(S,x,y,C){if(C.tail){S.cap(x-6,y-3,2.8,x-12,y+4,2.2,C.hair);S.c
  S.ell(x,y,6.6,7,C.skin);
  // ordinary untidy hair, and a face that has not seen anything like this before
  S.poly([[x-8,y],[x-8,y-6],[x-3,y-10],[x+4,y-9],[x+8,y-5],[x+6,y-3],[x+2,y-5],[x-2,y-4],[x-3,y+1],[x-6,y+4]],C.hair);
- S.line(x+2,y-3,x+6,y-2,'#40200c');S.dot(x+3,y,'#fff',2,2);S.dot(x+4,y,'#181018',1,2);S.dot(x+7,y+1,'#c07858',1,2);S.dot(x+4,y+4,'#7c3830',2,2);S.dot(x-3,y,'#c07858',2,3)}
+ S.line(x+2,y-3,x+6,y-2,'#40200c');S.dot(x+3,y,'#fff',2,2);S.dot(x+4,y,'#181018',1,2);S.dot(x+7,y+1,'#c07858',1,2);S.dot(x+4,y+4,'#7c3830',2,2);S.dot(x-3,y,'#c07858',2,3);
+ if(C.shut){S.dot(x+3,y,C.skin,3,2);S.line(x+3,y+1,x+6,y+1,'#40200c')}}
 // painted upright on its own little canvas, then tilted about the neck
 function lookHead(S,x,y,C,tilt){if(!tilt)return heroHead(S,x,y,C);const H=studio(48,48);heroHead(H,24,22,C);
  const c=Math.cos(tilt),s=Math.sin(tilt),px=Math.round(x),py=Math.round(y+6);
@@ -3638,8 +3639,21 @@ const pitClip=(h,cm)=>{g.beginPath();g.rect(-20,-200,W+40,FLOOR+200);if(h[1]>=60
 function pitFall(x,n,cm){if(SP.wet[cur]||n>=PIT.gone)return;const C=cur?HP2:HP,h=climb?null:holeAt(p.x+9),deep=!!climb||!!h&&h[1]>=60,dir=p.dir,k=Math.min(1,n/PIT.roll),e=1-(1-k)*(1-k),late=Math.max(0,n-PIT.drop),
  px=x+9,y=FLOOR-lift()+(deep?27:21)-(deep?7:4)*Math.sin(Math.PI*Math.min(1,n/(PIT.drop*2)))+late*late*.05;
  g.save();if(h)pitClip(h,cm);g.translate(px,y);g.rotate(-dir*e*Math.PI*2.5);blit('limp'+(cur?'b':'a'),64,80,S=>paintLimp(S,C),0,18,dir<0);g.restore();}
-// thrown off their feet: one backward flip that comes down flat on the back
-function fallen(x,n){const k=Math.min(1,n/24),e=1-(1-k)*(1-k),C=cur?HP2:HP;
+// W112 H56: flat on the back, head away from the way they faced, eyes shut. air: coming down, limbs still trailing up
+function paintDown(S,C,air){const gy=52,far=mix(C.pants,'#000008',.3),boot2=mix(C.boot,'#181028',.35),hx=62,hy=gy-8,sx=39,sy=gy-10;
+ const limb=(kx,ky,fx,fy,tx,ty,pants,boot,sole)=>{S.cap(hx,hy,6,kx,ky,4.6,pants);S.cap(kx,ky,4.6,fx,fy,3.6,pants);S.cap(fx,fy,3.8,tx,ty,2.8,boot);if(sole)S.line(fx+3,fy+2,tx+3,ty,sole)};
+ // the far leg has buckled, knee up; the near one is stretched out with the toes to the sky
+ if(air)limb(76,gy-24,88,gy-32,91,gy-37,far,boot2,'#a8acbc');else limb(75,gy-21,84,gy-5,90,gy-3,far,boot2);
+ if(air)limb(78,gy-15,92,gy-20,94,gy-26,C.pants,C.boot,SOLE);else limb(78,gy-5,93,gy-4,95,gy-10,C.pants,C.boot,SOLE);
+ if(air)arm(S,sx+3,sy-4,sx+9,sy-16,sx+16,sy-24,C,true);
+ S.cap(sx,sy,8,hx-2,hy,6.4,C.t);const d=tones(C.t)[3];S.line(sx+2,sy-6,hx-1,hy-4,'#e8e8f0');S.line(hx+2,hy-5,hx+2,hy+5,d,2);
+ S.poly([[sx-8,sy-5],[sx-3,sy-8],[sx+3,sy-6],[sx-5,sy+1]],'#d8d8e0');S.ell(sx+8,sy-3,4,3,'#a00c1c');
+ if(C.tail){S.cap(sx-20,gy-9,2.8,sx-28,gy-4,2.4,C.hair);S.cap(sx-28,gy-4,2.4,sx-35,gy-2,1.2,C.hair)}lookHead(S,sx-9,sy-5,{...C,shut:true,tail:false},-1.45);
+ if(air)arm(S,sx+1,sy,sx-1,sy-12,sx+6,sy-21,C);else arm(S,sx+1,sy+1,sx+10,gy-4,sx+21,gy-3,C)}
+// thrown off their feet: one backward flip, then they hit the ground and the limbs drop
+function fallen(x,n){const C=cur?HP2:HP;
+ if(n>=21){const air=n<27||p.y<FLOOR-34&&!climb;blit('down'+(cur?'b':'a')+(air?'0':'1'),112,56,s=>paintDown(s,C,air),x+9,p.y+35,p.dir<0);return}
+ const k=n/24,e=1-(1-k)*(1-k);
  g.save();g.translate(x+9,p.y+17+9*e);g.rotate(-p.dir*e*Math.PI*2.5);blit('limp'+(cur?'b':'a'),64,80,s=>paintLimp(s,C),0,16,p.dir<0);g.restore()}
 // W40 H40: tucked into a somersault
 function paintTuck(S,C){S.cap(14,28,6,26,27,5,C.pants);S.cap(26,27,4,17,35,3,C.pants);S.cap(16,35,3,23,35,2.5,C.boot);S.line(16,38,26,37,SOLE);
