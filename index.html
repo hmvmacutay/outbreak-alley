@@ -118,6 +118,11 @@ body.gp #d,body.gp #ab{visibility:hidden}
  #pad{position:fixed;inset:auto 0 max(10px,calc(var(--vh) * 2)) 0;width:auto;max-width:none;justify-content:flex-end;padding:0 14px;box-sizing:border-box;pointer-events:none}
  #pause{position:static;transform:none;opacity:.35;margin:0}#pause:hover{opacity:.9}
  #keyhint:not([hidden]){display:flex;position:fixed;left:0;right:0;bottom:max(8px,calc(var(--vh) * 2));justify-content:center;gap:2.2em;font-size:clamp(11px,calc(var(--vh) * 1.9),20px);color:#b9b4cf}}
+/* while a scene plays there is nothing to press, so there are no buttons. a thumb already resting there still counts
+   the moment it is over, so the pads go on listening. only START stops, or it would be a hidden way to pause */
+#d,#ab,#dish,#pause{transition:opacity .16s}
+body.scene #d,body.scene #ab,body.scene #dish,body.scene #pause{opacity:0;transition:opacity .3s}
+body.scene #pause{pointer-events:none}
 #join{position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.75);display:flex;justify-content:center;align-items:flex-start;padding:16px}
 #join[hidden]{display:none}
 #join>div{width:100%;max-width:320px;background:var(--bg);border:3px solid var(--shell);border-radius:12px;padding:14px;text-align:center}
@@ -8468,11 +8473,13 @@ const digger=(f,x)=>{const n=dug(f);if(n<0)return false;const X=Math.round(x+9),
  // boards at the near edge, in front of him
  const Y=FLOOR+6;R(X-17,Y+6,34,3,'#0c0806');for(const [d,q] of [[-13,.3],[-4,-.15],[6,.2],[14,-.35]])plank(X+d,Y+7,9,3,q,d%3?'#7c5c3c':'#6c4e34');return true};
 return{dig:DIG,dug,dugUnder,digger,outOf,room,gap,back,below,dark,desk,slab:shelf,show:show8,step:step8,sound,carry,fresh,pack:pack8,unpack:unpack8,get armed(){return armed()},B,SPAN,WAKE,rooms:{W1,W2,WB,WR,W3}}})();
-let last=0,acc=0;
+// a scene has hold of the picture. never when something is asked for: PRESS A on the road, or the choice at the end
+const handsOff=()=>!demo&&!lost&&!spHeld()&&(state==='ending'?ph<=ENDING.out:state==='intro'?opening():role==='guest'&&state==='play'?locked||chute>0:cine());
+let last=0,acc=0,offNow=false;
 // silent the moment you look away, back when you return
 document.addEventListener('visibilitychange',()=>{if(ac&&ac.state!=='closed'){if(document.hidden){ac.suspend();if(webkit)stale=true}else ac.resume()}});
 for(const el of document.querySelectorAll('#d i,#pad button,#dbgbtn,#lost h2,#lost button,#join h2,#join button,#dbg h2,#dbg>div>button,#tag,#keyhint b'))if(el.textContent.trim()){const s=el.textContent.trim();if(el.hasAttribute('aria-label'))el.dataset.say=el.getAttribute('aria-label');label(el,s);if(el.tagName==='I'){el.removeAttribute('role');el.removeAttribute('aria-label')}}
-function loop(n){requestAnimationFrame(loop);musicStep();acc+=Math.min(100,n-(last||n));last=n;let ran=false;while(acc>=1000/60-2){tick();acc-=1000/60;ran=true}dbgBtn.hidden=state!=='title'||role==='guest';keyHint.hidden=state!=='title';if(dbgBtn.hidden)dbg.hidden=true;pauseBtn.hidden=!!demo||!!lost||role==='guest'||state!=='play'&&state!=='pause'&&!(state==='ending'&&ph>ENDING.out);if(ran){draw();feel()}if(ran){frames++;if(n-fpsAt>=1000){fps=fpsAt?Math.round(frames*1000/(n-fpsAt)):0;frames=0;fpsAt=n}}}
+function loop(n){requestAnimationFrame(loop);musicStep();acc+=Math.min(100,n-(last||n));last=n;let ran=false;while(acc>=1000/60-2){tick();acc-=1000/60;ran=true}dbgBtn.hidden=state!=='title'||role==='guest';keyHint.hidden=state!=='title';if(dbgBtn.hidden)dbg.hidden=true;{const off=handsOff();if(off!==offNow)document.body.classList.toggle('scene',offNow=off)}pauseBtn.hidden=!!demo||!!lost||role==='guest'||state!=='play'&&state!=='pause'&&!(state==='ending'&&ph>ENDING.out);if(ran){draw();feel()}if(ran){frames++;if(n-fpsAt>=1000){fps=fpsAt?Math.round(frames*1000/(n-fpsAt)):0;frames=0;fpsAt=n}}}
 requestAnimationFrame(loop);
 </script>
 
