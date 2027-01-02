@@ -403,7 +403,7 @@ const BOX_HITS=4;let dents={},dentAt={};
 const breakable=x=>!(hood()&&!ST1.soft(x))&&!(grave()&&!ST2.soft(x))&&!road()&&!ride()&&!(city()&&x>=CAVE)&&!(station()&&x>=SPLIT);
 const smashedBox=x=>breakable(x)&&dents[x]>=BOX_HITS;
 // one in eight of them, or of the empty crates, was hiding something. nothing before the gun wakes up in stage 3
-const HIDDEN=1/8,stash=(x,y)=>{if(demo||hood()||grave()||city()||Math.random()>=HIDDEN*(!duct()?1:x<1150?1:x<2600?.5:0))return;const pool=GUN_POOL();items.push({x,y,vy:-3.4,k:pool[Math.random()*pool.length|0]});beep(900,.2,1800,'triangle')};
+const HIDDEN=1/8,stash=(x,y)=>{if(hood()||grave()||city()||Math.random()>=HIDDEN*(!duct()?1:x<1150?1:x<2600?.5:0))return;const pool=GUN_POOL();items.push({x,y,vy:-3.4,k:pool[Math.random()*pool.length|0]});beep(900,.2,1800,'triangle')};
 // a hip shot has to be able to reach even the lowest of them
 const HIPTOP=22;
 // what they are made of
@@ -1051,9 +1051,9 @@ function crack_(c){if(c.open)return;
   for(let i=0;i<4;i++)boom(c.x+4+i*12,c.y-14-(i&1)*14);beep(50,.8,25,'sawtooth');flash=4;
   for(const f of foes)if(f.hp>0&&Math.abs(f.x+9-c.x-22)<74)hitFoe(f,99,cur);return}
  c.open=true;
- if(c.k==='0'){splat(c.x+9,c.y-8,16,['#c09060','#8c6440','#54381c','#e0b880']);beep(110,.14,50,'square');if(c.loot&&!demo){items.push({x:c.x+1,y:c.y-PICK-10,vy:-3.4,k:c.loot});beep(900,.2,1800,'triangle')}else stash(c.x+1,c.y-PICK-10);return}
+ if(c.k==='0'){splat(c.x+9,c.y-8,16,['#c09060','#8c6440','#54381c','#e0b880']);beep(110,.14,50,'square');if(c.loot){items.push({x:c.x+1,y:c.y-PICK-10,vy:-3.4,k:c.loot});beep(900,.2,1800,'triangle')}else stash(c.x+1,c.y-PICK-10);return}
  const k=c.k||pickGun();boom(c.x+12,c.y-12);
- if(demo)return;items.push({x:c.x+4,y:c.y-PICK-6,vy:-3.4,k,x2:k!=='M'&&k!=='X'&&Math.random()<.25});beep(160,.18,50,'square');beep(900,.2,1800,'triangle')}
+ items.push({x:c.x+4,y:c.y-PICK-6,vy:-3.4,k,x2:k!=='M'&&k!=='X'&&Math.random()<.25});beep(160,.18,50,'square');beep(900,.2,1800,'triangle')}
 function brief(){if(!scan)return;const n=++scan;
  if(n===20||n===31||n===52||n===86){beep(n&1?2400:180,.09,n&1?200:2000,'sawtooth');flash=2}
  if(n===130)beep(440,.5,1320,'triangle');if(n===192||n===210)beep(1568,.07,1568);
@@ -5428,7 +5428,8 @@ function solids(cm){
  // eyes in the dark under a car, before anything crawls out of it
  for(const [i,x] of LURK.entries())if(on(x,66)&&S_['l'+i]==null&&t%130>24)for(const k of [28,34])R(x-cm+k,FLOOR-4,2,2,'#e02828')}
 const LURK=[1290],lead=()=>{let m=-1e9;each(()=>{if(!p.dead)m=Math.max(m,p.x+9)},true);return m};
-function step_(){if(opening()||demo||boss&&boss.on||state!=='play')return;const L=lead();
+function step_(){if(demo&&!S_.box&&cam+W>TOWER+40){S_.box=1;items.push({x:TOWER+25,y:LOOK[1]-PICK,k:'M'})}
+ if(opening()||demo||boss&&boss.on||state!=='play')return;const L=lead();
  // your own street is quiet: they come one at a time
  const on=foes.filter(f=>f.hp>0).length;const h=hard();if(!h){if(cam<620&&on)spawn=Math.max(spawn,50);else if(on>1)spawn=Math.max(spawn,45)}
  LURK.forEach((x,i)=>{if(S_['l'+i]==null&&x-L<92&&x-L>0){S_['l'+i]=t;spawn=Math.max(spawn,80);foes.push({x:x+4,y:FLOOR-15,crawl:true,hp:1,vx:-1,wait:40,flash:0});splat(x+4,FLOOR-3,5,['#8c8490','#57505c','#c8b0a0','#38303c'])}});
@@ -7953,7 +7954,15 @@ function tick(){sent++;pollPad();
  guestA=keys.a;
  if(role==='host'){hostTick();if(lost)return;run();if(role==='host'&&sent%2===0)room.presence({role:'host',s:pack(),...stamp()}).catch(()=>{})}else run()}
 // ---- left alone on the start screen, the game shows itself off: two computer players, three short pieces ----
-const DEMO={wait:300,len:1200,crowd:70,every:480,again:200,blind:150,lapse:[180,420],clips:[{stage:1,cam:520,guns:['P','P']},{stage:2,cam:60,once:[1,150],high:true,guns:['N','N']},{stage:3,cam:240,once:[1,150],guns:['N','N']}]};
+const DEMO={wait:300,len:1200,crowd:70,every:480,again:200,blind:150,lapse:[180,420],clips:[{stage:1,cam:1290,guns:['P','P']},{stage:2,cam:60,once:[1,150],high:true,guns:['N','N']},{stage:3,cam:430,once:[1,150],guns:['N','N']}]};
+// ---- both versions pick up what the stage has to offer. a weapon on the ground goes to whoever still has the one they
+// came with, or else whoever is closer. nobody turns far back for one, or stands about for ever under it
+function loot(j){let L=null,best=150;for(const i of items){if(i.k==='C'||i.x<cam+6||i.x>cam+W-20||(i.chased|0)>300)continue;
+  const d=q=>{const a=q===cur?p:S[q].p;return !a||a.dead?1e9:Math.abs(i.x+8-a.x-9)+(a.gun===demo.c.guns[q]?0:170)};
+  if(S.length>1&&(d(1-j)<d(j)||d(1-j)===d(j)&&j))continue;const w=Math.abs(i.x+8-p.x-9);if(w<best){best=w;L={dx:i.x+8-p.x-9,foot:i.y+PICK,i}}}
+ if(L)L.i.chased=(L.i.chased|0)+1;return L}
+// a crate with something in it, in view and not behind: worth a bullet
+function prize(j){if(!station()||j&&!S[0].p?.dead&&cur!==0&&p.x<S[0].p?.x-90)return null;let T=null,best=190;for(const c of crates){if(c.open||!c.k||c.k==='0'||c.k==='c')continue;const [x,y,w,h]=cbox(c),dx=x+w/2-p.x-9;if(x<cam+4||x+w>cam+W-4||dx<-60)continue;if(Math.abs(dx)<best){best=Math.abs(dx);T={dx,dy:y+h/2-p.y-14,c}}}return T}
 // ---- the other version of each piece: the same two, on a very good day. nothing is scripted. each one tries a few
 // moves in its head, a little under a second ahead, and does the one that keeps it clean and moving
 const PRO=[{stage:1,cam:1215,pro:1,guns:['P','P'],every:84,most:3,hp:1},{stage:2,cam:130,pro:1,high:true,guns:['N','N'],every:60,most:5,hp:2},{stage:3,cam:1500,pro:1,guns:['N','N'],every:60,most:6,hp:2}];
@@ -7985,15 +7994,17 @@ function demoPro(){const D=dangers();each(j=>{const k=K;k.l=k.r=k.u=k.d=k.b=0;if
  // what to shoot: whoever gets here first, and not the same one as the other if there is a choice
  let T=null,best=1e9;for(const f of foes){const fx=f.x+wide(f)/2,fy=f.y+tall(f)/2,ss=f.x-cam;if(f.hp<=0||ss<-6||ss>W-6)continue;const d=Math.abs(fx-me)+Math.abs(fy-hp)*1.2+(j===(f.x>S[0].p?.x+70?1:0)?24:0);if(d<best){best=d;T={dx:fx-me,dy:fy-hp,f}}}
  for(const v of birds)if(!v.done){const d=Math.hypot(v.x+10-me,v.y+6-hp);if(d<Math.min(best,120)){best=d;T={dx:v.x+10-me,dy:v.y+6-hp}}}
- const mate=S[j?0:1],other=mate&&mate.p&&!mate.p.dead?mate.p:null,lead=j?104:178,want=sx<lead&&(!T||T.dx<0||T.dx>46)?1:sx>lead+34?-1:0;
+ const L=loot(j),safe=!T||Math.abs(T.dx)>64;if(!T||best>120){const C=prize(j);if(C)T=C}
+ const mate=S[j?0:1],other=mate&&mate.p&&!mate.p.dead?mate.p:null,lead=j?104:178,want=L&&safe?Math.abs(L.dx)<5?0:Math.sign(L.dx):sx<lead&&(!T||T.dx<0||T.dx>46)?1:sx>lead+34?-1:0;
  const P=p.pro||(p.pro={left:0});
  if(P.left>0&&P.on===p.on)P.left--;else{let top=null;const perch=p.on&&p.y+33<FLOOR-8&&plats.some(([x,y,w])=>Math.abs(y-p.y-33)<2&&p.x+15>x&&p.x+3<x+w),low_=T&&T.f&&T.dy>20&&Math.abs(T.dx)<230;
   for(const a of perch?['walk','jump','lie','drop']:p.on?['walk','jump','lie']:['walk'])for(const mv of a==='lie'?[0]:[want||1,0,-(want||1)]){const r=ahead(mv,a,D);
    let c=r.cost+(a==='jump'?26:a==='lie'?44:0)-(want?(r.x-p.x)*want*.9:-Math.abs(r.x-p.x)*.5);
    // up on top of things whenever it costs nothing, and not in each other's pocket
-   if(a==='jump'&&r.on&&r.y<p.y-10&&!low_&&!(T&&T.f&&T.dy>-8&&T.dx>0&&T.dx<150))c-=62;if(a==='drop')c+=12;
+   if(L){const gap=Math.abs(r.x+9-(p.x+9+L.dx)),lev=Math.abs(r.y+33-L.foot);c+=gap*1.5+(r.on&&lev<8?0:60);if(r.on&&lev<8&&gap<14)c-=70}
+   if(!L&&a==='jump'&&r.on&&r.y<p.y-10&&!low_&&!(T&&T.f&&T.dy>-8&&T.dx>0&&T.dx<150))c-=62;if(a==='drop')c+=12;
    // a shot has to be level, or close to a clean diagonal, to land
-   if(T&&T.f){const h=Math.abs(p.y+14+T.dy-r.y-14),w=Math.abs(me+T.dx-r.x-9);if(h>17&&Math.abs(h-w)>16)c+=46}if(a==='jump'&&r.y>p.y+4)c+=10;if(other&&Math.abs(r.x-other.x)<26&&Math.abs(r.y-other.y)<20)c+=18;
+   if(T&&(T.f||T.c&&!L)){const h=Math.abs(p.y+14+T.dy-r.y-14),w=Math.abs(me+T.dx-r.x-9);if(h>17&&Math.abs(h-w)>16)c+=46}if(a==='jump'&&r.y>p.y+4)c+=10;if(other&&Math.abs(r.x-other.x)<26&&Math.abs(r.y-other.y)<20)c+=18;
    if(!top||c<top.c)top={c,mv,a}}
   P.mv=top.mv;P.a=top.a;P.left=p.on&&(holeAt(me+12)||holeAt(me+26)||holeAt(me-12)||holeAt(me-26))?0:4;P.on=p.on;if(top.a==='jump')P.up=20;if(top.a==='drop')P.left=0}
  if(P.a==='lie'||P.a==='drop')k.d=1;else{if(P.mv>0)k.r=1;if(P.mv<0)k.l=1}
@@ -8019,8 +8030,10 @@ function demoBot(){if(S.some((q,i)=>(i===cur?p:q.p).dead))demo.died=1; // a hole
  const pit=holeAt(me+14)||holeAt(me+28);
  if(near){p.dir=near.x+9<me?-1:1;k.b=1;if(near.y+16<p.y-6&&best<110)k.u=1}
  // player one leads, player two covers from a few paces back
- const lead=j?roofs?100:58:168;
- if(!p.on||pit){k.r=1;p.dir=1}
+ const lead=j?roofs?100:58:168,L=loot(j),C=!near||best>90?prize(j):null;
+ if(C&&!L){p.dir=C.dx<0?-1:1;k.b=1;if(C.dy<-20&&-C.dy>Math.abs(C.dx)*.5)k.u=1}
+ if(!p.on||pit){if(L&&!pit&&Math.abs(L.dx)>3){k[L.dx<0?'l':'r']=1}else if(!L||pit){k.r=1;p.dir=1}}
+ else if(L&&(!near||best>46)){const up=L.foot<p.y+24;if(Math.abs(L.dx)>(up?10:3)){k[L.dx<0?'l':'r']=1;p.dir=L.dx<0?-1:1;p.last=p.x}if(up&&Math.abs(L.dx)<34&&t%2)k.a=1}
  else if(sx<lead&&(!near||best>70||sx<40)){k.r=1;p.dir=1;p.last=p.x}
  else if(near&&near.crawl&&best<120)k.d=1;
  // now and then each one drops their guard and strolls straight into it, or nobody would ever die
@@ -8044,7 +8057,7 @@ function demoTick(){
   idle=quiet?idle+1:0;if(idle<DEMO.wait)return false;idle=0;demoClip(0)}
  else if(keys.l||keys.r||keys.u||keys.d||keys.a||keys.b){stopDemo();prevA=1;return true}
  else if(demo.n>=DEMO.len){if(demo.i+1>=DEMO.clips.length){stopDemo();return true}demoClip(demo.i+1)}
- demo.n++;demoCrowd();demo.c.pro?demoPro():demoBot();step();items=[];drones=[];return true}
+ demo.n++;demoCrowd();demo.c.pro?demoPro():demoBot();step();return true}
 // a busier street than usual: extra walkers come in from ahead. where there are roofs, more of the dead
 // climb after whoever is up there, so there is something to shoot
 function demoCrowd(){
