@@ -3635,10 +3635,11 @@ const tipBlit=(x,feet,dir,turn,z)=>{const C=cur?HP2:HP,hand=p.gun==='P',flat=tur
 // first the drop, gun in hand. at the bottom of the screen the hit tumble plays, and they lie there
 const PIT={roll:24,drop:18,gone:52};
 const pitClip=(h,cm)=>{g.beginPath();g.rect(-20,-200,W+40,FLOOR+200);if(h[1]>=60)g.rect(h[0]-cm-8,FLOOR,h[1]+16,90);else{const x=h[0]-cm,w=h[1];[[x-2,FLOOR],[x+w+2,FLOOR],[x+w+2,FLOOR+17],[x+w-6,FLOOR+29],[x+w/2,FLOOR+34],[x+6,FLOOR+29],[x-2,FLOOR+17]].forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()}g.clip()};
-// at the bottom of the screen: the low tumble, and still falling
+// at the bottom of the screen: the low tumble, ending flat on the back, and still falling
 function pitFall(x,n,cm){if(SP.wet[cur]||n>=PIT.gone)return;const C=cur?HP2:HP,h=climb?null:holeAt(p.x+9),deep=!!climb||!!h&&h[1]>=60,dir=p.dir,k=Math.min(1,n/PIT.roll),e=1-(1-k)*(1-k),late=Math.max(0,n-PIT.drop),
  px=x+9,y=FLOOR-lift()+(deep?27:21)-(deep?7:4)*Math.sin(Math.PI*Math.min(1,n/(PIT.drop*2)))+late*late*.05;
- g.save();if(h)pitClip(h,cm);g.translate(px,y);g.rotate(-dir*e*Math.PI*2.5);blit('limp'+(cur?'b':'a'),64,80,S=>paintLimp(S,C),0,18,dir<0);g.restore();}
+ g.save();if(h)pitClip(h,cm);if(n>=21){blit('down'+(cur?'b':'a')+'1',112,56,s=>paintDown(s,C,false),px+dir*4,y+9,dir<0);g.restore();return}
+ g.translate(px,y);g.rotate(-dir*e*Math.PI*2.5);blit('limp'+(cur?'b':'a'),64,80,S=>paintLimp(S,C),0,18,dir<0);g.restore();}
 // W112 H56: flat on the back, head away from the way they faced, eyes shut. air: coming down, limbs still trailing up
 function paintDown(S,C,air){const gy=52,far=mix(C.pants,'#000008',.3),boot2=mix(C.boot,'#181028',.35),hx=62,hy=gy-8,sx=39,sy=gy-10;
  const limb=(kx,ky,fx,fy,tx,ty,pants,boot,sole)=>{S.cap(hx,hy,6,kx,ky,4.6,pants);S.cap(kx,ky,4.6,fx,fy,3.6,pants);S.cap(fx,fy,3.8,tx,ty,2.8,boot);if(sole)S.line(fx+3,fy+2,tx+3,ty,sole)};
@@ -7658,7 +7659,7 @@ let sentA=0,myShots=[],prevSnap=null,lastSnap=-1,age=0,camV=0,plV=[],lastIn='',r
 const others=()=>room?room.peers().filter(q=>!q.sameTab&&q.presence):[];
 function setRole(r){role=role===r?'':r;mate=null;seq=0;landed=[];myStamp=theirStamp=lastEcho=0;pings=[];ouch=0;seenSeq=-1;haz=[];duo=false;lastFx=0;lastSnap=-1;prevSnap=null;lastIn='';myShots=[];state='title';stage=1;use(0);S=[{keys,prevA}];K=keys;cam=0;
  if(room)room.presence({role:role||null,s:null,i:null,j:null}).catch(()=>{});}
-function netText(){if(role&&navigator.onLine===false&&!mate)return 'NO INTERNET CONNECTION';if(role&&room)return room.note(!!mate);if(twoUp&&navigator.onLine===false)return 'ONLINE PLAY NEEDS THE INTERNET';if(!role&&!twoUp&&performance.now()<savedTill)return 'SAVED! YOU CAN PLAY OFFLINE NOW';
+function netText(){if(role&&navigator.onLine===false&&!mate)return 'NO INTERNET CONNECTION';if(role&&room)return room.note(!!mate);if(twoUp&&navigator.onLine===false)return 'ONLINE PLAY NEEDS THE INTERNET';if(swapAt)return 'NEW VERSION! UPDATING...';if(!role&&!twoUp&&performance.now()<savedTill)return 'SAVED! YOU CAN PLAY OFFLINE NOW';
  if(role==='host')return mate?'PLAYER 2 IS HERE':'WAITING FOR PLAYER 2';
  if(role==='guest'){const h=others().find(q=>q.presence.role==='host');return mate?'WAITING FOR PLAYER 1':h?'JOINING...':'LOOKING FOR A HOST'}
  return twoUp&&!room?'ONLINE PLAY IS NOT AVAILABLE HERE':''}
@@ -8130,6 +8131,14 @@ room=webRoom();window.peerHere=()=>{if(!room)room=webRoom()};
 // a copy is kept on the device, and the start screen says so the first time
 let savedTill=0;if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const first=!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{if(first)savedTill=performance.now()+7000;navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}).catch(()=>{})}
+// a game on the home screen can stay open for days, so it asks for a newer version whenever it is opened again, when the
+// connection comes back, and now and then. a new one is only put in from the start screen, never in the middle of a game
+let newer='',swapAt=0;if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const sw=navigator.serviceWorker,mine=document.documentElement.dataset.build;let asked=-1e9;
+ const ask=()=>{const n=performance.now();if(!mine||newer||document.hidden||navigator.onLine===false||!sw.controller||n-asked<5000)return;asked=n;sw.controller.postMessage('newest?')},
+  tried=()=>{try{return sessionStorage.getItem('oa-build')}catch(e){return ''}},free=()=>(state==='title'||!!demo)&&!role&&!twoUp&&!document.hidden;
+ sw.addEventListener('message',e=>{const b=e.data&&e.data.build;if(b&&mine&&b!==mine&&b!==tried())newer=b});
+ document.addEventListener('visibilitychange',ask);addEventListener('pageshow',ask);addEventListener('online',ask);setInterval(ask,600000);ask();
+ setInterval(()=>{if(!newer||!free()){swapAt=0;return}const n=performance.now();if(!swapAt){swapAt=n;return}if(n-swapAt<1500)return;try{sessionStorage.setItem('oa-build',newer)}catch(e){}newer='';location.reload()},250)}
 // ask for focus straight away, since a controller is only reported to the focused page
 try{window.focus()}catch(e){}
 // ======== stage 8, room by room: showroom, trial office, factory, bridge, control room and research, containment ========
