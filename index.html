@@ -652,7 +652,7 @@ let sirenNext=-1;
 const swarming=()=>{if(!bay()||state!=='play'||!boss||!boss.on||boss.res||boss.dying)return false;const {u,rest}=phase(boss);return !rest&&u<200};
 function sirenStep(){if(state==='pause')return;const two=n=>n>=0&&n<200,on=demo?0:duct()&&state==='play'&&power!==null&&two(t-power-ALERT.alarm)||onGuard()>=0&&two(onGuard())||swarming()?1:lab()&&state==='play'&&healAt!==null&&t>=healAt&&t-healAt<HEAL.up&&boss&&boss.hp>0?2:lab()&&(state==='play'||state==='exit')&&boss&&boss.on&&boss.dying>=FIN.alarm?2:0;
  if(!on){sirenNext=-1;return}const turn=on===2?88:132;if(sirenNext<0||t>=sirenNext||sirenNext>t+turn){sfx('siren',on===2?.233:.259,on===2?1.5:1);sirenNext=t+turn}}
-function musicStep(){sirenStep();if(!ac||ac.state!=='running')return;buses();cook();
+function musicStep(){sirenStep();clockStep();if(!ac||ac.state!=='running')return;buses();cook();
  const id=wanted(),b=id&&tunes[id];musicBus.gain.setTargetAtTime(state==='pause'?.14:ac.currentTime<hush1?.11:volume(),ac.currentTime,ac.currentTime<hush1?.03:volume()<VOL?.12:.3);
  if(id===trackNow&&(playing||!id)||id&&!b)return;const now=ac.currentTime;
  if(playing){const {s,v,at,id:was,len}=playing;v.gain.setTargetAtTime(0,now,id?.12:.25);s.stop(now+1.5);left[was]=[stage,(now-at)%len];playing=null}
@@ -7578,10 +7578,17 @@ const MENU=[134,164];
 // unless the page says it is playing audio. a blip of nothing on the way in wakes the older ones
 // the demo may try for sound with nobody touching. if that is refused, some browsers never un-mute that
 // one, so the first real touch or key throws it away and starts afresh
-let woken=false,unasked=null;
+let woken=false,unasked=null,stale=false,redone=0;const webkit=!!navigator.audioSession||!!window.webkitAudioContext&&!window.chrome;
+// the sound clock against the real one. two stretches in a row that do not agree means the output is off
+const clock={a:0,w:0,f:0,bad:0};
+function clockStep(){if(!webkit||!ac||stale)return;const w=performance.now();if(ac.state!=='running'||document.hidden||w-clock.f>250){clock.f=clock.w=w;clock.a=ac.currentTime;clock.bad=0;return}
+ clock.f=w;if(w-clock.w<2000)return;const k=(ac.currentTime-clock.a)*1000/(w-clock.w);clock.w=w;clock.a=ac.currentTime;clock.bad=Math.abs(k-1)>.04?clock.bad+1:0;if(clock.bad>1&&redone<6){stale=true;redone++}}
+// only from a real press, which is the only time a phone lets new sound start. the tune carries on where it was
+function renew(){const old=ac;if(playing)left[playing.id]=[stage,(old.currentTime-playing.at)%playing.len];ac=null;stale=false;woken=false;unasked=null;hush1=0;clock.w=clock.f=0;clock.bad=0;try{old.onstatechange=null;old.close()}catch(e){}}
 function audio(auto){try{if(navigator.audioSession)navigator.audioSession.type='playback';
  if(auto!==true&&ac&&ac===unasked&&ac.state!=='running'){ac.close();ac=null;woken=false}
- const fresh=!ac;ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(fresh&&auto===true)unasked=ac;if(ac.state!=='running')ac.resume();
+ if(stale&&ac&&auto&&/up|end|click|key/.test(auto.type||''))renew();
+ const fresh=!ac;ac=ac||new (window.AudioContext||window.webkitAudioContext)(webkit?{latencyHint:'balanced'}:undefined);if(fresh&&webkit){const own=ac;own.onstatechange=()=>{if(own===ac&&own.state==='interrupted')stale=true}}if(fresh&&auto===true)unasked=ac;if(ac.state!=='running')ac.resume();
  if(!woken){const n=ac.createBufferSource();n.buffer=ac.createBuffer(1,1,22050);n.connect(ac.destination);n.start(0);woken=ac.state==='running'}}catch(e){}}
 for(const n of ['pointerup','touchend','mousedown','click','keydown'])addEventListener(n,audio,true);
 const pad=document.getElementById('d');let padId=null;
@@ -7772,7 +7779,7 @@ function pack(){if(state==='title')return{g:mate,st:'title'};
  return o}
 let locked=false; // a scene has hold of everyone, as told by the host
 function unpack(o){if(o.st==='title'){state='title';locked=false;return}
- if(Math.abs(o.t-t)>4)t=o.t;locked=!!o.lk;if(o.st==='intro'){wrecks=[];lodged=[]}if(o.sy){let a,b,c;[under7,droneAt,a,b,c]=o.sy;gateHeard=!!a;woke=!!b;down7=!!c}
+ {const d=o.t-t;if(Math.abs(d)>40)t=o.t;else if(Math.abs(d)>4)t+=Math.sign(d)}locked=!!o.lk;if(o.st==='intro'){wrecks=[];lodged=[]}if(o.sy){let a,b,c;[under7,droneAt,a,b,c]=o.sy;gateHeard=!!a;woke=!!b;down7=!!c}
  world=o.wd||1;if(o.blinkN>=1&&blink<1)grabPic();blink=o.blinkN||0;spUnpack(o.s5);scareAt=o.cs1?t-o.cs1+1:null;LAB8.unpack(o.s8,o.t);ST1.unpack(o.s1,t);ST2.unpack(o.hh,t);ST3.unpack(o.ps,t);ST6.unpack(o.ht,t);ST4.unpack(o.s4z,t);ST7.unpack(o.s7z,t);
  {const [k,n]=o.lr||[0,null];loreNext=k;loreAt=n===null?null:t-n}
  while(S.length<o.p.length)S.push({keys:{l:0,r:0,u:0,d:0,a:0,b:0},prevA:0,p:{...newP(0),gen:-1},lives:3});S.length=o.p.length;
@@ -8463,7 +8470,7 @@ const digger=(f,x)=>{const n=dug(f);if(n<0)return false;const X=Math.round(x+9),
 return{dig:DIG,dug,dugUnder,digger,outOf,room,gap,back,below,dark,desk,slab:shelf,show:show8,step:step8,sound,carry,fresh,pack:pack8,unpack:unpack8,get armed(){return armed()},B,SPAN,WAKE,rooms:{W1,W2,WB,WR,W3}}})();
 let last=0,acc=0;
 // silent the moment you look away, back when you return
-document.addEventListener('visibilitychange',()=>{if(ac&&ac.state!=='closed')document.hidden?ac.suspend():ac.resume()});
+document.addEventListener('visibilitychange',()=>{if(ac&&ac.state!=='closed'){if(document.hidden){ac.suspend();if(webkit)stale=true}else ac.resume()}});
 for(const el of document.querySelectorAll('#d i,#pad button,#dbgbtn,#lost h2,#lost button,#join h2,#join button,#dbg h2,#dbg>div>button,#tag,#keyhint b'))if(el.textContent.trim()){const s=el.textContent.trim();if(el.hasAttribute('aria-label'))el.dataset.say=el.getAttribute('aria-label');label(el,s);if(el.tagName==='I'){el.removeAttribute('role');el.removeAttribute('aria-label')}}
 function loop(n){requestAnimationFrame(loop);musicStep();acc+=Math.min(100,n-(last||n));last=n;let ran=false;while(acc>=1000/60-2){tick();acc-=1000/60;ran=true}dbgBtn.hidden=state!=='title'||role==='guest';keyHint.hidden=state!=='title';if(dbgBtn.hidden)dbg.hidden=true;pauseBtn.hidden=!!demo||!!lost||role==='guest'||state!=='play'&&state!=='pause'&&!(state==='ending'&&ph>ENDING.out);if(ran){draw();feel()}if(ran){frames++;if(n-fpsAt>=1000){fps=fpsAt?Math.round(frames*1000/(n-fpsAt)):0;frames=0;fpsAt=n}}}
 requestAnimationFrame(loop);
