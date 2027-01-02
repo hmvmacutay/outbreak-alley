@@ -626,8 +626,8 @@ function buses(){if(musicBus&&musicBus.context===ac)return;playing=null;trackNow
  const lim=ac.createDynamicsCompressor();lim.threshold.value=-9;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.002;lim.release.value=.12;musicBus.connect(lim);fxBus.connect(lim);lim.connect(ac.destination);buses.out=lim}
 // gap: how many frames must pass before the same one may start again, so a pile-up does not turn into a roar
 // what only the host would hear is passed on to the other screen, the way sparks and splashes are
-const SHARED=['death','roar','quake','howl','slam','rattle','hurt','groan','s1','s2','s3','s4','s5','s6','s7','toll'];
-function sfx(id,g=1,rate=1,gap=0){if(skipping)return;if(role==='host'&&guestLink()&&SHARED.includes(id)&&!(gap&&t>=sentFx[id]&&t-sentFx[id]<gap)){sentFx[id]=t;fx.push([++fxId,9,SHARED.indexOf(id),+g.toFixed(2),+rate.toFixed(2)])}
+const SHARED=['death','roar','quake','howl','slam','rattle','hurt','groan','s1','s2','s3','s4','s5','s6','s7','toll','pistol','carbine','spread','laser','flame'],OWN=16;let aloud=false;
+function sfx(id,g=1,rate=1,gap=0){if(skipping)return;if(role==='host'&&guestLink()&&SHARED.includes(id)&&(aloud||SHARED.indexOf(id)<OWN)&&!(gap&&t>=sentFx[id]&&t-sentFx[id]<gap)){sentFx[id]=t;fx.push([++fxId,9,SHARED.indexOf(id),+g.toFixed(2),+rate.toFixed(2)])}
  if(!ac||demo&&ac.state!=='running')return;if(gap&&t>=fxAt[id]&&t-fxAt[id]<gap)return;fxAt[id]=t;buses();
  const b=heardFx[id]||(heardFx[id]=SND.effect(id,RATE)),s=ac.createBufferSource(),v=ac.createGain();s.buffer=b;s.playbackRate.value=rate;v.gain.value=g;s.connect(v).connect(fxBus);s.start()}
 // what should be playing this moment. nothing at all is an answer too: before he comes, and once it is over
@@ -648,7 +648,9 @@ function cook(){if(cooking)return;const k=state==='title'?0:theme(),need=[String
  const id=need.find(n=>!tunes[n]);if(!id)return;cooking=true;SND.loop(id,RATE).then(b=>{tunes[id]=b}).catch(()=>{tunes[id]=0}).finally(()=>{cooking=false})}
 // every screen sounds its own: the breaker and the company door for two turns, the self-destruct faster, until he is out
 let sirenNext=-1;
-function sirenStep(){if(state==='pause')return;const two=n=>n>=0&&n<200,on=demo?0:duct()&&state==='play'&&power!==null&&two(t-power-ALERT.alarm)||onGuard()>=0&&two(onGuard())?1:lab()&&(state==='play'||state==='exit')&&boss&&boss.on&&boss.dying>=FIN.alarm?2:0;
+// each swarm in the hangar starts with the alarm
+const swarming=()=>{if(!bay()||state!=='play'||!boss||!boss.on||boss.res||boss.dying)return false;const {u,rest}=phase(boss);return !rest&&u<200};
+function sirenStep(){if(state==='pause')return;const two=n=>n>=0&&n<200,on=demo?0:duct()&&state==='play'&&power!==null&&two(t-power-ALERT.alarm)||onGuard()>=0&&two(onGuard())||swarming()?1:lab()&&state==='play'&&healAt!==null&&t>=healAt&&t-healAt<HEAL.up&&boss&&boss.hp>0?2:lab()&&(state==='play'||state==='exit')&&boss&&boss.on&&boss.dying>=FIN.alarm?2:0;
  if(!on){sirenNext=-1;return}const turn=on===2?88:132;if(sirenNext<0||t>=sirenNext||sirenNext>t+turn){sfx('siren',on===2?.233:.259,on===2?1.5:1);sirenNext=t+turn}}
 function musicStep(){sirenStep();if(!ac||ac.state!=='running')return;buses();cook();
  const id=wanted(),b=id&&tunes[id];musicBus.gain.setTargetAtTime(state==='pause'?.14:ac.currentTime<hush1?.11:volume(),ac.currentTime,ac.currentTime<hush1?.03:volume()<VOL?.12:.3);
@@ -966,7 +968,7 @@ function retry(){const n=stage,m=mark,left=tries;reset();stage=n;tries=left;({ri
 // the Warden is dead: same guns and lives, onto the bikes
 // the sewer climbs straight out into the fight on the highway: same stage, no card, no fade
 // back on the street there is a weapon crate waiting for each of you
-const roadCrates=()=>(pair()?[80,106]:[92]).map(x=>({x,y:FLOOR,k:'S',open:false,road:1}));
+const roadCrates=()=>(pair()?[62,92]:[92]).map(x=>({x,y:FLOOR,k:'S',open:false,road:1}));
 function surface(){const off=cam;topside=true;climbed=false;climb=null;tomb=null;cam=0;mounted=0;crushed=0;scars=[];SURF=[];
  foes=[];birds=[];shots=[];sparks=[];drones=[];blasts=[];gore=[];fx=[];falls=[];lamps=LAMPS.map(()=>0);layout();
  items=[];crates=roadCrates();const hp=BOSS_HP[4];bangs=[];
@@ -1422,11 +1424,8 @@ function supply(){if(!laserDue()||cutscene())return;
 const HEAL={jump:52,crouch:20,up:150,drop:240,max:900},healing=()=>lab()&&healAt!==null&&t-healAt<HEAL.drop;
 function healStep(){if(!lab()||state!=='play'||healAt===null||!boss.on||boss.hp<=0)return;const n=t-healAt,b=boss;if(n<0)return;
  if(n===0){b.max=HEAL.max;flash=8;beep(50,.8,25,'sawtooth')}
- // the alarm, from the moment he lands until the voice comes on
- if(n<HEAL.up&&n%40===0){beep(880,.35,440,'square');beep(440,.35,880,'sawtooth')}
  if(n<=HEAL.up){b.hp=Math.min(b.max,BOSS_HP[7]/2+n*(b.max-BOSS_HP[7]/2)/HEAL.up);if(n%8===0){splat(b.x+4+Math.random()*44,b.y+10+Math.random()*70,9,['#60d830','#2c8c20','#a0f060','#185810']);beep(120+n*3,.14,300+n*4,'sawtooth')}}
- if(n===HEAL.up){flash=8;beep(880,.6,440,'square')}
- if(n>HEAL.up&&n<HEAL.drop&&n%24===0)beep(520,.35,880,'square');
+ if(n===HEAL.up)flash=8;
  // once the voice is done a drone brings it in, one for each gun, and keeps coming round until shot
  if(n===HEAL.drop+50)sendDrones(true)}
 function sendDrones(back){const many=S.filter(o=>!o.out).length;for(let i=0;i<many;i++)drones.push({x:cam-24-i*60,y:80+i*16,base:80+i*16,age:0,back});beep(700,.12,1000,'square')}
@@ -2016,7 +2015,7 @@ function blastHim(x){const b=boss;if(!city()||!b.on||b.reach||Math.abs(b.x+24-x)
 function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,charged:false,mad:false,away:0,mv:0,cd:90,w:0,x:cam-24,vx:1,stag:45,hp:CHASE_HP[ci-1],max:CHASE_HP[ci-1],reach:0,face:0});
  flash=6;beep(70,1,200,'sawtooth');beep(45,.8,30,'square');for(let i=0;i<5;i++)boom(cam+8+i*7,FLOOR-20-i*19)}}
 // how each boss makes an entrance. intro counts down, and nothing can hurt either side until it is over
-function arrive(){const b=boss;b.on=true;if(bay()){Object.assign(b,{x:-999,w:150,hp:HOLD(),max:HOLD(),res:0});flash=8;beep(880,.5,440,'square');beep(660,1.4,330,'sawtooth')}if(duct()||lab()){b.intro=lab()?LAST.len:AGAIN.len;b.y=-300;foes=[];shots=[]}if(hood()){b.intro=SMASH.len;b.x=END-106;b.y=FLOOR-96;b.sx=b.x;foes=[];shots=[];birds=[]}else if(grave()){b.intro=FOUND.len;b.x=END-150;b.y=FLOOR+4;foes=[];shots=[];birds=[]}else if(station()){b.intro=CUT;b.x=OFFICER()-24;b.y=FLOOR-BT();b.face=1;b.mad=0;b.vx=-1;b.w=0;foes=[];shots=[];birds=[]}}
+function arrive(){const b=boss;b.on=true;if(bay()){Object.assign(b,{x:-999,w:150,hp:HOLD(),max:HOLD(),res:0});flash=8}if(duct()||lab()){b.intro=lab()?LAST.len:AGAIN.len;b.y=-300;foes=[];shots=[]}if(hood()){b.intro=SMASH.len;b.x=END-106;b.y=FLOOR-96;b.sx=b.x;foes=[];shots=[];birds=[]}else if(grave()){b.intro=FOUND.len;b.x=END-150;b.y=FLOOR+4;foes=[];shots=[];birds=[]}else if(station()){b.intro=CUT;b.x=OFFICER()-24;b.y=FLOOR-BT();b.face=1;b.mad=0;b.vx=-1;b.w=0;foes=[];shots=[];birds=[]}}
 // he batters the cemetery gate from behind, bursts through it and leaps to the middle of the screen
 // frames count down: rams until smash, a roar until leap, airborne until land, then he squares up
 const SMASH={len:290,smash:180,leap:130,land:80};
@@ -2175,7 +2174,7 @@ function swarm(b){if(b.res){rescue(b);return}
  if(u===(n?900:600)||!n&&!rest&&u===150||rest&&u===WAVE+30)drones.push({x:cam-24,y:80,base:75+Math.random()*40,age:0});
  // the break: whatever is still standing drops
  if(rest){b.w=0;return}
- if(u===0&&n){b.lull=0;flash=8;beep(880,.5,440,'square');beep(660,1.4,330,'sawtooth');beep(70,.9,200,'sawtooth')}
+ if(u===0&&n){b.lull=0;flash=8;beep(70,.9,200,'sawtooth')}
  // the first swarm is all numbers, each down in one shot. the second brings police among the civilians
  if(--b.w<=0&&foes.length<(n?17:18)){b.w=Math.round((n?20:10)+Math.random()*8);b.n=(b.n|0)+1;
   // most come from the right, a few from behind. but nobody steps in on top of you: with your back to one side, they come from the other
@@ -4415,7 +4414,7 @@ function rescue(b){if(world>1)return rescue2(b);const n=++b.res,x=b.x+24;
  if(n===HELP.white){beep(300,1,1600,'triangle')}
  if(n===HELP.turn){beep(70,1.1,120,'sawtooth')}
  if(n>=HELP.turn&&n<HELP.grown&&n%24===0){beep(50+(n-HELP.turn>>2),.3,40,'square');splat(b.x+24+(n%48?12:-12),FLOOR-60-(n%42),8)}
- if(n>=HELP.shoot&&n<HELP.shoot+HAIL+8){let i=0;each(()=>{const a=n-HELP.shoot-i++*4;if(!p.dead&&a>=0&&a<HAIL&&a%gapOf()===0){p.kick=6;beep(p.gun==='L'?1400:p.gun==='F'?150:p.gun==='H'?320:700,.06,p.gun==='F'?60:120,'square')}},true)}
+ if(n>=HELP.shoot&&n<HELP.shoot+HAIL+8){let i=0;each(()=>{const a=n-HELP.shoot-i++*4;if(!p.dead&&a>=0&&a<HAIL&&a%gapOf()===0){p.kick=6;const [k,v]=GUN_FX[p.gun]||GUN_FX.N;aloud=true;if(p.gun==='F')flameFx(v);else sfx(k,v,.96+Math.random()*.08);aloud=false}},true)}
  if(n===HELP.roar){flash=3;sfx('roar',1,.86)}
  if(n===HELP.grown){flash=10;beep(55,1.4,25,'sawtooth');beep(130,1,45,'sawtooth');splat(b.x+24,FLOOR-70,44)}
  HELP.slam.forEach((at,i)=>{if(n===at){flash=7;beep(50,.6,30,'square');const sx=x+(i&1?1:-1)*(52+i*12);for(let k=0;k<3;k++)boom(sx-20+k*16,FLOOR-4)}});
