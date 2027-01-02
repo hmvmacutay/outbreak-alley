@@ -626,7 +626,7 @@ function buses(){if(musicBus&&musicBus.context===ac)return;playing=null;trackNow
  const lim=ac.createDynamicsCompressor();lim.threshold.value=-9;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.002;lim.release.value=.12;musicBus.connect(lim);fxBus.connect(lim);lim.connect(ac.destination);buses.out=lim}
 // gap: how many frames must pass before the same one may start again, so a pile-up does not turn into a roar
 // what only the host would hear is passed on to the other screen, the way sparks and splashes are
-const SHARED=['death','roar','quake','howl','slam','rattle','hurt','groan','s1','s2','s3','s4','s5','s6','s7','toll','pistol','carbine','spread','laser','flame'],OWN=16;let aloud=false;
+const SHARED=['death','roar','quake','howl','slam','rattle','hurt','groan','s1','s2','s3','s4','s5','s6','s7','toll','pistol','carbine','spread','laser','flame','hit'],OWN=16;let aloud=false;
 function sfx(id,g=1,rate=1,gap=0){if(skipping)return;if(role==='host'&&guestLink()&&SHARED.includes(id)&&(aloud||SHARED.indexOf(id)<OWN)&&!(gap&&t>=sentFx[id]&&t-sentFx[id]<gap)){sentFx[id]=t;fx.push([++fxId,9,SHARED.indexOf(id),+g.toFixed(2),+rate.toFixed(2)])}
  if(!ac||demo&&ac.state!=='running')return;if(gap&&t>=fxAt[id]&&t-fxAt[id]<gap)return;fxAt[id]=t;buses();
  const b=heardFx[id]||(heardFx[id]=SND.effect(id,RATE)),s=ac.createBufferSource(),v=ac.createGain();s.buffer=b;s.playbackRate.value=rate;v.gain.value=g;s.connect(v).connect(fxBus);s.start()}
@@ -957,7 +957,7 @@ function begin(){if(PAINT.size>700){for(const c of PAINT.values())if(c&&c.width)
   if(ride()){S[i].stash=S[i].stash||{gun:p.gun,lvl:p.lvl,rapid:p.rapid};Object.assign(p,{gun:'P',lvl:1,rapid:false})}else if(S[i].stash){Object.assign(p,S[i].stash);S[i].stash=null}
   if(world<2&&(stage===4&&p.gun==='F'||stage===8&&p.gun==='L')){p.gun='N';p.lvl=1}p.x=ride()?60+i*44:road()?120+i*30:30+i*(duct()?50:26);
   // the stages you reach by dropping down a hole start with you dropping in
-  if(city()||duct()){const turn=dropped.includes(i)?dropped.indexOf(i):dropped.length||i;p.y=-40-turn*60;p.on=false;p.vy=1}}use(0);curtain();
+  if(city()||duct()){const turn=dropped.includes(i)?dropped.indexOf(i):dropped.length||i;p.y=-40-turn*60;p.on=false;p.vy=1}if(lab()&&world<2){if(soaped){loreNext=1;loreAt=t-9000}else{cam=LORE[0].at;p.x=cam+(i?10:36)}}}use(0);curtain();
  // the first time down, you come by the ladder. a retry just drops you in
  sw=city()&&!waded&&world<2?1:0;if(sw){for(let i=0;i<S.length;i++){use(i);p.x=DOWN-9;p.y=-60;p.vy=0;p.on=true}use(0)}
  mark={tally:tally(),riding,owed};go('intro')}
@@ -1011,7 +1011,7 @@ function rushScene(){skipping=true;for(let i=0;i<120&&scene();i++)step();skippin
 // the moment a scene would begin it is already being hurried through, so not one frame of it is ever shown
 function run(){if(!scene()){if(blink>0&&!skipping)blink=blink<.1?0:blink-.1;step();for(let i=(t&1)+1;i>0&&smashing();i--)step();if(!scene())return}
  if(!skipping){grabPic();rushScene()}}
-function toTitle(){world=1;blink=0;dropped=[];use(0);S=[{keys,prevA:1}];K=keys;prevA=1;cam=0;stage=1;go('title')}
+function toTitle(){world=1;soaped=false;blink=0;dropped=[];use(0);S=[{keys,prevA:1}];K=keys;prevA=1;cam=0;stage=1;go('title')}
 function choose(i){if(i===0&&tries>0){tries--;retry()}else toTitle()}
 function nextStage(){use(0);const k={tally:tally(),owed,n:stage+1,left:tries};S[0].p=p;S[0].lives=lives;
  const old=S.map(q=>({gun:q.p.gun,lvl:q.p.lvl,rapid:q.p.rapid,lives:q.lives,out:q.out,stash:q.stash}));reset();({owed}=k);restore(k.tally);stage=k.n;tries=k.left;
@@ -1406,8 +1406,8 @@ function finaleStep(b){const d=b.dying,mid=b.x+24,[hx,hy]=finHeart(b);b.vx=1;
  // up on the ledge, real pistol rounds, every one of them into his heart
  if(d===FIN.jump||d===FIN.jump+10&&pair())beep(200,.12,500);
  if(d>=FIN.fire&&d<BOOM){let i=0;each(()=>{const a=d-FIN.fire-i++*9,mx=p.x+9+p.dir*13,dx=hx-mx,dy=hy-p.y-13.5,far=Math.hypot(dx,dy),fly_=Math.round(far/5);
-  if(a>=0&&a%18===0&&a+fly_<BOOM-FIN.fire){const n=shots.length;fire();for(const e of shots.slice(n))Object.assign(e,{x:mx,y:p.y+13.5,vx:dx/far*5,vy:dy/far*5,life:fly_+1})}
-  if(a>=fly_&&(a-fly_)%18===0){splat(hx-3+Math.random()*6,hy-3+Math.random()*6,14);beep(110,.08,50,'square')}})}
+  if(a>=0&&a%18===0&&a+fly_<BOOM-FIN.fire){const n=shots.length,was=GUN_FX[p.gun];aloud=true;GUN_FX[p.gun]=[was[0],.5];fire();GUN_FX[p.gun]=was;aloud=false;for(const e of shots.slice(n))Object.assign(e,{x:mx,y:p.y+13.5,vx:dx/far*5,vy:dy/far*5,life:fly_+1})}
+  if(a>=fly_&&(a-fly_)%18===0){splat(hx-3+Math.random()*6,hy-3+Math.random()*6,14);aloud=true;sfx('hit',.4,.85+Math.random()*.1);aloud=false}})}
  if(d===BOOM){flash=12;beep(50,1.6,25,'sawtooth');beep(120,1.2,30,'square');for(let i=0;i<6;i++)boom(b.x+4+(i%3)*20,b.y+4+(i>>1)*16);for(let i=0;i<8;i++)splat(mid,b.y+30,44)}
  if(d>BOOM&&d<BOOM+50&&d%5===0)splat(cam+20+Math.random()*(W-40),FLOOR-90+Math.random()*60,10);
  if(d===FIN.drop){beep(60,1,20,'sawtooth');for(let i=0;i<4;i++)boom(mid-36+i*24,FLOOR-4)}
@@ -2053,19 +2053,20 @@ function precinct(cm){const x=Math.round(END-166-cm),top=FLOOR-140;if(x>W)return
 // ---- stage 8: what the company was really doing. four stops on the way to the drop ----
 // at: where the screen holds for it. mark: where each of you stands, on screen
 // spread along the stage, each on a stretch of wall with clear floor under it
-const LORE=[{at:40,len:420},{at:1130,len:450},{at:3670,len:760}],BULGE=290,TEAR=330,LANDED=378;
+const LORE=[{at:40,len:630},{at:1130,len:450},{at:3670,len:760}],BULGE=290,TEAR=330,LANDED=378;
 // where what comes out of the map lands. you step back to the other side of it first
 const BACK=[104,80],blobSpot=()=>LORE[1].at+240;
-let loreNext=0,loreAt=null,loreDue=null;
+let loreNext=0,loreAt=null,loreDue=null,soaped=false; // soaped: seen it this game, so a retry goes straight in
+// frames into the soap scene: walk over, three pulls at the lid, off it comes, the soap is swept out, and it glows
+const SOAP={go:200,tug:[285,310,335],lid:350,sweep:395};
 // the first stop is only talk, said as you go. the others hold the picture
-const onAir=()=>lab()&&loreAt!==null&&loreNext>0&&t-loreAt<LORE[loreNext-1].len,chat=()=>loreNext===1&&onAir(),brisk=()=>world>1&&!demo,reading=()=>!brisk()&&loreNext>1&&onAir();
+const onAir=()=>lab()&&loreAt!==null&&loreNext>0&&t-loreAt<LORE[loreNext-1].len,brisk=()=>world>1&&!demo,chat=()=>brisk()&&loreNext===1&&onAir(),reading=()=>!brisk()&&loreNext>0&&onAir();
 // how far into stop i we are: -1 not reached, a huge number once it is behind you
 const loreN=i=>loreNext<=i?-1:loreNext===i+1&&onAir()?t-loreAt:1e9;
 const loreHold=()=>!lab()||brisk()?1e9:reading()?LORE[loreNext-1].at:loreNext<LORE.length?LORE[loreNext].at:1e9;
 const lorePending=()=>lab()&&!brisk()&&!chat()&&loreNext<LORE.length&&cam>=LORE[loreNext].at;
 function loreRun(){let L=-1e9;each(()=>{if(!p.dead)L=Math.max(L,p.x+9)},true);
  if(!loreNext&&cam>=LORE[0].at){loreAt=t;loreNext=1;return}
- if(chat()&&t-loreAt===190){beep(120,.3,60,'square');beep(900,.15,300)}
  if(loreNext===1&&L>=LORE[1].at+4){loreNext=2;loreAt=L<LORE[1].at+90?t-BULGE:t-LORE[1].len-1;return}
  if(loreNext===2&&onAir()){const n=t-loreAt,x=blobSpot();if(n<TEAR&&n%12===0){beep(70+(n-BULGE),.2,45,'square');flash=1}
   if(n===TEAR){flash=4;beep(60,1,28,'sawtooth');beep(500,.3,90,'square');splat(LORE[1].at+155,150,44,['#c8b888','#e8dcb0','#70e0a0','#308868'])}
@@ -2074,8 +2075,11 @@ function loreRun(){let L=-1e9;each(()=>{if(!p.dead)L=Math.max(L,p.x+9)},true);
  // past the desk: the drive goes with you, and the place wakes up
  if(loreNext===2&&L>=LORE[2].at+186){loreNext=3;loreAt=t-LORE[2].len-1;beep(1800,.04,700,'square');beep(240,.1,120,'square')}}
 function loreStep(){if(!lab()||state!=='play'||boss.on||chute)return;if(brisk()){loreRun();return}
- if(chat()&&t-loreAt===190){beep(120,.3,60,'square');beep(900,.15,300)}
  if(reading()){const i=loreNext-1,n=t-loreAt;
+  if(i===0){const x=LORE[0].at;if(SOAP.tug.includes(n)){sfx('rattle',.45,1.25);splat(x+256,178,3,['#c89c60','#7c5830']);each(()=>{if(cur===(S[0].out?1:0))p.kick=6},true)}
+   if(n===SOAP.lid){sfx('slam',.55,1.5);splat(x+275,174,14,['#c89c60','#9c7444','#6c4c2c'])}
+   if(n===SOAP.sweep){sfx('pop',.5,1.3);splat(x+275,180,10,['#f0a0b8','#90d0c0','#f0d880','#ffffff'])}
+   if(n===SOAP.sweep+12)beep(520,.5,780,'sine');if(n>=LORE[0].len-2)soaped=true}
   if(i===1){
    if(n>=BULGE&&n<TEAR&&n%12===0){beep(70+(n-BULGE),.2,45,'square');flash=1}
    if(n===TEAR){flash=6;beep(60,1,28,'sawtooth');beep(500,.3,90,'square');splat(LORE[1].at+155,150,44,['#c8b888','#e8dcb0','#70e0a0','#308868'])}
@@ -2104,11 +2108,19 @@ function loreSoap(X){const soap=(x,y,c)=>{loreBox(x,y,11,6,'#101018',c);R(x+2,y+
  const crate=(x,y)=>{loreBox(x,y,42,28,'#2c1c10','#9c7444');R(x,y,42,3,'#c89c60');R(x+2,y+12,38,2,'#6c4c2c');loreText('FEDORA',x+21,y+11,'#3c2410',7);loreText('SOAP',x+21,y+22,'#3c2410',7)};
  crate(X+206,172);crate(X+218,144);
  // one of them comes apart: soap on top, what is really inside underneath
- if(loreN(0)<190){crate(X+254,172);return}
- poly([[X+252,200],[X+256,178],[X+298,180],[X+296,200]],'#7c5830');poly([[X+254,178],[X+266,166],[X+270,170],[X+260,180]],'#c89c60');
- for(let k=0;k<3;k++)soap(X+258+k*12,178,['#f0a0b8','#90d0c0','#f0d880'][k]);
- g.globalAlpha=.2+.08*Math.sin(t/8);disc(X+276,192,16,'#58f070');g.globalAlpha=1;
- for(let k=0;k<4;k++){const x=X+260+k*9;R(x-1,187,5,12,'#101018');R(x,188,3,10,'#58f070');R(x,186,3,3,'#c8ccd8')}}
+ const n=brisk()?1e9:loreN(0),bar=['#f0a0b8','#90d0c0','#f0d880'],lay=[[X+232,193],[X+305,193],[X+322,192]];
+ if(n<SOAP.lid){const j=SOAP.tug.some(a=>n>=a&&n<a+9)?(t&2)-1:0;crate(X+254+j,172-(j?1:0));return}
+ const out=n-SOAP.sweep,open_=out>=0;
+ poly([[X+252,200],[X+254,172],[X+298,172],[X+296,200]],'#2c1c10');poly([[X+254,199],[X+256,174],[X+296,174],[X+294,199]],'#120c08');
+ // what is really in there
+ if(open_){const up=Math.min(1,out/14);g.globalAlpha=(.24+.09*Math.sin(t/8))*up;disc(X+275,180,24,'#58f070');disc(X+275,176,15,'#a0ffb0');g.globalAlpha=1;
+  for(let k=0;k<4;k++){const x=X+260+k*9,y=180-Math.round(8*up);R(x-1,y,6,16,'#101018');R(x,y+1,4,14,'#58f070');R(x+1,y+2,1,10,'#c8ffd0');R(x,y-2,4,3,'#c8ccd8')}}
+ // the front of the crate, still saying what it is supposed to be
+ R(X+253,185,44,15,'#2c1c10');R(X+254,186,42,13,'#9c7444');R(X+254,186,42,2,'#c89c60');loreText('SOAP',X+275,196,'#3c2410',7);
+ // the bars on top, and then all over the floor
+ bar.forEach((c,k)=>{if(!open_){soap(X+258+k*12,179,c);return}const u=Math.min(1,out/24),x0=X+258+k*12;soap(Math.round(x0+(lay[k][0]-x0)*u),Math.round(179+(lay[k][1]-179)*u-Math.sin(Math.PI*u)*26),c)});
+ // the lid: up, over, and leaning on the side
+ {const u=Math.min(1,(n-SOAP.lid)/22);g.save();g.translate(X+276+u*27,172+u*6-Math.sin(Math.PI*u)*30);g.rotate(u*(Math.PI*2+1.25));R(-22,-2,44,4,'#2c1c10');R(-21,-1,42,2,'#c89c60');g.restore()}}
 function loreMap(X){g.save();g.translate(X+72,196);g.scale(.85,.85);g.translate(-72,-192);
  loreBox(72,86,196,106,'#c8b888','#1c3454');loreBox(72,86,196,12,'#c8b888','#e8dcb0');loreText("FEDORA PHARMACEUTICALS - 'ALPHA' TRIAL SITES",170,95,'#2c1c10',7);
  for(let x=80;x<268;x+=16)R(x,99,1,93,'#28466c');for(let y=106;y<192;y+=14)R(73,y,194,1,'#28466c');
@@ -2139,8 +2151,10 @@ function loreProps(cm){if(!lab()||state==='title')return;[loreSoap,loreMap,LAB8.
 // what is said at each stop, and what comes up over the picture
 function loreShow(cm){if(!onAir()||state!=='play'||brisk())return;const i=loreNext-1,n=t-loreAt,two=S.length>1&&!S[0].out&&!S[1].out,me=S[0].out?1:0,
  say=(who,from,to,lines)=>{if(n>=from&&n<to)says(((who===cur?p:S[who].p)||p).x-cm+9,40,lines,who?'#d83c48':'#3c6cd8')};
- if(i===0){say(me,30,190,['"SOAP? ALL THIS SECURITY','FOR SOAP?"']);
-  if(two)say(1,220,390,['"THERE\'S SOMETHING','UNDERNEATH..."']);else say(me,220,390,['"...THAT\'S NOT SOAP."'])}
+ if(i===0){say(me,45,150,['"SOAP? ALL THIS SECURITY','FOR SOAP?"']);
+  if(two)say(1,160,265,['"NOBODY GUARDS','SOAP LIKE THIS."']);else say(me,160,265,['"NOBODY GUARDS','SOAP LIKE THIS."']);
+  say(me,SOAP.sweep+22,515,['"WAIT... THAT\'S NOT SOAP."']);
+  if(two)say(1,525,LORE[0].len-4,['"THEN WHAT IS IT?"']);else say(me,525,LORE[0].len-4,['"SO WHAT IS IT?"'])}
  else if(i===1){say(me,40,150,['"TEST SITES...','THAT\'S MY STREET."']);
   if(two)say(1,165,285,['"EVERY PLACE WE\'VE','BEEN THROUGH..."']);else say(me,165,285,['"THEY DID THIS','ON PURPOSE."']);
   if(two)say(1,TEAR+10,LORE[1].len-10,['"LOOK OUT!"']);else say(me,TEAR+10,LORE[1].len-10,['"NOT ANOTHER ONE!"'])}
@@ -3206,10 +3220,10 @@ function stepOnce(){
   else if(epilogue()){const d=MH()-9-[8,36][cur]-p.x;if(Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};else p.dir=1}
   else if(reading()){
    // only the map moves you: back out of the way, hopping the step if it is between
-   const at=LORE[loreNext-1].at,d=loreNext===2?cam+BACK[cur]-p.x:0;
+   const at=loreNext===1?cam+300:LORE[loreNext-1].at,lead=cur===(S[0].out?1:0),d=loreNext===2?cam+BACK[cur]-p.x:loreNext===1?cam+(t-loreAt<SOAP.go?lead?112:80:lead?232:202)-p.x:0;
    if(Math.abs(d)>2)K={...NOKEYS,l:+(d<0),r:+(d>0)};
    // held buttons cannot jump in a scene, so the step gets hopped here
-   if(d>2&&p.on&&p.y+33>=FLOOR-1&&p.x-cam<24){p.vy=-6;p.on=false;p.jumping=false}
+   if(d>2&&loreNext!==1&&p.on&&p.y+33>=FLOOR-1&&p.x-cam<24){p.vy=-6;p.on=false;p.jumping=false}
    if(!(Math.abs(d)>2)){K={...NOKEYS};p.dir=at+160>p.x+9?1:-1;p.vx=0}}
   else if(rescuing()){p.dir=boss.res<HELP.drop?p.dir:boss.x+24<p.x+9?-1:1;p.vx=0}
   else if(gateBlown()){p.dir=1;p.vx=0}
