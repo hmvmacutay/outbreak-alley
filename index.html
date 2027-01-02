@@ -664,7 +664,7 @@ const PLACE=[['s1',.17,[180,1500,2700]],['s2',.26,[420,1500]],['s3',.26,[650,205
 function placeSounds(){if(state!=='play'||opening()||demo)return;const k=theme(),at=PLACE[k];
  if(!(boss&&boss.on)&&at&&!topside&&!climb&&!below()&&!sunk)for(const x of at[2])if(cam>x&&cam<x+300&&!passed.has(k+'/'+x)){passed.add(k+'/'+x);if(!cutscene())sfx(at[0],at[1])}
  if(!(boss&&boss.on)&&!ride()&&--groanAt<=0){groanAt=210+Math.random()*260;if(foes.some(f=>f.hp>0&&!f.dog&&!f.swat&&!f.gunner&&!f.win&&f.x>cam-20&&f.x<cam+W+20))sfx('groan',.4,.85+Math.random()*.3)}
- if(hood()&&boss&&boss.on){if(boss.intro===SMASH.leap)sfx('roar',.85,1.12);else if(boss.dying===1)sfx('death',.8,.62)}
+ if(hood()&&boss&&boss.on){if(boss.intro===(world>1?SMASH.smash-4:SMASH.leap))sfx('roar',.85,1.12);else if(boss.dying===1)sfx('death',.8,.62)}
  else if(boss&&boss.on&&boss.dying===1)sfx('roar',.7,.72)}
 // one or two bangs in a frame is something you shot: a small pop. three or more is a wall or a ceiling coming down.
 // small marks the frame of a thing that throws a lot of fire about but is still only a thing you shot
@@ -998,7 +998,6 @@ function newWorld(){use(0);world=2;S[0].p=p;S[0].lives=lives;
 // the start of a boss's death is left alone, since that is yours
 // the first street keeps two of its moments: he still comes through the gate, only faster, and when he is down they
 // step over him and walk on in
-const smashing=()=>world>1&&!demo&&state==='play'&&hood()&&!!boss&&boss.on&&boss.intro>0;
 // hollow hill keeps three of its moments: the ground going from under them, the climb up the ladder, and what comes
 // up in front of the station. the talk in between, and the hatch, are over in a blink
 const treat=()=>ride()&&(state==='exit'||state==='play'&&(breather()||crashing()))||grave()&&state==='play'&&(trip>0&&trip<UNDER+44||trip>=UP&&trip<TOP||!!boss&&boss.on&&boss.intro>0&&boss.intro<=FOUND.burst+14||!!boss&&boss.on&&boss.dying>0)||grave()&&state==='exit'||station()&&state==='play'&&(sag>0||!!boss&&boss.on&&boss.intro>0&&boss.intro<=TURN+14)||city()&&state==='play'&&(climb?climb.n<170:!!fin&&!climbed)||road()&&!riding&&(state==='exit'||state==='play'&&(surfacing()||farewell()))||duct()&&(breaking()||waking()||gateBlown())||bay()&&(state==='exit'||state==='play'&&(crashN>=0&&crashN<CRASH.free||rescuing()))||lab()&&(state==='exit'||state==='play'&&(chute>0||!!boss&&boss.on&&(boss.intro>0||boss.dying>0)));
@@ -1009,7 +1008,7 @@ let lastPic=null;
 function grabPic(){const c=document.getElementById('c');if(!lastPic)lastPic=document.createElement('canvas');if(lastPic.width!==c.width||lastPic.height!==c.height){lastPic.width=c.width;lastPic.height=c.height}const h=lastPic.getContext('2d');h.setTransform(1,0,0,1,0,0);h.globalAlpha=1;h.drawImage(c,0,0);blink=1}
 function rushScene(){skipping=true;for(let i=0;i<120&&scene();i++)step();skipping=false;gore=[];blasts=[];flash=0;jolt=0;fx=[];if(!scene()&&state==='play')each(()=>{if(!p.dead)p.safe=Math.max(p.safe|0,50)},true)}
 // the moment a scene would begin it is already being hurried through, so not one frame of it is ever shown
-function run(){if(!scene()){if(blink>0&&!skipping)blink=blink<.1?0:blink-.1;step();for(let i=(t&1)+1;i>0&&smashing();i--)step();if(!scene())return}
+function run(){if(!scene()){if(blink>0&&!skipping)blink=blink<.1?0:blink-.1;step();if(!scene())return}
  if(!skipping){grabPic();rushScene()}}
 function toTitle(){world=1;soaped=false;blink=0;dropped=[];use(0);S=[{keys,prevA:1}];K=keys;prevA=1;cam=0;stage=1;go('title')}
 function choose(i){if(i===0&&tries>0){tries--;retry()}else toTitle()}
@@ -2015,11 +2014,12 @@ function blastHim(x){const b=boss;if(!city()||!b.on||b.reach||Math.abs(b.x+24-x)
 function ambush(){if(ci<CHASE.length&&!boss.on&&!climb&&!climbed&&cam>=CHASE[ci]){ci++;Object.assign(boss,{on:true,charged:false,mad:false,away:0,mv:0,cd:90,w:0,x:cam-24,vx:1,stag:45,hp:CHASE_HP[ci-1],max:CHASE_HP[ci-1],reach:0,face:0});
  flash=6;beep(70,1,200,'sawtooth');beep(45,.8,30,'square');for(let i=0;i<5;i++)boom(cam+8+i*7,FLOOR-20-i*19)}}
 // how each boss makes an entrance. intro counts down, and nothing can hurt either side until it is over
-function arrive(){const b=boss;b.on=true;if(bay()){Object.assign(b,{x:-999,w:150,hp:HOLD(),max:HOLD(),res:0});flash=8}if(duct()||lab()){b.intro=lab()?LAST.len:AGAIN.len;b.y=-300;foes=[];shots=[]}if(hood()){b.intro=SMASH.len;b.x=END-106;b.y=FLOOR-96;b.sx=b.x;foes=[];shots=[];birds=[]}else if(grave()){b.intro=FOUND.len;b.x=END-150;b.y=FLOOR+4;foes=[];shots=[];birds=[]}else if(station()){b.intro=CUT;b.x=OFFICER()-24;b.y=FLOOR-BT();b.face=1;b.mad=0;b.vx=-1;b.w=0;foes=[];shots=[];birds=[]}}
+function arrive(){const b=boss;b.on=true;if(bay()){Object.assign(b,{x:-999,w:150,hp:HOLD(),max:HOLD(),res:0});flash=8}if(duct()||lab()){b.intro=lab()?LAST.len:AGAIN.len;b.y=-300;foes=[];shots=[]}if(hood()){b.intro=world>1?SMASH.smash+42:SMASH.len;b.x=END-106;b.y=FLOOR-96;b.sx=b.x;foes=[];shots=[];birds=[]}else if(grave()){b.intro=world>1?FOUND.burst+1:FOUND.len;b.x=END-150;b.y=FLOOR+4;foes=[];shots=[];birds=[]}else if(station()){b.intro=CUT;b.x=OFFICER()-24;b.y=FLOOR-BT();b.face=1;b.mad=0;b.vx=-1;b.w=0;foes=[];shots=[];birds=[]}}
 // he batters the cemetery gate from behind, bursts through it and leaps to the middle of the screen
 // frames count down: rams until smash, a roar until leap, airborne until land, then he squares up
 const SMASH={len:290,smash:180,leap:130,land:80};
 function breakGate(b){const n=--b.intro,x=b.x+30;b.y=FLOOR-96;
+ if(world>1&&n<=SMASH.smash-32){b.intro=0;b.cool=50;return}
  if(n>SMASH.smash){if(n%30===0){beep(70,.25,35,'square');splat(x-24+(n%60?0:40),FLOOR-60,8,['#8c8490','#6c6878','#54505c','#38303c'])}}
  else if(n===SMASH.smash){flash=10;beep(60,1,25,'sawtooth');beep(100,.8,30,'square');for(let i=0;i<8;i++)boom(END-118+(i%4)*26,FLOOR-14-(i>>2)*34);splat(END-76,FLOOR-44,34,['#a8a0b0','#6c6878','#54505c','#2c2834'])}
  else if(n>SMASH.leap){if(n===SMASH.leap+30){beep(70,1,200,'sawtooth');beep(130,.8,50,'sawtooth')}b.sx=b.x;b.tx=cam+W/2-30}
@@ -2159,7 +2159,7 @@ function loreShow(cm){if(!onAir()||state!=='play'||brisk())return;const i=loreNe
   if(two)say(1,165,285,['"EVERY PLACE WE\'VE','BEEN THROUGH..."']);else say(me,165,285,['"THEY DID THIS','ON PURPOSE."']);
   if(two)say(1,TEAR+10,LORE[1].len-10,['"LOOK OUT!"']);else say(me,TEAR+10,LORE[1].len-10,['"NOT ANOTHER ONE!"'])}
 }
-const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>surfacing()||hangarScene()||(station()||hood()||grave()||duct()||lab())&&boss&&boss.on&&boss.intro>0||dropping()||waking()||breaking()||epilogue()||mourning()||digging()||wormDying()||briefing()||opening()||landing()||farewell()||breather()||crashing()||arriving()||rescuing()||gateTalking()||gateBlown()||reading();
+const CUT=420,TURN=220,BURST=40,OFFICER=()=>END-80,cutscene=()=>surfacing()||hangarScene()||(station()||hood()||grave()&&world<2||duct()||lab())&&boss&&boss.on&&boss.intro>0||dropping()||waking()||breaking()||epilogue()||mourning()||digging()||wormDying()||briefing()||opening()||landing()||farewell()||breather()||crashing()||arriving()||rescuing()||gateTalking()||gateBlown()||reading();
 // the road goes quiet on the ride, just long enough to think it is over. LULL frames, counting down
 const LULL=470,breather=()=>ride()&&!!boss&&boss.intro>0;
 // the gravekeeper does not blow apart. he was somebody. frames count up from the last shot
