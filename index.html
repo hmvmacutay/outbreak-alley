@@ -6929,7 +6929,7 @@ function highTalk(cam){if(state==='title')sniped=bombed=null;
   else if(n>=360&&n<490&&jam)say(me,two?['"THE EXIT!','IT\'S CAVING IN!"']:['"NO... THE EXIT\'S','CAVING IN!"'])}}
 // both of you at once, so it does not wait its turn like other lines. it follows you down, and in from above
 let fell=false;
-function screams(cm){if(state==='title'||state==='over'){fell=false;return}
+function screams(cm){if(world>1||state==='title'||state==='over'){fell=false;return}
  const out=bay()&&!!boss&&boss.res>=HELP.fall&&(state==='exit'||state==='clear');if(out)fell=true;
  let down=fell&&duct()&&state==='play';if(down){down=false;each(()=>{if(!p.dead&&!p.on)down=true},true);if(!down)fell=false}
  if(!out&&!down)return;
