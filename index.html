@@ -7,9 +7,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#14121f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Outbreak Alley">
 <title>Outbreak Alley</title>
 <style>[hidden]{display:none!important}body{margin:0}</style>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script async crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onload="window.peerHere&&peerHere()"></script>
 <style>
 :root{color-scheme:dark;--bg:#14121f;--shell:#2b2840;--ink:#f4f0e0;--red:#d83c48;--dim:#9a95b8;--cell:min(70px,16vw);--btn:min(98px,22vw)}
 html,body{height:100%;margin:0}
@@ -7637,7 +7641,7 @@ let sentA=0,myShots=[],prevSnap=null,lastSnap=-1,age=0,camV=0,plV=[],lastIn='',r
 const others=()=>room?room.peers().filter(q=>!q.sameTab&&q.presence):[];
 function setRole(r){role=role===r?'':r;mate=null;seq=0;landed=[];myStamp=theirStamp=lastEcho=0;pings=[];ouch=0;seenSeq=-1;haz=[];duo=false;lastFx=0;lastSnap=-1;prevSnap=null;lastIn='';myShots=[];state='title';stage=1;use(0);S=[{keys,prevA}];K=keys;cam=0;
  if(room)room.presence({role:role||null,s:null,i:null,j:null}).catch(()=>{});}
-function netText(){if(role&&room)return room.note(!!mate);
+function netText(){if(role&&navigator.onLine===false&&!mate)return 'NO INTERNET CONNECTION';if(role&&room)return room.note(!!mate);if(twoUp&&navigator.onLine===false)return 'ONLINE PLAY NEEDS THE INTERNET';if(!role&&!twoUp&&performance.now()<savedTill)return 'SAVED! YOU CAN PLAY OFFLINE NOW';
  if(role==='host')return mate?'PLAYER 2 IS HERE':'WAITING FOR PLAYER 2';
  if(role==='guest'){const h=others().find(q=>q.presence.role==='host');return mate?'WAITING FOR PLAYER 1':h?'JOINING...':'LOOKING FOR A HOST'}
  return twoUp&&!room?'ONLINE PLAY IS NOT AVAILABLE HERE':''}
@@ -8093,7 +8097,10 @@ function webRoom(){
   peers(){const me={sameTab:true,peer:peer&&peer.id||'me'};return conn&&theirs?[me,{sameTab:false,peer:conn.peer,presence:theirs}]:[me]},
   note(connected){if(as==='host')return connected?'PLAYER 2 IS HERE':status||'GAME CODE  '+code;
    return connected?'WAITING FOR PLAYER 1':status||(conn?'JOINING...':'ENTER THE GAME CODE')}}}
-room=webRoom();
+room=webRoom();window.peerHere=()=>{if(!room)room=webRoom()};
+// a copy is kept on the device, and the start screen says so the first time
+let savedTill=0;if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const first=!navigator.serviceWorker.controller;
+ navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{if(first)savedTill=performance.now()+7000;navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}).catch(()=>{})}
 // ask for focus straight away, since a controller is only reported to the focused page
 try{window.focus()}catch(e){}
 // ======== stage 8, room by room: showroom, trial office, factory, bridge, control room and research, containment ========
