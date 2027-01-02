@@ -971,7 +971,8 @@ function begin(){if(PAINT.size>700){for(const c of PAINT.values())if(c&&c.width)
  sw=city()&&!waded&&world<2?1:0;if(sw){for(let i=0;i<S.length;i++){use(i);p.x=DOWN-9;p.y=-60;p.vy=0;p.on=true}use(0)}
  mark={tally:tally(),riding,owed};go('intro')}
 // each player scores for themselves, and earns their own bonus lives
-const NEXT_LIFE=10000; // the first bonus life is at 20,000, then one every 10,000
+// bonus lives at 20,000, 50,000, 90,000, 140,000: each gap is 10,000 longer than the last
+const nextLife=b=>{let m=0,g=20000;while(m<=b){m+=g;g+=10000}return m};
 const tally=()=>S.map(q=>[q.score||0,q.bonus||20000]),restore=a=>a.forEach(([v,b],i)=>S[i]&&Object.assign(S[i],{score:v,bonus:b}));
 const award=(n,pts)=>{const q=S[n]||S[0];q.score=(q.score||0)+pts},leader=()=>Math.max(0,...S.map(q=>q.score||0));
 function retry(){const n=stage,m=mark,left=tries;reset();stage=n;tries=left;({riding,owed}=m);restore(m.tally);begin()}
@@ -3388,7 +3389,7 @@ function stepOnce(){
   // nobody takes a second laser while their partner has none
   each(n=>{if(who<0&&!(short&&p.gun==='L')&&hit(p.x,p.y,18,33,i.x,i.y,PICK,PICK))who=n});if(who<0)return true;use(who);if(i.k!=='1'&&i.k!=='C'&&station()&&chips<NOSTALGIA){chips=Math.max(chips,++grabbed[who]);if(chips===NOSTALGIA)chipBy=who}if(i.k==='1'){lives++;}else if(i.k==='C'){for(let n=0;n<S.length;n++){const q=n===cur?p:S[n].p;if(world<2||q.gun==='P')q.gun='N'}}else if(i.k==='X')nuke();else{if(i.k==='M')p.rapid=true;else{if(i.k!==p.gun)p.rapid=false;p.lvl=i.x2||p.gun===i.k?2:1;p.gun=i.k;if(p.lvl>1&&first2===null)first2=who}}award(who,400);powerUp();use(0);return false});
  // the bonus life goes straight onto everyone still in the game: nothing to pick up
- each(n=>{const q=S[n];while(q.score>=q.bonus){q.bonus+=NEXT_LIFE;lives++}},true);
+ each(n=>{const q=S[n];while(q.score>=q.bonus){q.bonus=nextLife(q.bonus);lives++}},true);
  if(lurk&&road()&&!riding){lurk++;let lead=0;each(()=>{lead=Math.max(lead,p.x)},true);if(lurk===2)walkFrom=lead;if(lead>=PEN.at)erupt()}
  if(boss.on&&city())chase(boss);
  else if(boss.on&&boss.intro){if(hood())breakGate(boss);else if(grave())findStation(boss);else if(station())breakOut(boss);else dropIn(boss)}
@@ -7861,7 +7862,7 @@ function playOn(){use(0);S=[S[0]];K=keys;unlink();gone={who:2,n:200};beep(330,.2
 // player one had, and it was their device running the game: this one takes over, from the start of the stage, with
 // the same lives, score, weapon and world
 function takeOver(){use(1);const k={gun:p.gun,lvl:p.lvl,rapid:p.rapid},n=stage,w=world,left=tries,had=lives,pts=S[1].score||0;use(0);unlink();prevA=1;reset();
- stage=n;world=w;tries=left;Object.assign(p,k);lives=had;S[0].score=pts;while(S[0].bonus<=pts)S[0].bonus+=NEXT_LIFE;locked=false;prevSnap=null;lastSnap=-1;begin();gone={who:1,n:260};beep(330,.25,200,'square')}
+ stage=n;world=w;tries=left;Object.assign(p,k);lives=had;S[0].score=pts;while(S[0].bonus<=pts)S[0].bonus=nextLife(S[0].bonus);locked=false;prevSnap=null;lastSnap=-1;begin();gone={who:1,n:260};beep(330,.25,200,'square')}
 function goneShow(){if(!gone)return;if(!--gone.n){gone=null;return}const a=Math.min(1,gone.n/30),l=['PLAYER '+gone.who+' LEFT THE GAME','YOU PLAY ON ALONE'];g.save();g.globalAlpha=a*.8;R(W/2-82,205,164,30,'#0c0a14');g.globalAlpha=a;g.textAlign='center';g.font='bold 8px monospace';g.fillStyle='#f4f0e0';ink(l[0],W/2,217);g.fillStyle='#f0c030';ink(l[1],W/2,229);g.restore()}
 function leaveLost(){if(!lost)return;lost=0;lostBox.hidden=true;audio();if(role)setRole(role);toTitle()}
 // A or B also answers it, but only once let go and pressed again, so mid-fight mashing does not skip past it
